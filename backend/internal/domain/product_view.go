@@ -225,18 +225,13 @@ type ProductImportCatalogProposal struct {
 
 // ProductImportRow is the spreadsheet representation of a product.
 type ProductImportRow struct {
-	Fila            int
-	Nombre          string
-	Categoria       string
-	Marca           string
-	Proveedor       string
-	Descripcion     string
-	Presentacion    string
-	Contenido       *float64
-	UnidadContenido string
-	UnidadMedida    string
-	PrecioVenta     float64
-	CostoProveedor  float64
+	Fila           int
+	Nombre         string
+	Categoria      string
+	Proveedor      string
+	UnidadMedida   string
+	PrecioVenta    float64
+	CostoProveedor float64
 	// CostoCapturado distingue una celda de costo vacía de un costo 0.
 	CostoCapturado bool
 	StockInicial   float64
@@ -281,35 +276,43 @@ type CreateImportedProductInput struct {
 	Variantes       []ProductVariantAttributeInput
 	CostoCapturado  bool
 	UsuarioID       uuid.UUID
+	// FamiliaClave liga una variante importada a una familia existente encontrada
+	// por nombre (adecuación 1); vacía, la familia se calcula con los datos de la fila.
+	FamiliaClave string
 }
 
+// Los renglones de catálogo vienen del XLSX o de una lista pegada (JSON);
+// `fila` es el renglón de origen para el reporte.
 type CatalogImportBrandRow struct {
-	Fila   int
-	Nombre string
+	Fila   int    `json:"fila"`
+	Nombre string `json:"nombre"`
 }
 
 type CatalogImportCategoryRow struct {
-	Fila           int
-	Nombre         string
-	Descripcion    string
-	CategoriaPadre string
+	Fila        int    `json:"fila"`
+	Nombre      string `json:"-"`
+	Descripcion string `json:"-"`
+	// CategoriaPadre (XLSX) es un nombre o una ruta «A > B», buscada en cualquier nivel.
+	CategoriaPadre string `json:"-"`
+	// Ruta (lista) es la ruta completa desde la raíz, incluido el nombre al final.
+	Ruta []string `json:"ruta"`
 }
 type CatalogImportProviderRow struct {
-	Fila        int
-	Nombre      string
-	RazonSocial string
-	RFC         string
-	Telefono    string
-	Email       string
-	Direccion   string
+	Fila        int    `json:"fila"`
+	Nombre      string `json:"nombre"`
+	RazonSocial string `json:"-"`
+	RFC         string `json:"rfc"`
+	Telefono    string `json:"telefono"`
+	Email       string `json:"email"`
+	Direccion   string `json:"-"`
 }
 type CatalogImportUnitRow struct {
-	Fila        int
-	Nombre      string
-	Simbolo     string
-	Tipo        string
-	FactorABase float64
-	Decimales   int
+	Fila        int     `json:"fila"`
+	Nombre      string  `json:"nombre"`
+	Simbolo     string  `json:"simbolo"`
+	Tipo        string  `json:"tipo"`
+	FactorABase float64 `json:"factor_a_base"`
+	Decimales   int     `json:"decimales"`
 }
 type CreateCategoriaInput struct {
 	Nombre           string     `json:"nombre" binding:"required"`

@@ -101,4 +101,65 @@ describe('AuthService', () => {
     expect(reset.request.body).toEqual(payload);
     reset.flush({ mensaje: 'ok' });
   });
+
+  it('consulta la sesión una vez y la reutiliza en las navegaciones siguientes', () => {
+    const resultados: string[] = [];
+    service.asegurarSesion().subscribe((usuario) => resultados.push(usuario.correo));
+    service.asegurarSesion().subscribe((usuario) => resultados.push(usuario.correo));
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ usuario: { id: '1', correo: 'persona@ejemplo.com' } });
+
+    service.asegurarSesion().subscribe((usuario) => resultados.push(usuario.correo));
+    http.expectNone(`${environment.apiUrl}/auth/me`);
+    expect(resultados).toEqual(['persona@ejemplo.com', 'persona@ejemplo.com', 'persona@ejemplo.com']);
+  });
+
+  it('sin sesión limpia el usuario y vuelve a consultar en el siguiente intento', () => {
+    service.currentUser.set(null);
+    let fallo = false;
+    service.asegurarSesion().subscribe({ error: () => (fallo = true) });
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(fallo).toBe(true);
+    expect(service.currentUser()).toBeNull();
+
+    service.asegurarSesion().subscribe();
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ usuario: { id: '1', correo: 'persona@ejemplo.com' } });
+    expect(service.currentUser()?.correo).toBe('persona@ejemplo.com');
+  });
+
+  describe.runIf(typeof BroadcastChannel !== 'undefined')('sincronización entre pestañas', () => {
+    let otraPestana: BroadcastChannel;
+    let recibidos: unknown[];
+
+    beforeEach(() => {
+      recibidos = [];
+      otraPestana = new BroadcastChannel('tienda.sesion');
+      otraPestana.onmessage = ({ data }) => recibidos.push(data);
+    });
+
+    afterEach(() => otraPestana.close());
+
+    const esperar = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    it('avisa a otras pestañas al iniciar y cerrar sesión', async () => {
+      service.login({ correo: 'a@ejemplo.com', contrasena: 'x', recordarme: false }).subscribe();
+      http.expectOne(`${environment.apiUrl}/auth/login`).flush({ usuario: { id: '1', correo: 'a@ejemplo.com' } });
+      service.logout().subscribe();
+      http.expectOne(`${environment.apiUrl}/auth/logout`).flush(null);
+      await esperar();
+
+      expect(recibidos).toEqual(['inicio', 'cierre']);
+    });
+
+    it('un cierre en otra pestaña limpia el usuario y se reemite', async () => {
+      service.currentUser.set({ id: '1', correo: 'a@ejemplo.com', roles_plataforma: [] });
+      const avisos: string[] = [];
+      service.sesionEnOtraPestana.subscribe((aviso) => avisos.push(aviso));
+
+      otraPestana.postMessage('cierre');
+      await esperar();
+
+      expect(service.currentUser()).toBeNull();
+      expect(avisos).toEqual(['cierre']);
+    });
+  });
 });

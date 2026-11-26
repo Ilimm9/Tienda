@@ -34,6 +34,17 @@
   color: var(--text-muted);
 }
 
+/* Rótulo sobre el título: sección o contexto de la pantalla. */
+.antetitulo {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .tarjeta {
   background: var(--surface-raised);
   border: 1px solid var(--border);
@@ -2059,6 +2070,117 @@ p-select.formulario-alta__select {
   min-height: 38px;
 }
 
+/* ---------- Select de PrimeNG con la misma caja que un input (.campo-select) ----------
+   Alto 44 px, borde gris frío y foco morado; ocupa su celda sin desbordarla y corta el texto
+   largo con «…». El panel se pinta con .campo-select__panel (va en body, fuera del modal). */
+p-select.campo-select {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid #d5d8e3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+p-select.campo-select:not(.p-disabled):hover {
+  border-color: #b9bdcc;
+}
+p-select.campo-select:not(.p-disabled).p-focus,
+p-select.campo-select.p-select-open {
+  border-color: #4f46c8;
+  box-shadow: 0 0 0 3px #e4e1fa;
+  outline: none;
+}
+p-select.campo-select.p-disabled {
+  background: #f6f7fb;
+  cursor: not-allowed;
+}
+p-select.campo-select .p-select-label {
+  width: 1%;
+  min-width: 0;
+  padding: 0 0 0 12px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 42px;
+}
+p-select.campo-select .p-select-label.p-placeholder {
+  color: #8a90a0;
+}
+p-select.campo-select .p-select-clear-icon {
+  position: static;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0 2px 0 8px;
+  color: #8a90a0;
+  transform: none;
+  cursor: pointer;
+}
+/* Sin valor elegido no hay nada que limpiar. */
+p-select.campo-select:has(.p-placeholder) .p-select-clear-icon {
+  display: none;
+}
+p-select.campo-select .p-select-clear-icon:hover {
+  color: var(--text);
+}
+p-select.campo-select .p-select-dropdown {
+  width: 36px;
+  height: 100%;
+  color: #8a90a0;
+}
+p-select.campo-select .p-select-dropdown .p-icon,
+p-select.campo-select .p-select-dropdown svg {
+  width: 14px;
+  height: 14px;
+}
+.field--error p-select.campo-select,
+p-select.campo-select.ng-invalid.ng-touched {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+.campo-select__panel.p-select-overlay {
+  overflow: hidden;
+  border: 1px solid #e3e5ee;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 36px -16px rgb(23 37 84 / 28%);
+}
+.campo-select__panel .p-select-list {
+  gap: 2px;
+  padding: 6px;
+}
+.campo-select__panel .p-select-option {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  white-space: normal;
+}
+.campo-select__panel .p-select-option:not(.p-select-option-selected):not(.p-disabled):hover,
+.campo-select__panel .p-select-option:not(.p-select-option-selected):not(.p-disabled).p-focus {
+  background: #f5f3fd;
+  color: var(--text);
+}
+.campo-select__panel .p-select-option.p-select-option-selected,
+.campo-select__panel .p-select-option[aria-selected='true'] {
+  background: #f5f3fd;
+  color: #3f37a8;
+  font-weight: 600;
+}
+.campo-select__panel .p-select-option-check-icon {
+  color: #3f37a8;
+}
+.campo-select__panel .p-select-empty-message {
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 /* ---------- Aviso de alta inicial en Inicio (lámina G1) ---------- */
 .alta-aviso {
   display: flex;
@@ -2172,4 +2294,574 @@ p-select.formulario-alta__select {
   font-size: 11px;
   font-weight: 700;
   line-height: 1.6;
+}
+
+/* ---------- Formulario por tarjetas con barra de acciones fija (Negocios y Sucursales) ---------- */
+.formulario-g--separado {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.formulario-g--separado > fieldset.formulario-g__seccion {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-raised);
+}
+.formulario-g--separado > .formulario-g__acciones {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: 0 -6px 18px rgb(23 37 84 / 6%);
+}
+.seccion-icono--numero {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Índice lateral que lleva a cada sección del formulario. */
+.indice-secciones {
+  /* Ancla los textos sr-only: sin esto se posicionan contra el documento y crean un segundo scroll. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+.indice-secciones button {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  color: var(--text);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.indice-secciones button:hover {
+  background: var(--surface-hover);
+}
+.indice-secciones button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.indice-secciones .seccion-icono {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.indice-secciones__estado {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.indice-secciones__estado--hecho {
+  color: var(--success);
+}
+.indice-secciones__estado--falta {
+  color: var(--danger);
+}
+
+/* Interruptor de opción: botón role="switch" con riel y perilla. */
+.interruptor {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.interruptor:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.interruptor:disabled {
+  cursor: not-allowed;
+}
+.interruptor__riel {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background-color 150ms ease;
+}
+.interruptor__riel::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  content: '';
+  transition: transform 150ms ease;
+}
+.interruptor[aria-checked='true'] {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+.interruptor[aria-checked='true'] .interruptor__riel {
+  background: #c38a12;
+}
+.interruptor[aria-checked='true'] .interruptor__riel::after {
+  transform: translateX(18px);
+}
+.interruptor strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.interruptor strong .pi {
+  color: #c38a12;
+  font-size: 13px;
+}
+.interruptor .secundario {
+  margin-top: 2px;
+}
+.interruptor[aria-checked='true'] .secundario {
+  color: var(--warning);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interruptor,
+  .interruptor__riel,
+  .interruptor__riel::after {
+    transition: none;
+  }
+}
+
+/* ---------- Ventana modal (app-modal) ----------
+   Todo blanco, aire amplio y una sola sombra. El morado resalta títulos de sección y foco;
+   el crema queda para avisos y notas. En pantallas chicas es hoja inferior. */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+.modal__fondo {
+  position: fixed;
+  inset: 0;
+  background: rgb(23 37 84 / 50%);
+  animation: modal-fondo 160ms ease-out;
+}
+.modal__panel {
+  position: relative;
+  display: flex;
+  width: min(var(--modal-ancho, 580px), 100%);
+  max-height: calc(100dvh - 64px);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-raised);
+  box-shadow: 0 24px 60px -24px rgb(23 37 84 / 40%);
+  animation: modal-entrada 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.modal__encabezado {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 28px 24px 4px 32px;
+}
+.modal__titulos {
+  min-width: 0;
+  flex: 1;
+  padding-top: 2px;
+}
+.modal__titulos h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.modal__titulos p {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.modal__cerrar {
+  margin-top: -4px;
+}
+.modal__cuerpo {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 28px;
+  padding: 24px 32px 8px;
+  overflow-y: auto;
+}
+.modal__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 24px 32px 28px;
+}
+.modal__pie:empty {
+  display: none;
+}
+.modal__pie .leyenda-obligatorios {
+  margin-right: auto;
+}
+.modal-seccion {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.modal-seccion__titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 2px;
+  padding: 0;
+  color: var(--primary-hover);
+  font-size: 14px;
+  font-weight: 600;
+}
+.modal-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pastilla-opcional {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fbf4e1;
+  color: #7a5a12;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.modal-nota {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #f1e6c6;
+  border-radius: 12px;
+  background: #fdf9ee;
+  color: var(--text-body);
+  font-size: 13.5px;
+}
+.modal-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+}
+.modal-alerta--atencion {
+  background: #fbf4e1;
+  color: #6b4a00;
+}
+.modal-alerta .pi {
+  margin-top: 2px;
+  font-size: 14px;
+}
+.modal-casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-body);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.modal-casilla .casilla {
+  margin: 0;
+}
+/* Pestañas dentro de la ventana: fondo blanco, sin el crema de los filtros de página. */
+.modal-pestanas {
+  align-self: flex-start;
+  border-color: var(--border-soft);
+  background: var(--surface-raised);
+}
+.modal-pestanas .segmentado__opcion {
+  color: var(--text-muted);
+}
+.modal-pestanas .segmentado__opcion[aria-pressed='true'] {
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(23 37 84 / 12%);
+}
+.modal-pestanas .segmentado__opcion[aria-pressed='true'] .pi {
+  color: var(--primary);
+}
+
+/* Caja blanca con borde suave: agrupa contenido sin sombras ni color de fondo. */
+.modal-caja {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  background: var(--surface-raised);
+}
+.modal-caja--fila {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--text-body);
+  font-size: 13px;
+}
+.modal-caja--zona {
+  padding: 10px;
+}
+.modal-caja--persona {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+/* Zona para soltar archivos dentro de una ventana (tablero 12). */
+.modal .file-dropzone {
+  min-height: 0;
+  gap: 6px;
+  padding: 34px 20px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-row-hover);
+  transform: none;
+}
+.modal .file-dropzone:hover,
+.modal .file-dropzone:focus-visible,
+.modal .file-dropzone.is-dragging {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+  transform: none;
+}
+.modal .file-dropzone:focus-visible {
+  box-shadow: 0 0 0 3px var(--primary-border);
+}
+.modal .file-dropzone.has-file {
+  border-style: solid;
+  border-color: var(--primary-border);
+  background: var(--primary-tint);
+}
+.modal .file-dropzone strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.modal .file-dropzone small {
+  font-size: 13px;
+}
+.modal .dropzone-icon {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 15px;
+  background: var(--primary-soft);
+  font-size: 20px;
+}
+
+/* «Seguir agregando»: casilla en caja crema con título y explicación. */
+.modal-casilla--caja {
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #f1e6c6;
+  border-radius: 14px;
+  background: #fdf9ee;
+}
+.modal-casilla--caja .casilla {
+  width: 18px;
+  height: 18px;
+}
+.modal-casilla--caja strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Tarjetas de selección dentro de ventanas: borde morado y casilla rellena al elegir. */
+.modal .opcion {
+  border-color: var(--border-soft);
+  border-radius: 14px;
+}
+.modal .opcion:hover {
+  border-color: #a9a3ea;
+}
+.modal .opcion:has(:checked) {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+  box-shadow: inset 0 0 0 0.5px var(--primary);
+}
+.modal .opcion .casilla {
+  width: 18px;
+  height: 18px;
+}
+
+/* Lista de resultados de la carga masiva tras importar un archivo. */
+.modal-resultado {
+  gap: 10px;
+  color: var(--text-body);
+  font-size: 13.5px;
+}
+.modal-resultado ul {
+  margin: 0;
+  padding-left: 18px;
+}
+@keyframes modal-fondo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@keyframes modal-hoja {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+/* Ventanas grandes de productos (tablero 12): encabezado y pie fijos separados con una línea fina;
+   en tablet ocupan casi toda la pantalla y en móvil, la pantalla completa. */
+.modal--completo .modal__encabezado {
+  padding: 24px 24px 18px 32px;
+  border-bottom: 1px solid #eef0f5;
+}
+.modal--completo .modal__cuerpo {
+  gap: 24px;
+  padding: 24px 32px;
+}
+.modal--completo .modal__pie {
+  padding: 16px 32px;
+  border-top: 1px solid #eef0f5;
+}
+.modal__pie .modal-pie__nota {
+  margin: 0 auto 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+@media (max-width: 1024px) {
+  .modal--completo {
+    padding: 16px;
+  }
+  .modal--completo .modal__panel {
+    height: calc(100dvh - 32px);
+    max-height: calc(100dvh - 32px);
+  }
+  .modal--completo .modal__encabezado {
+    padding: 20px 16px 16px 24px;
+  }
+  .modal--completo .modal__cuerpo {
+    padding: 20px 24px;
+  }
+  .modal--completo .modal__pie {
+    padding: 14px 24px;
+  }
+}
+@media (max-width: 640px) {
+  .modal {
+    place-items: end center;
+    padding: 0;
+  }
+  .modal__panel {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    animation-name: modal-hoja;
+  }
+  .modal__encabezado {
+    padding: 22px 16px 0 20px;
+  }
+  .modal__cuerpo {
+    padding: 20px 20px 8px;
+  }
+  .modal__pie {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 16px 20px 24px;
+  }
+  .modal__pie .boton {
+    width: 100%;
+  }
+  .modal__pie .leyenda-obligatorios {
+    display: none;
+  }
+  .modal-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal--completo {
+    place-items: stretch;
+    padding: 0;
+  }
+  .modal--completo .modal__panel {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    animation-name: modal-entrada;
+  }
+  .modal--completo .modal__encabezado {
+    padding: 16px 12px 14px 20px;
+  }
+  .modal--completo .modal__cuerpo {
+    padding: 20px 16px;
+  }
+  .modal--completo .modal__pie {
+    padding: 12px 16px 16px;
+  }
+  .modal__pie .modal-pie__nota {
+    order: 1;
+    margin: 0;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal__fondo,
+  .modal__panel {
+    animation: none;
+  }
 }

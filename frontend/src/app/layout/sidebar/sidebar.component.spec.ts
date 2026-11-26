@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { ContextoService } from '../../contexto/contexto.service';
+import { VistasService } from '../../contexto/vistas.service';
 import { SidebarComponent } from './sidebar.component';
 
 async function crear(otorgados: string[]) {
@@ -15,8 +16,10 @@ async function crear(otorgados: string[]) {
         useValue: {
           puede: (codigo?: string) => !codigo || otorgados.includes(codigo),
           puedeVerNegocios: signal(false),
+          negocio: signal(null),
         },
       },
+      { provide: VistasService, useValue: { visible: () => true } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(SidebarComponent);

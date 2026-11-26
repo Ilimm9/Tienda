@@ -5,6 +5,7 @@ import { LayoutStateService } from '../layout-state.service';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
+import { VistasService } from '../../contexto/vistas.service';
 import { filtrarNavegacion, NAVIGATION_ITEMS, NavigationItem } from '../navigation.config';
 
 @Component({
@@ -20,15 +21,42 @@ export class SidebarComponent {
   private readonly expandedGroups = signal(new Set<string>());
 
   private readonly contexto = inject(ContextoService);
+  private readonly vistas = inject(VistasService);
 
-  /** El menú refleja los permisos del negocio activo; cambia al cambiar de negocio o recargar el contexto. */
+  /**
+   * El menú refleja los permisos y las vistas del negocio activo; cambia al cambiar de negocio,
+   * recargar el contexto o guardar Configuración > Vistas.
+   */
   readonly navigationItems = computed(() =>
     filtrarNavegacion(
       NAVIGATION_ITEMS,
       (item) =>
-        this.contexto.puede(item.permiso) && (item.acceso !== 'ver-negocios' || this.contexto.puedeVerNegocios()),
+        this.contexto.puede(item.permiso) &&
+        (item.acceso !== 'ver-negocios' || this.contexto.puedeVerNegocios()) &&
+        (!item.soloPropietario || this.contexto.negocio()?.tipo_miembro === 'propietario') &&
+        this.vistas.visible(item.vista),
     ),
   );
+
+  /**
+   * Cada elemento visible con el título de bloque que le toca. El título sale una vez, sobre el
+   * primer elemento visible de su bloque, aunque el que lo declara esté oculto por permisos.
+   */
+  readonly bloques = computed(() => {
+    let actual = '';
+    const grupoDe = new Map<string, string>();
+    for (const item of NAVIGATION_ITEMS) {
+      actual = item.grupo ?? actual;
+      grupoDe.set(item.label, actual);
+    }
+    let anterior = '';
+    return this.navigationItems().map((item) => {
+      const grupo = grupoDe.get(item.label) ?? '';
+      const encabezado = grupo !== anterior ? grupo : null;
+      anterior = grupo;
+      return { item, encabezado };
+    });
+  });
 
   isGroupExpanded(item: NavigationItem): boolean {
     return this.isGroupActive(item) || this.expandedGroups().has(item.label);

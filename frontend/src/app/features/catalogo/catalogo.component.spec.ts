@@ -8,7 +8,6 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { environment } from '../../../environments/environment';
 import { CatalogoComponent } from './catalogo.component';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
-import Swal from 'sweetalert2/dist/sweetalert2.esm.js';
 
 describe('CatalogoComponent', () => {
   let component: CatalogoComponent;
@@ -141,63 +140,153 @@ describe('CatalogoComponent', () => {
     expect(component.importFile).toBeNull();
   });
 
-  it('navigates brands to the dedicated pages', () => {
+  it('abre las ventanas de agregar, carga masiva y edición sin salir de la lista', () => {
     component.navigateToCreate();
-    component.navigateToImport();
-    component.navigateToEdit({ id: 'marca-1', nombre: 'Marca', activo: true });
+    expect(component.dialogo()).toBe('formulario');
+    expect(component.editingId).toBeNull();
 
-    expect(router.navigate).toHaveBeenNthCalledWith(1, ['/catalogo/marcas', 'nuevo']);
-    expect(router.navigate).toHaveBeenNthCalledWith(2, ['/catalogo/marcas', 'importar']);
-    expect(router.navigate).toHaveBeenNthCalledWith(3, ['/catalogo/marcas', 'marca-1', 'editar']);
+    component.navigateToImport();
+    expect(component.dialogo()).toBe('masiva');
+    expect(component.origenMasiva()).toBe('pegar');
+
+    component.navigateToEdit({ id: 'marca-1', nombre: 'Marca', activo: true });
+    expect(component.dialogo()).toBe('formulario');
+    expect(component.form.controls.nombre.value).toBe('Marca');
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('shows the inserted-record summary and returns to the catalog after confirmation', async () => {
-    const fire = vi.spyOn(Swal, 'fire').mockResolvedValue({ isConfirmed: true } as never);
+  it('avisa el nombre repetido sin importar acentos ni mayúsculas y no envía la petición', () => {
+    component.items.set([{ id: 'marca-1', nombre: 'Peñafiel', activo: true }]);
+    component.openCreate();
+    component.form.controls.nombre.setValue('  peñafiel ');
+
+    expect(component.nombreDuplicado()).toBe('Peñafiel');
+    component.save();
+    expect(component.formError()).toContain('Ya existe «Peñafiel»');
+  });
+
+  it('crea, avisa con un toast y cierra la ventana', () => {
+    const success = vi.spyOn(TestBed.inject(FeedbackService), 'success');
+    component.openCreate();
+    component.form.controls.nombre.setValue('Pepsi');
+
+    component.save();
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas` }).flush(null);
+    http.expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas`).flush([]);
+
+    expect(success).toHaveBeenCalledWith('Marca agregada', '«Pepsi» ya está en marcas.');
+    expect(component.dialogo()).toBeNull();
+  });
+
+  it('con «seguir agregando» deja la ventana abierta y limpia el nombre', () => {
+    component.openCreate();
+    component.seguirAgregando.set(true);
+    component.form.controls.nombre.setValue('Pepsi');
+
+    component.save();
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas` }).flush(null);
+    http.expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas`).flush([]);
+
+    expect(component.dialogo()).toBe('formulario');
+    expect(component.form.controls.nombre.value).toBe('');
+  });
+
+  it('envía la lista en una sola petición y cierra si todo se agregó', () => {
+    const success = vi.spyOn(TestBed.inject(FeedbackService), 'success');
+    component.openImport();
+    component.textoLista.set('Pepsi\nBimbo');
+
+    component.agregarLista();
+    const req = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/lista` });
+    expect(req.request.body).toEqual({ renglones: [{ fila: 1, nombre: 'Pepsi' }, { fila: 2, nombre: 'Bimbo' }] });
+    req.flush({ procesadas: 2, creadas: 2, omitidas: 0, invalidas: 0, errores: [] });
+    http.expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas`).flush([]);
+
+    expect(success).toHaveBeenCalledWith('2 marcas agregadas');
+    expect(component.dialogo()).toBeNull();
+  });
+
+  it('muestra el reporte de lo omitido y devuelve a la caja lo que se puede corregir', () => {
+    const warning = vi.spyOn(TestBed.inject(FeedbackService), 'warning');
+    component.items.set([{ id: 'marca-1', nombre: 'Coca-Cola', activo: true }]);
+    component.openImport();
+    component.textoLista.set(`coca-cola\nPepsi\nPepsi\n${'x'.repeat(181)}\nBimbo\nLala`);
+
+    expect(component.nuevosLista().map((r) => r.nombre)).toEqual(['Pepsi', 'Bimbo', 'Lala']);
+    component.agregarLista();
+    const req = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/lista` });
+    expect(req.request.body.renglones.map((r: { fila: number }) => r.fila)).toEqual([2, 5, 6]);
+    // El backend detecta que Lala ya existía (otra persona la agregó) y crea el resto.
+    req.flush({ procesadas: 3, creadas: 2, omitidas: 1, invalidas: 0, errores: [{ fila: 6, motivo: 'La marca ya existe' }] });
+    http.expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas`).flush([]);
+
+    expect(warning).toHaveBeenCalledWith('2 marcas agregadas', '4 renglones no se agregaron; revisa el reporte.');
+    expect(component.dialogo()).toBe('masiva');
+    const reporte = component.reporteLista();
+    expect(reporte?.creadas).toBe(2);
+    expect(reporte?.omitidos.map((o) => [o.numero, o.corregible])).toEqual([[1, false], [3, false], [4, true], [6, false]]);
+    expect(reporte?.omitidos[3].motivo).toBe('La marca ya existe');
+    expect(component.textoLista()).toBe('');
+
+    component.corregirOmitidos();
+    expect(component.textoLista()).toBe('x'.repeat(181));
+    expect(component.reporteLista()).toBeNull();
+  });
+
+  it('si el servidor falla, conserva la lista y avisa que no se guardó nada', () => {
+    component.openImport();
+    component.textoLista.set('Pepsi');
+
+    component.agregarLista();
+    http
+      .expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/lista`)
+      .flush({ mensaje: 'No fue posible guardar la lista; no se agregó ningún registro' }, { status: 500, statusText: 'Server Error' });
+
+    expect(component.importing()).toBe(false);
+    expect(component.textoLista()).toBe('Pepsi');
+    expect(component.listaError()).toContain('ningún registro');
+    expect(component.dialogo()).toBe('masiva');
+  });
+
+  it('importa un archivo, avisa con un toast y cierra la ventana', () => {
+    const success = vi.spyOn(TestBed.inject(FeedbackService), 'success');
+    component.openImport();
+    component.origenMasiva.set('archivo');
     component.importFile = new File(['contenido'], 'marcas.xlsx');
 
     component.importCatalog();
-
     http
-      .expectOne({
-        method: 'POST',
-        url: `${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/importar`,
-      })
+      .expectOne({ method: 'POST', url: `${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/importar` })
       .flush({ procesadas: 3, creadas: 3, omitidas: 0, invalidas: 0, errores: [] });
+    http.expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas`).flush([]);
 
-    await Promise.resolve();
-
-    expect(fire).toHaveBeenCalledWith(
-      expect.objectContaining({
-        icon: 'success',
-        title: 'Importación terminada',
-        text: '3 registros insertados · 0 omitidos · 0 inválidos',
-        confirmButtonText: 'Ver registros',
-      }),
-    );
-    expect(router.navigate).toHaveBeenCalledWith(['/catalogo/marcas']);
+    expect(success).toHaveBeenCalledWith('Importación terminada', '3 agregados · 0 omitidos · 0 con errores');
+    expect(component.dialogo()).toBeNull();
   });
 
-  it('uses a warning for a partial import and does not navigate after an API error', async () => {
-    const fire = vi.spyOn(Swal, 'fire').mockResolvedValue({ isConfirmed: true } as never);
+  it('deja abierta la importación con errores y no cierra ante un fallo de la API', () => {
+    const warning = vi.spyOn(TestBed.inject(FeedbackService), 'warning');
+    component.openImport();
     component.importFile = new File(['contenido'], 'marcas.xlsx');
 
     component.importCatalog();
     http
       .expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/importar`)
-      .flush({ procesadas: 2, creadas: 1, omitidas: 1, invalidas: 0, errores: [] });
+      .flush({ procesadas: 2, creadas: 1, omitidas: 0, invalidas: 1, errores: [{ fila: 3, motivo: 'Nombre vacío' }] });
+    http.expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas`).flush([]);
 
-    await Promise.resolve();
-    expect(fire).toHaveBeenCalledWith(expect.objectContaining({ icon: 'warning' }));
+    expect(warning).toHaveBeenCalledWith('Importación con observaciones', '1 agregados · 0 omitidos · 1 con errores');
+    expect(component.dialogo()).toBe('masiva');
+    expect(component.importResult()?.errores).toHaveLength(1);
 
-    router.navigate.mockClear();
-    fire.mockClear();
     component.importFile = new File(['contenido'], 'marcas.xlsx');
     component.importCatalog();
     http
       .expectOne(`${environment.apiUrl}/negocios/${negocioId}/catalogo/marcas/importar`)
       .flush({ mensaje: 'Archivo inválido' }, { status: 400, statusText: 'Bad Request' });
 
-    expect(fire).not.toHaveBeenCalled();
+    expect(component.importError()).toBe('Archivo inválido');
+    expect(component.dialogo()).toBe('masiva');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });

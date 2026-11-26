@@ -1,20 +1,19 @@
-@if (isListPage()) {
-<main class="catalog-page">
-  <header class="catalog-header">
+<section class="pagina">
+  <header class="encabezado-pagina">
     <div>
-      <p class="eyebrow">Catálogo</p>
+      <span class="antetitulo">Catálogo</span>
       <h1>{{ title }}</h1>
-      <p>{{ description }}</p>
+      <p class="descripcion">{{ description }}</p>
     </div>
     @if (items().length > 0) {
       <div class="catalog-actions">
         @if (canImport()) {
-          <button *appPuede="P.catalogoGestionar" class="secondary-button" type="button" (click)="navigateToImport()">
-            <i class="pi pi-upload"></i> Carga masiva
+          <button *appPuede="P.catalogoGestionar" class="boton boton--secundario" type="button" (click)="navigateToImport()">
+            <i class="pi pi-upload" aria-hidden="true"></i> Carga masiva
           </button>
         }
-        <button *appPuede="P.catalogoGestionar" class="primary-button" type="button" (click)="navigateToCreate()">
-          <i class="pi pi-plus"></i> Agregar
+        <button *appPuede="P.catalogoGestionar" class="boton" type="button" (click)="navigateToCreate()">
+          <i class="pi pi-plus" aria-hidden="true"></i> Agregar
           {{
             section === 'proveedores'
               ? 'proveedor'
@@ -29,21 +28,21 @@
     }
   </header>
   @if (loading()) {
-    <section class="catalog-state">Cargando {{ title.toLowerCase() }}...</section>
+    <p class="tabla-tarjeta estado-vacio" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando {{ title.toLowerCase() }}…</p>
   } @else if (error()) {
-    <section class="catalog-state error-state">{{ error() }}</section>
+    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
   } @else if (!items().length) {
-    <section class="empty-catalog">
-      <span class="empty-icon"><i class="pi pi-tags"></i></span>
-      <h2>Sin {{ title.toLowerCase() }} disponibles</h2>
-      <p>Aún no hay registros para mostrar.</p>
-      <div class="catalog-actions">
+    <div class="tabla-tarjeta estado-vacio estado-vacio--guiado">
+      <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-tags"></i></span>
+      <strong>Sin {{ title.toLowerCase() }} disponibles</strong>
+      <span>Aún no hay registros para mostrar.</span>
+      <div class="catalog-actions mt-2">
         @if (canImport()) {
-          <button *appPuede="P.catalogoGestionar" class="secondary-button" type="button" (click)="navigateToImport()">
-            <i class="pi pi-upload"></i> Carga masiva
+          <button *appPuede="P.catalogoGestionar" class="boton boton--secundario boton--compacto" type="button" (click)="navigateToImport()">
+            <i class="pi pi-upload" aria-hidden="true"></i> Carga masiva
           </button>
         }
-        <button *appPuede="P.catalogoGestionar" class="primary-button" type="button" (click)="navigateToCreate()">
+        <button *appPuede="P.catalogoGestionar" class="boton boton--compacto" type="button" (click)="navigateToCreate()">
           {{
             section === 'unidades'
               ? 'Agregar nueva unidad de medida'
@@ -56,230 +55,512 @@
           }}
         </button>
       </div>
-    </section>
+    </div>
   } @else {
-    <section class="catalog-filters" aria-label="Filtros de catálogo">
-      <div class="catalog-filters-grid">
-        <label class="catalog-filter-search">
-          <span>Buscar</span>
-          <div class="catalog-filter-search-input">
-            <i class="pi pi-search" aria-hidden="true"></i>
-            <input
-              pInputText
-              [ngModel]="catalogSearch()"
-              (ngModelChange)="setCatalogSearch($event)"
-              [placeholder]="section === 'proveedores' ? 'Nombre, RFC, correo o teléfono...' : 'Buscar...'"
-            />
-          </div>
-        </label>
-        <label class="catalog-filter-field">
-          <span>Estado</span>
-          <p-select
-            [ngModel]="catalogStatusFilter()"
-            (ngModelChange)="setCatalogStatusFilter($event)"
-            [options]="catalogStatusOptions"
-            optionLabel="label"
-            optionValue="value"
+    <section class="tabla-tarjeta" [attr.aria-label]="'Lista de ' + title.toLowerCase()">
+      <div class="tabla-barra" role="search">
+        <div class="campo-grupo min-w-0 flex-[2_1_280px]">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <label class="sr-only" for="catalog-search">Buscar</label>
+          <input
+            id="catalog-search"
+            type="search"
+            [ngModel]="catalogSearch()"
+            (ngModelChange)="setCatalogSearch($event)"
+            [placeholder]="section === 'proveedores' ? 'Nombre, RFC, correo o teléfono' : section === 'unidades' ? 'Buscar unidad o símbolo' : 'Buscar ' + singularTitle.toLowerCase()"
           />
-        </label>
+          @if (catalogSearch()) {
+            <button type="button" class="campo-grupo__accion" aria-label="Limpiar búsqueda" (click)="setCatalogSearch('')">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
         @if (isCategory()) {
           <label class="catalog-filter-field">
-            <span>Categoría padre</span>
+            <span class="sr-only">Categoría padre</span>
             <p-select
               [ngModel]="categoryParentFilter()"
               (ngModelChange)="setCategoryParentFilter($event)"
               [options]="categoryParentFilterOptions()"
               optionLabel="label"
               optionValue="value"
-              placeholder="Todas"
+              placeholder="Todas las categorías padre"
               [showClear]="true"
             />
           </label>
         }
         @if (isUnit()) {
           <label class="catalog-filter-field">
-            <span>Tipo</span>
+            <span class="sr-only">Tipo</span>
             <p-select
               [ngModel]="unitTypeFilter()"
               (ngModelChange)="setUnitTypeFilter($event)"
               [options]="unitTypeOptions"
               optionLabel="label"
               optionValue="value"
-              placeholder="Todos"
+              placeholder="Todos los tipos"
               [showClear]="true"
             />
           </label>
         }
+        <div class="segmentado" role="group" aria-label="Filtrar por estado">
+          @for (opcion of catalogStatusOptions; track opcion.value) {
+            <button
+              type="button"
+              class="segmentado__opcion"
+              [attr.aria-pressed]="catalogStatusFilter() === opcion.value"
+              (click)="setCatalogStatusFilter(opcion.value)"
+            >
+              {{ opcion.label }}
+              <span class="segmentado__contador">{{ catalogStatusCounts()[opcion.value] }}</span>
+            </button>
+          }
+        </div>
       </div>
-      <div class="catalog-filters-summary">
-        <p>{{ filteredItems().length }} de {{ items().length }} registros</p>
-        <button class="secondary-button" type="button" (click)="clearCatalogFilters()">
-          <i class="pi pi-filter-slash" aria-hidden="true"></i> Limpiar filtros
-        </button>
+
+      <div class="tabla-desplazable">
+        <table class="tabla" [style.min-width.px]="isProvider() ? 920 : section === 'marcas' ? 560 : 760">
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              @if (isUnit()) {
+                <th scope="col">Símbolo</th>
+                <th scope="col">Tipo y equivalencia</th>
+              }
+              @if (isCategory()) {
+                <th scope="col">Ruta</th>
+                <th scope="col">Descripción</th>
+              }
+              @if (isProvider()) {
+                <th scope="col">Razón social</th>
+                <th scope="col">Contacto</th>
+              }
+              <th scope="col">Estado</th>
+              <th scope="col" class="derecha">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedItems(); track item.id) {
+              <tr>
+                <td>
+                  <span class="tabla-persona">
+                    <span class="catalogo-icono" [class.catalogo-icono--inactivo]="!item.activo" aria-hidden="true">
+                      @if (isCategory()) {
+                        <i class="pi pi-tag"></i>
+                      } @else if (isUnit()) {
+                        <i class="pi pi-sliders-h"></i>
+                      } @else {
+                        {{ initials(item) }}
+                      }
+                    </span>
+                    <span class="tabla-principal" [class.tenue]="!item.activo">{{ item.nombre }}</span>
+                  </span>
+                </td>
+                @if (isUnit()) {
+                  <td><span class="catalogo-simbolo">{{ $any(item).simbolo }}</span></td>
+                  <td>
+                    <span class="pastilla pastilla--plana catalogo-tipo" [attr.data-tipo]="$any(item).tipo">{{ unitTypeLabel($any(item).tipo) }}</span>
+                    <span class="secundario tabular-nums mt-1">{{ unitEquivalence($any(item)) }} · {{ $any(item).decimales }} decimales</span>
+                  </td>
+                }
+                @if (isCategory()) {
+                  <td>
+                    <span class="catalogo-ruta">
+                      @for (parte of categoryPath($any(item)); track $index; let ultima = $last) {
+                        @if ($index > 0) {
+                          <i class="pi pi-angle-right" aria-hidden="true"></i>
+                        }
+                        <span class="catalogo-ruta__parte" [class.catalogo-ruta__parte--actual]="ultima">{{ parte }}</span>
+                      }
+                    </span>
+                  </td>
+                  <td class="max-w-[320px]" [class.tenue]="!$any(item).descripcion">{{ $any(item).descripcion || '—' }}</td>
+                }
+                @if (isProvider()) {
+                  <td>
+                    <span [class.tenue]="!$any(item).razon_social">{{ $any(item).razon_social || '—' }}</span>
+                    @if ($any(item).rfc) {
+                      <span class="codigo block">{{ $any(item).rfc }}</span>
+                    }
+                  </td>
+                  <td [class.tenue]="!$any(item).email && !$any(item).telefono">
+                    {{ $any(item).email || $any(item).telefono || '—' }}
+                    @if ($any(item).email && $any(item).telefono) {
+                      <span class="secundario tabular-nums">{{ $any(item).telefono }}</span>
+                    }
+                  </td>
+                }
+                <td>
+                  <span class="pastilla" [class.pastilla--exito]="item.activo" [class.pastilla--neutra]="!item.activo">{{ item.activo ? 'Activo' : 'Inactivo' }}</span>
+                </td>
+                <td class="derecha">
+                  <span class="acciones-fila">
+                    <button *appPuede="P.catalogoGestionar" class="icono-accion" type="button" title="Editar" [attr.aria-label]="'Editar ' + item.nombre" (click)="navigateToEdit(item)">
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      *appPuede="P.catalogoGestionar"
+                      class="icono-accion icono-accion--peligro"
+                      type="button"
+                      [disabled]="deletingId() === item.id"
+                      (click)="deleteCatalogItem(item)"
+                      [attr.aria-label]="'Eliminar ' + item.nombre"
+                      title="Eliminar"
+                    >
+                      <i class="pi" [class.pi-trash]="deletingId() !== item.id" [class.pi-spinner]="deletingId() === item.id" [class.pi-spin]="deletingId() === item.id" aria-hidden="true"></i>
+                    </button>
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="isProvider() || isUnit() || isCategory() ? 5 : 3" class="estado-vacio">
+                  No hay registros que coincidan con los filtros.
+                  <button class="boton-enlace" type="button" (click)="clearCatalogFilters()">Limpiar filtros</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
-    </section>
-    <section class="catalog-card data-table-card">
-      <p-table
-        [value]="filteredItems()"
-        [paginator]="true"
-        [rows]="10"
-        [first]="catalogPageFirst()"
-        (onPage)="onCatalogTablePage($event.first)"
-        [rowsPerPageOptions]="[10, 25, 50]"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} registros"
-        [tableStyle]="{ 'min-width': isCategory() ? '42rem' : isProvider() ? '58rem' : '36rem' }"
-        class="app-table"
-        [class.app-table--categories]="isCategory()"
-        [class.app-table--providers]="isProvider()"
-        [class.app-table--brands]="section === 'marcas'"
-        responsiveLayout="scroll"
-        ><ng-template #header>
-          <tr>
-            <th>Nombre</th>
-            @if (isUnit()) {
-              <th>Símbolo</th>
-              <th>Tipo</th>
-            }
-            @if (isCategory()) {
-              <th>Descripción</th>
-            }
-            @if (isProvider()) {
-              <th>Razón social</th>
-              <th>Contacto</th>
-            }
-            <th>Estado</th>
-            <th>Acciones</th>
-          </tr> </ng-template
-        ><ng-template #body let-item>
-          <tr>
-            <td>{{ item.nombre }}</td>
-            @if (isUnit()) {
-              <td>{{ $any(item).simbolo }}</td>
-              <td>{{ $any(item).tipo }}</td>
-            }
-            @if (isCategory()) {
-              <td>{{ $any(item).descripcion || '—' }}</td>
-            }
-            @if (isProvider()) {
-              <td>{{ $any(item).razon_social || '—' }}</td>
-              <td>{{ $any(item).email || $any(item).telefono || '—' }}</td>
-            }
-            <td>
-              <span class="status" [class.inactive]="!item.activo">{{
-                item.activo ? 'Activo' : 'Inactivo'
-              }}</span>
-            </td>
-            <td class="catalog-actions-cell">
-              <div class="catalog-row-actions">
-                <button *appPuede="P.catalogoGestionar"
-                  class="icon-button"
-                  type="button"
-                  (click)="navigateToEdit(item)"
-                  aria-label="Editar"
-                >
-                  <i class="pi pi-pencil"></i>
-                </button>
-                <button *appPuede="P.catalogoGestionar"
-                  class="icon-button icon-button--danger"
-                  type="button"
-                  [disabled]="deletingId() === item.id"
-                  (click)="deleteCatalogItem(item)"
-                  [attr.aria-label]="'Eliminar ' + item.nombre"
-                  title="Eliminar"
-                >
-                  <i class="pi" [class.pi-trash]="deletingId() !== item.id" [class.pi-spinner]="deletingId() === item.id" [class.pi-spin]="deletingId() === item.id"></i>
-                </button>
-              </div>
-            </td>
-          </tr> </ng-template
-        ><ng-template #emptymessage>
-          <tr>
-            <td [attr.colspan]="isProvider() || isUnit() ? 5 : isCategory() ? 4 : 3" class="catalog-filter-empty">
-              No hay registros que coincidan con los filtros.
-            </td>
-          </tr>
-        </ng-template
-      ></p-table>
+
+      <nav class="tabla-paginador" aria-label="Paginación">
+        <span>{{ catalogRange() }}</span>
+        <span class="tabla-paginador__botones">
+          <label class="inline-flex items-center gap-2">
+            Filas por página
+            <select class="campo catalogo-filas" [ngModel]="catalogRows()" (ngModelChange)="setCatalogRows($event)">
+              @for (opcion of catalogRowsOptions; track opcion) {
+                <option [ngValue]="opcion">{{ opcion }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" class="icono-accion" aria-label="Página anterior" [disabled]="catalogPage() === 0" (click)="goToCatalogPage(catalogPage() - 1)">
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <span aria-live="polite">Página {{ catalogPage() + 1 }} de {{ catalogTotalPages() }}</span>
+          <button type="button" class="icono-accion" aria-label="Página siguiente" [disabled]="catalogPage() + 1 >= catalogTotalPages()" (click)="goToCatalogPage(catalogPage() + 1)">
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </span>
+      </nav>
     </section>
   }
-</main>
-}
-@if (isFormPage()) {
-  <main class="catalog-page catalog-form-page">
-    <header class="catalog-header">
-      <div>
-        <p class="eyebrow">Catálogo</p>
-        <h1>{{ editingId ? 'Editar ' : 'Agregar ' }}{{ singularTitle }}</h1>
-        <p>Completa los datos para registrar el elemento en el catálogo.</p>
-      </div>
-      <div class="catalog-actions">
-        <button class="secondary-button" type="button" [disabled]="saving()" (click)="goToList()">Cancelar</button>
-        <button class="primary-button" type="submit" form="catalog-form" [disabled]="saving()">{{ saving() ? 'Guardando...' : 'Guardar' }}</button>
-      </div>
-    </header>
-    @if (loading()) {
-      <section class="catalog-state">Cargando {{ title.toLowerCase() }}...</section>
-    } @else if (error()) {
-      <section class="catalog-state error-state">{{ error() }}</section>
-    } @else {
-      <form id="catalog-form" [formGroup]="form" (ngSubmit)="save()" class="catalog-form catalog-page-card">
-        <label>Nombre *<input pInputText formControlName="nombre" /></label>
-        @if (hasError('nombre')) { <small>El nombre es obligatorio.</small> }
-        @if (isUnit()) {
-          <div class="form-grid">
-            <label>Símbolo *<input pInputText formControlName="simbolo" placeholder="g" /></label>
-            <label>Tipo *<p-select formControlName="tipo" [options]="unitTypeOptions" optionLabel="label" optionValue="value" placeholder="Selecciona un tipo" [style]="{ width: '100%' }"></p-select></label>
-            <label>Factor a unidad base *<input pInputText type="number" formControlName="factor_a_base" min="0.000001" /></label>
-            <label>Decimales *<input pInputText type="number" formControlName="decimales" min="0" max="6" /></label>
-          </div>
-        }
+</section>
+
+@if (dialogo() === 'formulario') {
+  <app-modal
+    [titulo]="tituloFormulario"
+    [subtitulo]="subtituloFormulario"
+    [tamano]="isProvider() || isUnit() ? 'mediano' : 'chico'"
+    [sucio]="form.dirty"
+    [ocupado]="saving()"
+    (cerrar)="cerrarDialogo()"
+  >
+    <form id="catalog-form" class="contents" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset class="modal-seccion">
+        <legend class="modal-seccion__titulo">Datos generales</legend>
+        <div class="campo-bloque">
+          <label class="etiqueta" for="cat-nombre">Nombre <span class="obligatorio" aria-hidden="true">*</span></label>
+          <input
+            id="cat-nombre"
+            class="campo"
+            formControlName="nombre"
+            maxlength="180"
+            autocomplete="off"
+            aria-required="true"
+            [attr.aria-invalid]="hasError('nombre') || !!nombreDuplicado()"
+            [placeholder]="isProvider() ? 'Ej. Distribuidora del Valle' : isCategory() ? 'Ej. Refrescos' : isUnit() ? 'Ej. Kilogramo' : 'Ej. Coca-Cola'"
+          />
+          @if (nombreDuplicado(); as igual) {
+            <p class="modal-alerta" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>Ya existe «{{ igual }}». Usa {{ esFemenino ? 'la' : 'el' }} que ya tienes o cambia el nombre.</p>
+          } @else if (hasError('nombre')) {
+            <small class="error-campo" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>El nombre es obligatorio.</small>
+          }
+        </div>
+
         @if (isCategory()) {
-          <label>Descripción<textarea pTextarea formControlName="descripcion" rows="3"></textarea></label>
-          <label>Categoría padre<p-select formControlName="categoria_padre_id" [options]="parentCategoryOptions" optionLabel="label" optionValue="value" placeholder="Sin categoría padre" [showClear]="true" [style]="{ width: '100%' }"></p-select></label>
-        }
-        @if (isProvider()) {
-          <div class="form-grid">
-            <label>Razón social<input pInputText formControlName="razon_social" /></label>
-            <label>RFC<input pInputText formControlName="rfc" /></label>
-            <label>Teléfono<input pInputText formControlName="telefono" /></label>
-            <label>Correo<input pInputText formControlName="email" /></label>
+          <div class="campo-bloque">
+            <label class="etiqueta" for="cat-padre">Dentro de <span class="opcional">(opcional)</span></label>
+            <span class="campo-grupo campo-grupo--select">
+              <i class="pi pi-sitemap" aria-hidden="true"></i>
+              <select id="cat-padre" formControlName="categoria_padre_id">
+                <option value="">Ninguna · categoría principal</option>
+                @for (opcion of parentCategoryOptions; track opcion.value) {
+                  <option [value]="opcion.value">{{ opcion.label }}</option>
+                }
+              </select>
+            </span>
+            <small class="ayuda">Quedará en: <strong>{{ rutaCategoria() }}</strong></small>
           </div>
-          <label>Dirección<textarea pTextarea formControlName="direccion" rows="2"></textarea></label>
+          <div class="campo-bloque">
+            <label class="etiqueta" for="cat-descripcion">Descripción <span class="opcional">(opcional)</span></label>
+            <textarea id="cat-descripcion" class="campo h-auto! py-3" rows="3" formControlName="descripcion" placeholder="Qué productos entran aquí"></textarea>
+          </div>
         }
-        @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
-      </form>
-    }
-  </main>
+
+        @if (isUnit()) {
+          <div class="modal-rejilla">
+            <div class="campo-bloque">
+              <label class="etiqueta" for="cat-simbolo">Símbolo <span class="obligatorio" aria-hidden="true">*</span></label>
+              <input id="cat-simbolo" class="campo campo--monoespacio" formControlName="simbolo" maxlength="12" placeholder="kg" aria-required="true" />
+            </div>
+            <div class="campo-bloque">
+              <label class="etiqueta" for="cat-tipo">Tipo <span class="obligatorio" aria-hidden="true">*</span></label>
+              <span class="campo-grupo campo-grupo--select">
+                <select id="cat-tipo" formControlName="tipo" aria-required="true">
+                  @for (opcion of unitTypeOptions; track opcion.value) {
+                    <option [value]="opcion.value">{{ opcion.label }}</option>
+                  }
+                </select>
+              </span>
+            </div>
+          </div>
+        }
+
+        @if (isProvider()) {
+          <div class="modal-rejilla">
+            <div class="campo-bloque">
+              <label class="etiqueta" for="cat-razon">Razón social <span class="opcional">(opcional)</span></label>
+              <input id="cat-razon" class="campo" formControlName="razon_social" placeholder="Nombre legal" />
+            </div>
+            <div class="campo-bloque">
+              <label class="etiqueta" for="cat-rfc">RFC <span class="opcional">(opcional)</span></label>
+              <input id="cat-rfc" class="campo campo--monoespacio campo--mayusculas" formControlName="rfc" maxlength="13" placeholder="ABC123456XY9" />
+            </div>
+          </div>
+        }
+      </fieldset>
+
+      @if (isUnit()) {
+        <fieldset class="modal-seccion">
+          <legend class="modal-seccion__titulo">Conversión</legend>
+          <div class="modal-nota">
+            <label class="etiqueta" for="cat-factor">Equivalencia con la unidad base <span class="obligatorio" aria-hidden="true">*</span></label>
+            <span class="flex flex-wrap items-center gap-2">
+              <strong class="tabular-nums">1 {{ form.controls.simbolo.value || 'unidad' }} =</strong>
+              <input id="cat-factor" class="campo w-32! tabular-nums" type="number" min="0.000001" step="any" formControlName="factor_a_base" />
+              <strong>{{ simboloBase() }}</strong>
+            </span>
+            <small class="ayuda m-0!">Así convertimos compras y ventas a la unidad base del tipo.</small>
+          </div>
+          <div class="campo-bloque">
+            <label class="etiqueta" for="cat-decimales">Decimales al vender <span class="obligatorio" aria-hidden="true">*</span></label>
+            <span class="campo-grupo campo-grupo--select">
+              <select id="cat-decimales" formControlName="decimales">
+                <option [ngValue]="0">0 · solo enteros</option>
+                @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                  <option [ngValue]="n">{{ n }}</option>
+                }
+              </select>
+            </span>
+            <small class="ayuda">En caja se verá: <strong class="tabular-nums">{{ ejemploCaja() }}</strong></small>
+          </div>
+        </fieldset>
+      }
+
+      @if (isProvider()) {
+        <fieldset class="modal-seccion">
+          <legend class="modal-seccion__titulo">Contacto <span class="pastilla-opcional">Opcional</span></legend>
+          <div class="modal-rejilla">
+            <div class="campo-bloque">
+              <label class="etiqueta" for="cat-telefono">Teléfono</label>
+              <input id="cat-telefono" class="campo tabular-nums" type="tel" formControlName="telefono" placeholder="55 1234 5678" />
+            </div>
+            <div class="campo-bloque">
+              <label class="etiqueta" for="cat-correo">Correo</label>
+              <input id="cat-correo" class="campo" type="email" formControlName="email" placeholder="ventas@proveedor.mx" />
+              @if (hasError('email')) {
+                <small class="error-campo" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>Revisa el correo.</small>
+              }
+            </div>
+          </div>
+          <div class="campo-bloque">
+            <label class="etiqueta" for="cat-direccion">Dirección</label>
+            <textarea id="cat-direccion" class="campo h-auto! py-3" rows="2" formControlName="direccion" placeholder="Calle, número, colonia"></textarea>
+          </div>
+        </fieldset>
+      }
+
+      @if (!editingId) {
+        <label class="modal-casilla modal-casilla--caja">
+          <input type="checkbox" class="casilla" [ngModel]="seguirAgregando()" (ngModelChange)="seguirAgregando.set($event)" [ngModelOptions]="{ standalone: true }" />
+          <span><strong>Seguir agregando</strong>La ventana queda abierta al guardar.</span>
+        </label>
+      }
+
+      @if (formError()) {
+        <p class="aviso aviso--error m-0" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ formError() }}</p>
+      }
+    </form>
+
+    <ng-container modal-pie>
+      <p class="leyenda-obligatorios">Los campos con <span class="obligatorio" aria-hidden="true">*</span> son obligatorios.</p>
+      <button class="boton boton--secundario" type="button" [disabled]="saving()" (click)="modalCerrar()">Cancelar</button>
+      <button class="boton" type="submit" form="catalog-form" [disabled]="saving() || !!nombreDuplicado()" [attr.aria-busy]="saving()">
+        <i class="pi" [class.pi-check]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
+        {{ saving() ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Guardar ' + singularLower }}
+      </button>
+    </ng-container>
+  </app-modal>
 }
 
-@if (isImportPage()) {
-  <main class="catalog-page catalog-form-page">
-    <header class="catalog-header">
-      <div><p class="eyebrow">Catálogo</p><h1>Importar {{ title.toLowerCase() }}</h1><p>Descarga la plantilla, complétala y sube el archivo XLSX.</p></div>
-      <div class="catalog-actions">
-        <button class="secondary-button" type="button" [disabled]="importing()" (click)="goToList()">Cancelar</button>
-        <button class="primary-button" type="button" (click)="importCatalog()" [disabled]="!importFile || importing()">{{ importing() ? 'Importando...' : 'Importar archivo' }}</button>
+@if (dialogo() === 'masiva') {
+  <app-modal
+    [titulo]="'Agregar ' + title.toLowerCase()"
+    subtitulo="Pega una lista o sube un archivo. Revisamos duplicados antes de guardar."
+    tamano="grande"
+    [sucio]="dialogoSucio()"
+    [ocupado]="importing()"
+    (cerrar)="cerrarDialogo()"
+  >
+    <div class="segmentado modal-pestanas" role="group" aria-label="Origen de los datos">
+      <button type="button" class="segmentado__opcion" [attr.aria-pressed]="origenMasiva() === 'pegar'" [disabled]="importing()" (click)="origenMasiva.set('pegar')">
+        <i class="pi pi-clipboard" aria-hidden="true"></i> Pegar lista
+      </button>
+      <button type="button" class="segmentado__opcion" [attr.aria-pressed]="origenMasiva() === 'archivo'" [disabled]="importing()" (click)="origenMasiva.set('archivo')">
+        <i class="pi pi-upload" aria-hidden="true"></i> Subir archivo
+      </button>
+    </div>
+
+    @if (origenMasiva() === 'pegar') {
+      <div class="masiva-rejilla">
+        <div class="campo-bloque">
+          <label class="etiqueta" for="cat-lista">Pega tu lista</label>
+          <textarea
+            id="cat-lista"
+            class="campo campo--monoespacio masiva-texto"
+            rows="12"
+            spellcheck="false"
+            [disabled]="importing()"
+            [ngModel]="textoLista()"
+            (ngModelChange)="textoLista.set($event)"
+            [placeholder]="formatoLista.ejemplo"
+          ></textarea>
+          <small class="ayuda">{{ formatoLista.ayuda }} Ejemplo: <code class="codigo">{{ formatoLista.ejemplo }}</code></small>
+        </div>
+        @if (reporteLista(); as reporte) {
+        <section class="masiva-vista" aria-label="Resultado" aria-live="polite">
+          <header class="masiva-vista__encabezado">
+            <span class="modal-seccion__titulo m-0!">Resultado</span>
+            <span class="flex flex-wrap gap-1.5">
+              <span class="pastilla masiva-estado" data-estado="nuevo">{{ reporte.creadas }} {{ reporte.creadas === 1 ? 'agregado' : 'agregados' }}</span>
+              <span class="pastilla masiva-estado" data-estado="existe">{{ reporte.omitidos.length }} sin agregar</span>
+            </span>
+          </header>
+          <ol class="masiva-lista">
+            @for (omitido of reporte.omitidos; track omitido.numero) {
+              <li class="masiva-renglon">
+                <span class="masiva-renglon__numero tabular-nums">{{ omitido.numero }}</span>
+                <span class="min-w-0 flex-1">
+                  <strong class="block truncate">{{ omitido.nombre || '(sin nombre)' }}</strong>
+                  <span class="masiva-renglon__detalle" [class.masiva-renglon__detalle--error]="omitido.corregible">{{ omitido.motivo }}</span>
+                </span>
+                <span class="pastilla masiva-estado" [attr.data-estado]="omitido.corregible ? 'error' : 'existe'">{{ omitido.corregible ? 'Revisar' : 'Omitido' }}</span>
+              </li>
+            }
+          </ol>
+          <div class="masiva-reporte__acciones">
+            @if (corregibles().length) {
+              <button type="button" class="boton boton--secundario" (click)="corregirOmitidos()">
+                <i class="pi pi-pencil" aria-hidden="true"></i> Corregir {{ corregibles().length }} {{ corregibles().length === 1 ? 'renglón' : 'renglones' }}
+              </button>
+            }
+            <button type="button" class="boton-enlace" (click)="nuevaLista()">Pegar otra lista</button>
+          </div>
+        </section>
+        } @else {
+        <section class="masiva-vista" aria-label="Vista previa" aria-live="polite">
+          <header class="masiva-vista__encabezado">
+            <span class="modal-seccion__titulo m-0!">Vista previa</span>
+            <span class="flex flex-wrap gap-1.5">
+              @for (chip of chipsResumen(); track chip.estado) {
+                <span class="pastilla masiva-estado" [attr.data-estado]="chip.estado">{{ chip.texto }}</span>
+              }
+            </span>
+          </header>
+          <ol class="masiva-lista">
+            @for (renglon of renglones(); track renglon.numero) {
+              <li class="masiva-renglon">
+                <span class="masiva-renglon__numero tabular-nums">{{ renglon.numero }}</span>
+                <span class="min-w-0 flex-1">
+                  <strong class="block truncate">{{ renglon.nombre }}</strong>
+                  @if (renglon.detalle) {
+                    <span class="masiva-renglon__detalle" [class.masiva-renglon__detalle--error]="renglon.estado === 'error'">{{ renglon.detalle }}</span>
+                  }
+                </span>
+                <span class="pastilla masiva-estado" [attr.data-estado]="renglon.estado">{{ etiquetaEstado(renglon.estado) }}</span>
+              </li>
+            } @empty {
+              <li class="masiva-vacia">Pega al menos un renglón para ver qué se agregará.</li>
+            }
+          </ol>
+          @if (listaError()) {
+            <div class="modal-alerta m-3!" role="alert">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ listaError() }}</span>
+            </div>
+          }
+        </section>
+        }
       </div>
-    </header>
-    <section class="catalog-form import-form catalog-page-card">
-      <a class="template-link" [href]="templateUrl()"><i class="pi pi-download"></i> Descargar plantilla</a>
-      <div class="file-dropzone" [class.is-dragging]="importDropActive" [class.has-file]="importFile" [class.is-disabled]="importing()" role="button" tabindex="0" (click)="openFilePicker($event, importInput)" (keydown.enter)="importInput.click()" (keydown.space)="importInput.click(); $event.preventDefault()" (dragover)="onImportDragOver($event)" (dragleave)="onImportDragLeave($event)" (drop)="onImportDrop($event)">
-        <input #importInput class="file-input" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onImportFile($event)" [disabled]="importing()" />
-        <span class="dropzone-icon"><i [class]="importFile ? 'pi pi-file-check' : 'pi pi-cloud-upload'"></i></span>
-        @if (importFile) {
-          <strong>{{ importFile.name }}</strong><small>Archivo listo para importar</small>
-          <button class="remove-file-button" type="button" aria-label="Quitar archivo seleccionado" [disabled]="importing()" (click)="removeImportFile($event, importInput)" (keydown)="$event.stopPropagation()"><i class="pi pi-times" aria-hidden="true"></i></button>
-        } @else { <strong>Arrastra tu archivo aquí</strong><span>o haz clic para seleccionarlo</span><small>Solo archivos XLSX, máximo 5 MB</small> }
-      </div>
-      <section class="import-output" aria-live="polite">
-        @if (importError()) { <p class="form-error">{{ importError() }}</p> }
-        @else if (importResult(); as result) {
-          <section class="import-result"><strong>Resultado de la importación</strong><p>{{ result.creadas }} creadas · {{ result.omitidas }} omitidas · {{ result.invalidas }} inválidas</p>
-            @if (result.errores.length) { <ul>@for (issue of result.errores; track issue.fila + issue.motivo) { <li>Fila {{ issue.fila }}: {{ issue.motivo }}</li> }</ul> }
+    } @else {
+      <div class="flex flex-col gap-4">
+        <div class="modal-caja modal-caja--zona">
+          <div
+            class="file-dropzone"
+            [class.is-dragging]="importDropActive"
+            [class.has-file]="importFile"
+            [class.is-disabled]="importing()"
+            role="button"
+            tabindex="0"
+            aria-label="Elegir archivo XLSX"
+            (click)="openFilePicker($event, importInput)"
+            (keydown.enter)="importInput.click()"
+            (keydown.space)="importInput.click(); $event.preventDefault()"
+            (dragover)="onImportDragOver($event)"
+            (dragleave)="onImportDragLeave($event)"
+            (drop)="onImportDrop($event)"
+          >
+            <input #importInput class="file-input" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onImportFile($event)" [disabled]="importing()" />
+            <span class="dropzone-icon"><i [class]="importFile ? 'pi pi-file-check' : 'pi pi-upload'" aria-hidden="true"></i></span>
+            @if (importFile) {
+              <strong>{{ importFile.name }}</strong><small>Archivo listo para importar</small>
+              <button class="remove-file-button" type="button" aria-label="Quitar archivo seleccionado" [disabled]="importing()" (click)="removeImportFile($event, importInput)" (keydown)="$event.stopPropagation()"><i class="pi pi-times" aria-hidden="true"></i></button>
+            } @else {
+              <strong>Arrastra tu archivo o elígelo</strong><small>Excel (.xlsx) · máximo 5 MB</small>
+            }
+          </div>
+        </div>
+        <div class="modal-caja modal-caja--fila">
+          <span>Columnas: <span class="codigo">{{ columnasPlantilla }}</span></span>
+          <a class="boton-enlace inline-flex items-center gap-1.5" [href]="templateUrl()"><i class="pi pi-download" aria-hidden="true"></i> Descargar plantilla</a>
+        </div>
+        @if (importError()) {
+          <p class="aviso aviso--error m-0" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ importError() }}</p>
+        }
+        @if (importResult(); as result) {
+          <section class="modal-caja modal-resultado" aria-live="polite">
+            <strong>{{ result.creadas }} agregados · {{ result.omitidas }} omitidos · {{ result.invalidas }} con errores</strong>
+            @if (result.errores.length) {
+              <ul class="m-0 pl-4">
+                @for (issue of result.errores; track issue.fila + issue.motivo) {
+                  <li>Fila {{ issue.fila }}: {{ issue.motivo }}</li>
+                }
+              </ul>
+            }
           </section>
-        } @else { <p class="import-output-placeholder">El resultado de la importación aparecerá aquí.</p> }
-      </section>
-    </section>
-  </main>
+        }
+      </div>
+    }
+
+    <ng-container modal-pie>
+      <p class="leyenda-obligatorios">{{ notaMasiva }}</p>
+      <button class="boton boton--secundario" type="button" [disabled]="importing()" (click)="modalCerrar()">Cancelar</button>
+      <button class="boton" type="button" [disabled]="bloquearMasiva()" [attr.aria-busy]="importing()" (click)="ejecutarMasiva()">
+        <i class="pi" [class.pi-check]="!importing()" [class.pi-spinner]="importing()" [class.pi-spin]="importing()" aria-hidden="true"></i>
+        {{ textoBotonMasiva }}
+      </button>
+    </ng-container>
+  </app-modal>
 }
