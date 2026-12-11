@@ -1,0 +1,105 @@
+/* Hoja de la vista, tarjetas y cifras. */
+.st-pagina {
+  min-height: 100%;
+  padding: var(--st-espacio-7) clamp(16px, 4vw, 56px) 48px;
+  color: var(--st-tinta);
+  background: var(--st-fondo);
+  font-family: var(--st-fuente);
+  font-feature-settings: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+.st-pagina__contenido {
+  display: flex;
+  max-width: 1180px;
+  flex-direction: column;
+  gap: var(--st-espacio-6);
+  margin: 0 auto;
+}
+
+.st-tarjeta {
+  border-radius: var(--st-radio-tarjeta);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+}
+
+.st-tarjeta--relleno {
+  padding: var(--st-espacio-5);
+}
+
+.st-tarjeta--oscura {
+  color: var(--st-sobre-oscuro);
+  background: var(--st-marco);
+}
+
+.st-cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-espacio-3);
+}
+
+.st-cifra {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px;
+  border-radius: var(--st-radio-cifra);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+}
+
+.st-cifra__rotulo,
+.st-cifra__nota {
+  color: var(--st-texto-sec);
+  font-size: 13px;
+}
+
+.st-cifra__valor {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.st-cifra--oscura {
+  color: var(--st-sobre-oscuro);
+  background: var(--st-oscura);
+}
+
+.st-cifra--oscura .st-cifra__rotulo,
+.st-cifra--oscura .st-cifra__nota {
+  color: var(--st-sobre-oscuro-sec);
+}
+
+.st-cifra__enlace {
+  align-self: flex-start;
+  border-radius: 4px;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.st-cifra--oscura .st-cifra__enlace {
+  color: var(--st-sobre-oscuro);
+}
+
+.st-mono {
+  font-family: var(--st-mono);
+}
+
+.st-cifras-tabulares {
+  font-variant-numeric: tabular-nums;
+}
+
+.st-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

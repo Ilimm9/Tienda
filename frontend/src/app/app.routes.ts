@@ -196,7 +196,7 @@ export const routes: Routes = [
       {
         path: 'compras/nueva',
         canActivate: [contextoGuard, permisoGuard],
-        data: { breadcrumb: 'Registrar compra', mode: 'create', permiso: PERMISOS.compraRegistrar },
+        data: { breadcrumb: 'Nueva compra', mode: 'create', permiso: PERMISOS.compraRegistrar },
         loadComponent: () =>
           import('./features/compras/compras.component').then((module) => module.ComprasComponent),
       },

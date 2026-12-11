@@ -6,15 +6,12 @@ Estas reglas aplican a cualquier agente o colaborador automatizado que trabaje e
 
 - Preservar cambios existentes del usuario y evitar sobrescribir trabajo no relacionado.
 - Antes de modificar archivos, revisar el estado actual cuando sea necesario para evitar conflictos.
-- Antes de la confirmación final del usuario, Git queda limitado a operaciones de lectura: `git status`, `git diff`, `git log` y `git show`.
-- Sin confirmación final, no ejecutar `git add`, `git commit`, `git push`, `git pull`, `git fetch`, `git merge`, `git rebase`, `git checkout`, `git switch`, `git stash`, creación o borrado de ramas o tags, ni modificar `.git` directamente.
+- Git libre cuando el usuario lo pida (merge, pull, commit, push, ramas, etc.), sin confirmación adicional.
 - No desplegar, publicar ni escribir en servicios externos sin autorización explícita.
 
-## Calidad y seguridad
+## Calidad
 
 - Ejecutar pruebas y verificaciones relacionadas antes de declarar una implementación terminada.
-- No asumir que una autorización conversacional elimina límites técnicos. `sudo`, acceso de red y escritura fuera del workspace siguen sujetos al sandbox y a sus aprobaciones.
-- Si una petición contradice estas reglas, detener la acción conflictiva, identificar la regla y pedir confirmación explícita.
 
 ## Base de datos en producción
 
@@ -24,7 +21,7 @@ Estas reglas aplican a cualquier agente o colaborador automatizado que trabaje e
 
 ## Organización
 
-- `capabilities/` es una guía opcional de lo que se hace, no un proceso obligatorio. Escribir un plan ahí solo cuando ayude o el usuario lo pida; no exige numeración, estados, aprobaciones formales ni estructura fija de carpetas. Planes nuevos: `thrs-nombre-descriptivo.md`, sin número.
+- `capabilities/` es opcional. Escribir un plan ahí solo si el usuario lo pide. Nombre: `thrs-nombre-descriptivo.md`.
 - Mantener código ejecutable dentro de `backend/` y `frontend/`; no duplicarlo en `capabilities/`.
 - Organizar backend por dominio dentro de cada capa. Un dominio debe usar el mismo nombre de carpeta en `domain`, `application`, `infrastructure` e `interfaces/http` cuando tenga responsabilidades en esas capas.
 - Usar nombres de dominio singulares, descriptivos y en minúsculas, por ejemplo `cuenta`, `negocio`, `catalogo` o `inventario`.

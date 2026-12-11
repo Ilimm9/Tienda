@@ -47,6 +47,8 @@ credenciales-aws.*
 # =========================
 docker-example.txt
 thrs/
+planes/
+capabilities/
 
 .codex/
 graphify-out/

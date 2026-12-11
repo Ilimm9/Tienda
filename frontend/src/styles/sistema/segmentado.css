@@ -1,0 +1,50 @@
+/* Filtro por estado en píldora: el elegido se marca con aria-pressed o aria-selected. */
+.st-segmentado {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--st-radio-pildora);
+  background: var(--st-superficie-suave);
+}
+
+.st-segmentado__opcion {
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--st-radio-pildora);
+  color: var(--st-texto-2);
+  background: transparent;
+  font-family: var(--st-fuente);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.st-segmentado__opcion:hover {
+  color: var(--st-tinta);
+}
+
+.st-segmentado__opcion[aria-pressed='true'],
+.st-segmentado__opcion[aria-selected='true'] {
+  color: var(--st-fondo);
+  background: var(--st-tinta);
+  font-weight: 500;
+}
+
+.st-segmentado__opcion:focus-visible {
+  outline: none;
+  box-shadow: var(--st-foco);
+}
+
+.st-segmentado__cuenta {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
