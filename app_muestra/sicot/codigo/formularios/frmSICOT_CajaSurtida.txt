@@ -1,0 +1,1392 @@
+Version =21
+VersionRequired =20
+PublishOption =1
+Begin Form
+    PopUp = NotDefault
+    Modal = NotDefault
+    RecordSelectors = NotDefault
+    AutoCenter = NotDefault
+    NavigationButtons = NotDefault
+    DividingLines = NotDefault
+    AllowDesignChanges = NotDefault
+    DefaultView =0
+    ScrollBars =0
+    TabularFamily =0
+    BorderStyle =1
+    PictureAlignment =2
+    DatasheetGridlinesBehavior =3
+    GridY =10
+    Width =18100
+    DatasheetFontHeight =11
+    ItemSuffix =55
+    Top =690
+    Right =20235
+    Bottom =10665
+    DatasheetGridlinesColor =15263976
+    Caption ="SICOT - Distribucion de Caja Surtida"
+    DatasheetFontName ="Aptos"
+    OnLoad ="=SICOT_07_RefrescarCajaSurtida()"
+    FilterOnLoad =0
+    ShowPageMargins =0
+    DisplayOnSharePointSite =1
+    DatasheetAlternateBackColor =15921906
+    DatasheetGridlinesColor12 =0
+    FitToScreen =1
+    DatasheetBackThemeColorIndex =1
+    BorderThemeColorIndex =3
+    ThemeFontIndex =1
+    ForeThemeColorIndex =0
+    AlternateBackThemeColorIndex =1
+    AlternateBackShade =95.0
+    NoSaveCTIWhenDisabled =1
+    Begin
+        Begin Label
+            BackStyle =0
+            TextFontFamily =0
+            FontSize =11
+            BorderColor =8355711
+            ForeColor =6710886
+            FontName ="Aptos"
+            GridlineColor =10921638
+            ThemeFontIndex =1
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =0
+            BorderTint =50.0
+            ForeThemeColorIndex =0
+            ForeTint =60.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin Rectangle
+            SpecialEffect =3
+            BackStyle =0
+            BorderLineStyle =0
+            Width =850
+            Height =850
+            BorderColor =10921638
+            GridlineColor =10921638
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin CommandButton
+            TextFontFamily =0
+            Width =1701
+            Height =283
+            FontSize =11
+            FontWeight =400
+            ForeColor =4210752
+            FontName ="Aptos"
+            GridlineColor =10921638
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+            UseTheme =1
+            Shape =1
+            Gradient =12
+            BackColor =14790982
+            BackThemeColorIndex =4
+            BackTint =60.0
+            BorderLineStyle =0
+            BorderColor =14790982
+            BorderThemeColorIndex =4
+            BorderTint =60.0
+            ThemeFontIndex =1
+            HoverColor =15453059
+            HoverThemeColorIndex =4
+            HoverTint =40.0
+            PressedColor =6440976
+            PressedThemeColorIndex =4
+            PressedShade =75.0
+            HoverForeColor =4210752
+            HoverForeThemeColorIndex =0
+            HoverForeTint =75.0
+            PressedForeColor =4210752
+            PressedForeThemeColorIndex =0
+            PressedForeTint =75.0
+        End
+        Begin TextBox
+            AddColon = NotDefault
+            FELineBreak = NotDefault
+            TextFontFamily =0
+            BorderLineStyle =0
+            Width =1701
+            LabelX =-1701
+            FontSize =11
+            BorderColor =10921638
+            ForeColor =4210752
+            FontName ="Aptos"
+            AsianLineBreak =1
+            GridlineColor =10921638
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            ThemeFontIndex =1
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin Subform
+            BorderLineStyle =0
+            Width =1701
+            Height =1701
+            BorderColor =10921638
+            GridlineColor =10921638
+            BorderThemeColorIndex =1
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+            BorderShade =65.0
+            ShowPageHeaderAndPageFooter =1
+        End
+        Begin Section
+            Height =9600
+            BackColor =16579320
+            Name ="Detalle"
+            AutoHeight =1
+            AlternateBackColor =15921906
+            AlternateBackThemeColorIndex =1
+            AlternateBackShade =95.0
+            Begin
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    BorderWidth =1
+                    OverlapFlags =85
+                    Width =18100
+                    Height =1050
+                    BackColor =5386245
+                    BorderColor =5386245
+                    Name ="bxHeadS"
+                    LayoutCachedWidth =18100
+                    LayoutCachedHeight =1050
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =450
+                    Top =230
+                    Width =6500
+                    Height =420
+                    FontSize =18
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="lblTitS"
+                    Caption ="CAJA SURTIDA / VARIAS VARIANTES"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =450
+                    LayoutCachedTop =230
+                    LayoutCachedWidth =6950
+                    LayoutCachedHeight =650
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =450
+                    Top =690
+                    Width =9500
+                    Height =260
+                    FontSize =9
+                    ForeColor =16777215
+                    Name ="lblSubS"
+                    Caption ="Indique cuantas piezas llegaron de cada sabor. SICOT distribuye automaticamente "
+                        "el importe."
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =450
+                    LayoutCachedTop =690
+                    LayoutCachedWidth =9950
+                    LayoutCachedHeight =950
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    BorderWidth =1
+                    OverlapFlags =215
+                    Left =16000
+                    Top =280
+                    Width =1400
+                    Height =500
+                    BorderColor =16777215
+                    Name ="bg_cmdCerrarS"
+                    LayoutCachedLeft =16000
+                    LayoutCachedTop =280
+                    LayoutCachedWidth =17400
+                    LayoutCachedHeight =780
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =16060
+                    Top =400
+                    Width =1280
+                    Height =340
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =5386245
+                    Name ="tx_cmdCerrarS"
+                    Caption ="CERRAR"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =16060
+                    LayoutCachedTop =400
+                    LayoutCachedWidth =17340
+                    LayoutCachedHeight =740
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =16000
+                    Top =280
+                    Width =1400
+                    Height =500
+                    Name ="cmdCerrarS"
+                    OnClick ="=SICOT_07_CerrarCajaSurtida()"
+
+                    LayoutCachedLeft =16000
+                    LayoutCachedTop =280
+                    LayoutCachedWidth =17400
+                    LayoutCachedHeight =780
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =500
+                    Top =1320
+                    Width =2300
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblFamiliaS"
+                    Caption ="FAMILIA / PRODUCTO BASE"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =2800
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =500
+                    Top =1580
+                    Width =4100
+                    Height =420
+                    FontSize =9
+                    TabIndex =1
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtFamilia"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =4600
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =4800
+                    Top =1320
+                    Width =1400
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblEspS"
+                    Caption ="PIEZAS COMPRA"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =4800
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =6200
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =4800
+                    Top =1580
+                    Width =1200
+                    Height =420
+                    FontSize =9
+                    TabIndex =2
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtPiezasEsperadas"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =4800
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =6000
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =6150
+                    Top =1320
+                    Width =1300
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblDistS"
+                    Caption ="DISTRIBUIDAS"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =6150
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =7450
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =6150
+                    Top =1580
+                    Width =1200
+                    Height =420
+                    FontSize =9
+                    TabIndex =3
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtPiezasDistribuidas"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =6150
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =7350
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =7500
+                    Top =1320
+                    Width =1300
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblPendS"
+                    Caption ="PENDIENTES"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =7500
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =8800
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =7500
+                    Top =1580
+                    Width =1200
+                    Height =420
+                    FontSize =9
+                    TabIndex =4
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtPiezasPendientes"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =7500
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =8700
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =8850
+                    Top =1320
+                    Width =1500
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblCostoPS"
+                    Caption ="COSTO / PIEZA"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =8850
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =10350
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =8850
+                    Top =1580
+                    Width =1500
+                    Height =420
+                    FontSize =9
+                    TabIndex =5
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtCostoPiezaCaja"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =8850
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =10350
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =10500
+                    Top =1320
+                    Width =1400
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblImpS"
+                    Caption ="IMPORTE CAJA"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =10500
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =11900
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =10500
+                    Top =1580
+                    Width =1500
+                    Height =420
+                    FontSize =9
+                    TabIndex =6
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtImporteCaja"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =10500
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =12000
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =12150
+                    Top =1320
+                    Width =1600
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblImpDistS"
+                    Caption ="IMP. DISTRIBUIDO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =12150
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =13750
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =12150
+                    Top =1580
+                    Width =1500
+                    Height =420
+                    FontSize =9
+                    TabIndex =7
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtImporteDistribuido"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =12150
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =13650
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13800
+                    Top =1320
+                    Width =1500
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblImpPendS"
+                    Caption ="IMP. PENDIENTE"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13800
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =15300
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =13800
+                    Top =1580
+                    Width =1500
+                    Height =420
+                    FontSize =9
+                    TabIndex =8
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtImportePendiente"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =13800
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =15300
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =15450
+                    Top =1320
+                    Width =1300
+                    Height =230
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblPVFamS"
+                    Caption ="P.V. FAMILIA"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =15450
+                    LayoutCachedTop =1320
+                    LayoutCachedWidth =16750
+                    LayoutCachedHeight =1550
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =15450
+                    Top =1580
+                    Width =1400
+                    Height =420
+                    FontSize =9
+                    TabIndex =9
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtPrecioFamilia"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =15450
+                    LayoutCachedTop =1580
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =2000
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =500
+                    Top =2180
+                    Width =9500
+                    Height =320
+                    FontWeight =700
+                    ForeColor =42495
+                    Name ="lblEstadoDistribucion"
+                    Caption ="PENDIENTE DE DISTRIBUIR"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =2180
+                    LayoutCachedWidth =10000
+                    LayoutCachedHeight =2500
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    BorderWidth =1
+                    OverlapFlags =85
+                    Left =500
+                    Top =2650
+                    Width =12500
+                    Height =430
+                    BackColor =16184046
+                    BorderColor =14867670
+                    Name ="bxListHeadS"
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =2650
+                    LayoutCachedWidth =13000
+                    LayoutCachedHeight =3080
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =650
+                    Top =2750
+                    Width =3900
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hProductoS"
+                    Caption ="PRODUCTO / VARIANTE"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =650
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =4550
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =4700
+                    Top =2750
+                    Width =1550
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hCodigoS"
+                    Caption ="CODIGO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =4700
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =6250
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =6450
+                    Top =2750
+                    Width =750
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hPiezasS"
+                    Caption ="PIEZAS"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =6450
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =7200
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =7350
+                    Top =2750
+                    Width =950
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hPVS"
+                    Caption ="P.VENTA"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =7350
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =8300
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =8500
+                    Top =2750
+                    Width =1050
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hCostoOS"
+                    Caption ="COSTO ODOO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =8500
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =9550
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =9800
+                    Top =2750
+                    Width =1100
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hCostoNS"
+                    Caption ="COSTO NUEVO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =9800
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =10900
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =11100
+                    Top =2750
+                    Width =900
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hImporteVS"
+                    Caption ="IMPORTE"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =11100
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =12000
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =12200
+                    Top =2750
+                    Width =650
+                    Height =220
+                    FontSize =7
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="hEstadoS"
+                    Caption ="ESTADO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =12200
+                    LayoutCachedTop =2750
+                    LayoutCachedWidth =12850
+                    LayoutCachedHeight =2970
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Subform
+                    OverlapFlags =85
+                    Left =500
+                    Top =3100
+                    Width =12500
+                    Height =3500
+                    TabIndex =10
+                    BorderColor =14406861
+                    Name ="subVariantes"
+                    SourceObject ="Form.frmSICOT_CajaSurtida_Lista"
+
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =3100
+                    LayoutCachedWidth =13000
+                    LayoutCachedHeight =6600
+                    BorderThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    BorderWidth =1
+                    OverlapFlags =85
+                    Left =13300
+                    Top =2650
+                    Width =4200
+                    Height =3950
+                    BackColor =16775676
+                    BorderColor =13673144
+                    Name ="bxNuevaS"
+                    LayoutCachedLeft =13300
+                    LayoutCachedTop =2650
+                    LayoutCachedWidth =17500
+                    LayoutCachedHeight =6600
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13550
+                    Top =2910
+                    Width =3400
+                    Height =260
+                    FontSize =10
+                    FontWeight =700
+                    ForeColor =10040217
+                    Name ="lblNuevaSTit"
+                    Caption ="NUEVA VARIANTE / SABOR"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =2910
+                    LayoutCachedWidth =16950
+                    LayoutCachedHeight =3170
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13550
+                    Top =3410
+                    Width =1800
+                    Height =220
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblNuevaVar"
+                    Caption ="SABOR / VARIANTE"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =3410
+                    LayoutCachedWidth =15350
+                    LayoutCachedHeight =3630
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    OverlapFlags =215
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =13550
+                    Top =3670
+                    Width =3300
+                    Height =420
+                    FontSize =9
+                    TabIndex =11
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtNuevaVariante"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =3670
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =4090
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13550
+                    Top =4260
+                    Width =1800
+                    Height =220
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblCodVar"
+                    Caption ="CODIGO DE BARRAS"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =4260
+                    LayoutCachedWidth =15350
+                    LayoutCachedHeight =4480
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    OverlapFlags =215
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =13550
+                    Top =4520
+                    Width =3300
+                    Height =420
+                    FontSize =9
+                    TabIndex =12
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtNuevoCodigoSurtida"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =4520
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =4940
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13550
+                    Top =5110
+                    Width =1900
+                    Height =220
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblCostoFamO"
+                    Caption ="COSTO ODOO FAMILIA"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =5110
+                    LayoutCachedWidth =15450
+                    LayoutCachedHeight =5330
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =215
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =13550
+                    Top =5370
+                    Width =1500
+                    Height =420
+                    FontSize =9
+                    TabIndex =13
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtCostoFamiliaOdoo"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =5370
+                    LayoutCachedWidth =15050
+                    LayoutCachedHeight =5790
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =15350
+                    Top =5110
+                    Width =1500
+                    Height =220
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblCostoFamN"
+                    Caption ="COSTO NUEVO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =15350
+                    LayoutCachedTop =5110
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =5330
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =215
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =15350
+                    Top =5370
+                    Width =1500
+                    Height =420
+                    FontSize =9
+                    TabIndex =14
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtCostoNuevoFamilia"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =15350
+                    LayoutCachedTop =5370
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =5790
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13550
+                    Top =5900
+                    Width =2100
+                    Height =220
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =6974058
+                    Name ="lblPVSugNueva"
+                    Caption ="PRECIO VENTA SUGERIDO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =5900
+                    LayoutCachedWidth =15650
+                    LayoutCachedHeight =6120
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    DecimalPlaces =2
+                    OverlapFlags =215
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =13550
+                    Top =6160
+                    Width =3300
+                    Height =420
+                    FontSize =9
+                    TabIndex =15
+                    BackColor =16184304
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtPrecioSugeridoNueva"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =6160
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =6580
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    BorderWidth =1
+                    OverlapFlags =85
+                    Left =13550
+                    Top =6730
+                    Width =3300
+                    Height =480
+                    BackColor =9716582
+                    BorderColor =9716582
+                    Name ="bg_cmdNuevaVar"
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =6730
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =7210
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =13610
+                    Top =6850
+                    Width =3180
+                    Height =320
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="tx_cmdNuevaVar"
+                    Caption ="AGREGAR NUEVA VARIANTE"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13610
+                    LayoutCachedTop =6850
+                    LayoutCachedWidth =16790
+                    LayoutCachedHeight =7170
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =13550
+                    Top =6730
+                    Width =3300
+                    Height =480
+                    TabIndex =16
+                    Name ="cmdNuevaVar"
+                    OnClick ="=SICOT_07_AgregarNuevaVarianteSurtida()"
+
+                    LayoutCachedLeft =13550
+                    LayoutCachedTop =6730
+                    LayoutCachedWidth =16850
+                    LayoutCachedHeight =7210
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =13350
+                    Top =7350
+                    Width =4050
+                    Height =850
+                    FontSize =8
+                    FontWeight =700
+                    ForeColor =10040217
+                    Name ="lblNotaNueva"
+                    Caption ="SOLO la variante nueva usa este precio sugerido. Las variantes existentes que su"
+                        "ban siguen enviandose al reporte de CAMBIO DE PRECIO."
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13350
+                    LayoutCachedTop =7350
+                    LayoutCachedWidth =17400
+                    LayoutCachedHeight =8200
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    BorderWidth =1
+                    OverlapFlags =215
+                    Left =11000
+                    Top =8100
+                    Width =6100
+                    Height =650
+                    BackColor =5210151
+                    BorderColor =5210151
+                    Name ="bg_cmdRegistrarS"
+                    LayoutCachedLeft =11000
+                    LayoutCachedTop =8100
+                    LayoutCachedWidth =17100
+                    LayoutCachedHeight =8750
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =11060
+                    Top =8220
+                    Width =5980
+                    Height =490
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="tx_cmdRegistrarS"
+                    Caption ="AGREGAR CAJA SURTIDA AL TICKET"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =11060
+                    LayoutCachedTop =8220
+                    LayoutCachedWidth =17040
+                    LayoutCachedHeight =8710
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =11000
+                    Top =8100
+                    Width =6100
+                    Height =650
+                    TabIndex =17
+                    Name ="cmdRegistrarS"
+                    OnClick ="=SICOT_07_RegistrarCajaSurtida()"
+
+                    LayoutCachedLeft =11000
+                    LayoutCachedTop =8100
+                    LayoutCachedWidth =17100
+                    LayoutCachedHeight =8750
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =500
+                    Top =8160
+                    Width =9800
+                    Height =380
+                    FontSize =9
+                    ForeColor =6974058
+                    Name ="lblAyudaS"
+                    Caption ="Solo se guardaran como productos individuales los sabores con piezas mayores que"
+                        " cero."
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =8160
+                    LayoutCachedWidth =10300
+                    LayoutCachedHeight =8540
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+            End
+        End
+    End
+End

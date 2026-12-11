@@ -1,0 +1,649 @@
+Version =21
+VersionRequired =20
+PublishOption =1
+Begin Form
+    RecordSelectors = NotDefault
+    AutoCenter = NotDefault
+    NavigationButtons = NotDefault
+    DividingLines = NotDefault
+    AllowDesignChanges = NotDefault
+    DefaultView =0
+    ScrollBars =0
+    TabularFamily =0
+    BorderStyle =1
+    PictureAlignment =2
+    DatasheetGridlinesBehavior =3
+    GridY =10
+    Width =19300
+    DatasheetFontHeight =11
+    ItemSuffix =24
+    Right =25320
+    Bottom =11880
+    DatasheetGridlinesColor =15263976
+    Caption ="SICOT - CAMBIO DE PRECIO"
+    DatasheetFontName ="Aptos"
+    FilterOnLoad =0
+    ShowPageMargins =0
+    DisplayOnSharePointSite =1
+    DatasheetAlternateBackColor =15921906
+    DatasheetGridlinesColor12 =0
+    FitToScreen =1
+    DatasheetBackThemeColorIndex =1
+    BorderThemeColorIndex =3
+    ThemeFontIndex =1
+    ForeThemeColorIndex =0
+    AlternateBackThemeColorIndex =1
+    AlternateBackShade =95.0
+    NoSaveCTIWhenDisabled =1
+    Begin
+        Begin Label
+            BackStyle =0
+            TextFontFamily =0
+            FontSize =11
+            BorderColor =8355711
+            ForeColor =6710886
+            FontName ="Aptos"
+            GridlineColor =10921638
+            ThemeFontIndex =1
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =0
+            BorderTint =50.0
+            ForeThemeColorIndex =0
+            ForeTint =60.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin Rectangle
+            SpecialEffect =3
+            BackStyle =0
+            BorderLineStyle =0
+            Width =850
+            Height =850
+            BorderColor =10921638
+            GridlineColor =10921638
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin CommandButton
+            TextFontFamily =0
+            Width =1701
+            Height =283
+            FontSize =11
+            FontWeight =400
+            ForeColor =4210752
+            FontName ="Aptos"
+            GridlineColor =10921638
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+            UseTheme =1
+            Shape =1
+            Gradient =12
+            BackColor =14790982
+            BackThemeColorIndex =4
+            BackTint =60.0
+            BorderLineStyle =0
+            BorderColor =14790982
+            BorderThemeColorIndex =4
+            BorderTint =60.0
+            ThemeFontIndex =1
+            HoverColor =15453059
+            HoverThemeColorIndex =4
+            HoverTint =40.0
+            PressedColor =6440976
+            PressedThemeColorIndex =4
+            PressedShade =75.0
+            HoverForeColor =4210752
+            HoverForeThemeColorIndex =0
+            HoverForeTint =75.0
+            PressedForeColor =4210752
+            PressedForeThemeColorIndex =0
+            PressedForeTint =75.0
+        End
+        Begin TextBox
+            AddColon = NotDefault
+            FELineBreak = NotDefault
+            TextFontFamily =0
+            BorderLineStyle =0
+            Width =1701
+            LabelX =-1701
+            FontSize =11
+            BorderColor =10921638
+            ForeColor =4210752
+            FontName ="Aptos"
+            AsianLineBreak =1
+            GridlineColor =10921638
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            ThemeFontIndex =1
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin ListBox
+            TextFontFamily =0
+            BorderLineStyle =0
+            Width =1701
+            Height =1417
+            LabelX =-1701
+            FontSize =11
+            ForeColor =4210752
+            BorderColor =10921638
+            FontName ="Aptos"
+            GridlineColor =10921638
+            AllowValueListEdits =1
+            InheritValueList =1
+            ThemeFontIndex =1
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin Section
+            Height =10600
+            BackColor =16579320
+            Name ="Detalle"
+            AutoHeight =1
+            AlternateBackColor =15921906
+            AlternateBackThemeColorIndex =1
+            AlternateBackShade =95.0
+            Begin
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    OverlapFlags =85
+                    Width =19300
+                    Height =1350
+                    BackColor =5386245
+                    BorderColor =5386245
+                    Name ="bxHead"
+                    LayoutCachedWidth =19300
+                    LayoutCachedHeight =1350
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =500
+                    Top =260
+                    Width =9000
+                    Height =420
+                    FontSize =18
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="lblTit"
+                    Caption ="CAMBIO DE PRECIO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =260
+                    LayoutCachedWidth =9500
+                    LayoutCachedHeight =680
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =500
+                    Top =750
+                    Width =10000
+                    Height =280
+                    FontSize =9
+                    ForeColor =16777215
+                    Name ="lblSub"
+                    Caption ="Productos existentes cuyo costo de compra aumento"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =500
+                    LayoutCachedTop =750
+                    LayoutCachedWidth =10500
+                    LayoutCachedHeight =1030
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    OverlapFlags =215
+                    Left =13900
+                    Top =360
+                    Width =2200
+                    Height =520
+                    BackColor =5210151
+                    BorderColor =5210151
+                    Name ="bg_cmdExportar"
+                    LayoutCachedLeft =13900
+                    LayoutCachedTop =360
+                    LayoutCachedWidth =16100
+                    LayoutCachedHeight =880
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =13950
+                    Top =470
+                    Width =2100
+                    Height =370
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="tx_cmdExportar"
+                    Caption ="EXPORTAR EXCEL"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13950
+                    LayoutCachedTop =470
+                    LayoutCachedWidth =16050
+                    LayoutCachedHeight =840
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =13900
+                    Top =360
+                    Width =2200
+                    Height =520
+                    Name ="cmdExportar"
+                    OnClick ="=SICOT_10_ExportarActual('CAMBIO_PRECIO','PRECIO')"
+
+                    LayoutCachedLeft =13900
+                    LayoutCachedTop =360
+                    LayoutCachedWidth =16100
+                    LayoutCachedHeight =880
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    OverlapFlags =215
+                    Left =16400
+                    Top =360
+                    Width =1800
+                    Height =520
+                    BorderColor =16777215
+                    Name ="bg_cmdRegresar"
+                    LayoutCachedLeft =16400
+                    LayoutCachedTop =360
+                    LayoutCachedWidth =18200
+                    LayoutCachedHeight =880
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =16450
+                    Top =470
+                    Width =1700
+                    Height =370
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =5386245
+                    Name ="tx_cmdRegresar"
+                    Caption ="REGRESAR"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =16450
+                    LayoutCachedTop =470
+                    LayoutCachedWidth =18150
+                    LayoutCachedHeight =840
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =16400
+                    Top =360
+                    Width =1800
+                    Height =520
+                    TabIndex =1
+                    Name ="cmdRegresar"
+                    OnClick ="=SICOT_10_CerrarReporteActual()"
+
+                    LayoutCachedLeft =16400
+                    LayoutCachedTop =360
+                    LayoutCachedWidth =18200
+                    LayoutCachedHeight =880
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =650
+                    Top =1750
+                    Width =900
+                    Height =260
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =2500134
+                    Name ="lblBuscar"
+                    Caption ="Buscar:"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =650
+                    LayoutCachedTop =1750
+                    LayoutCachedWidth =1550
+                    LayoutCachedHeight =2010
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    OverlapFlags =215
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =1500
+                    Top =1690
+                    Width =4200
+                    Height =430
+                    FontSize =9
+                    TabIndex =2
+                    BorderColor =13682880
+                    ForeColor =2500134
+                    Name ="txtBuscar"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =1500
+                    LayoutCachedTop =1690
+                    LayoutCachedWidth =5700
+                    LayoutCachedHeight =2120
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    OverlapFlags =85
+                    Left =5900
+                    Top =1690
+                    Width =1200
+                    Height =430
+                    BackColor =7363398
+                    BorderColor =7363398
+                    Name ="bg_cmdBuscar"
+                    LayoutCachedLeft =5900
+                    LayoutCachedTop =1690
+                    LayoutCachedWidth =7100
+                    LayoutCachedHeight =2120
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =5950
+                    Top =1800
+                    Width =1100
+                    Height =280
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="tx_cmdBuscar"
+                    Caption ="BUSCAR"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =5950
+                    LayoutCachedTop =1800
+                    LayoutCachedWidth =7050
+                    LayoutCachedHeight =2080
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =5900
+                    Top =1690
+                    Width =1200
+                    Height =430
+                    TabIndex =3
+                    Name ="cmdBuscar"
+                    OnClick ="=SICOT_10_FiltrarActual()"
+
+                    LayoutCachedLeft =5900
+                    LayoutCachedTop =1690
+                    LayoutCachedWidth =7100
+                    LayoutCachedHeight =2120
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    OverlapFlags =85
+                    Left =7300
+                    Top =1690
+                    Width =1200
+                    Height =430
+                    BackColor =8550510
+                    BorderColor =8550510
+                    Name ="bg_cmdLimpiar"
+                    LayoutCachedLeft =7300
+                    LayoutCachedTop =1690
+                    LayoutCachedWidth =8500
+                    LayoutCachedHeight =2120
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =7350
+                    Top =1800
+                    Width =1100
+                    Height =280
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="tx_cmdLimpiar"
+                    Caption ="LIMPIAR"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =7350
+                    LayoutCachedTop =1800
+                    LayoutCachedWidth =8450
+                    LayoutCachedHeight =2080
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =7300
+                    Top =1690
+                    Width =1200
+                    Height =430
+                    TabIndex =4
+                    Name ="cmdLimpiar"
+                    OnClick ="=SICOT_10_LimpiarFiltroActual()"
+
+                    LayoutCachedLeft =7300
+                    LayoutCachedTop =1690
+                    LayoutCachedWidth =8500
+                    LayoutCachedHeight =2120
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin ListBox
+                    ColumnHeads = NotDefault
+                    OverlapFlags =85
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    ColumnCount =9
+                    Left =650
+                    Top =2450
+                    Width =17900
+                    Height =6200
+                    FontSize =8
+                    TabIndex =5
+                    BorderColor =14406861
+                    Name ="lstReporte"
+                    RowSourceType ="Table/Query"
+                    RowSource ="SELECT C.IdDetalle AS [ID],T.FolioSistema AS [FOLIO],D.NombreCompleto AS [PRODUC"
+                        "TO],C.CosteAnteriorOdoo AS [COSTO ODOO],C.CosteNuevoTicket AS [COSTO NUEVO],C.Di"
+                        "ferenciaCoste AS [DIFERENCIA],C.PrecioVentaAnteriorOdoo AS [P.V. ANTERIOR],C.Pre"
+                        "cioVentaNuevoCalculado AS [P.V. NUEVO],C.FechaGenerado AS [GENERADO] FROM (SICOT"
+                        "_CAMBIOS_PRECIO AS C INNER JOIN SICOT_TICKET_DETALLE AS D ON C.IdDetalle=D.IdDet"
+                        "alle) INNER JOIN SICOT_TICKETS AS T ON D.IdTicket=T.IdTicket WHERE C.Estado='PEN"
+                        "DIENTE' ORDER BY C.FechaGenerado DESC;"
+                    ColumnWidths ="0;1800;3500;1500;1500;1500;1500;1500;1800"
+                    OnDblClick ="=SICOT_10_MarcarSeleccionElaborado('PRECIO')"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =650
+                    LayoutCachedTop =2450
+                    LayoutCachedWidth =18550
+                    LayoutCachedHeight =8650
+                    ThemeFontIndex =-1
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Rectangle
+                    SpecialEffect =0
+                    BackStyle =1
+                    OverlapFlags =85
+                    Left =13700
+                    Top =9000
+                    Width =2500
+                    Height =520
+                    BackColor =5210151
+                    BorderColor =5210151
+                    Name ="bg_cmdElaborado"
+                    LayoutCachedLeft =13700
+                    LayoutCachedTop =9000
+                    LayoutCachedWidth =16200
+                    LayoutCachedHeight =9520
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                End
+                Begin Label
+                    OverlapFlags =215
+                    TextAlign =2
+                    TextFontFamily =34
+                    Left =13750
+                    Top =9110
+                    Width =2400
+                    Height =370
+                    FontSize =9
+                    FontWeight =700
+                    ForeColor =16777215
+                    Name ="tx_cmdElaborado"
+                    Caption ="MARCAR ELABORADO"
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =13750
+                    LayoutCachedTop =9110
+                    LayoutCachedWidth =16150
+                    LayoutCachedHeight =9480
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin CommandButton
+                    Transparent = NotDefault
+                    OverlapFlags =215
+                    Left =13700
+                    Top =9000
+                    Width =2500
+                    Height =520
+                    TabIndex =6
+                    Name ="cmdElaborado"
+                    OnClick ="=SICOT_10_MarcarSeleccionElaborado('PRECIO')"
+
+                    LayoutCachedLeft =13700
+                    LayoutCachedTop =9000
+                    LayoutCachedWidth =16200
+                    LayoutCachedHeight =9520
+                    WebImagePaddingLeft =2
+                    WebImagePaddingTop =2
+                    WebImagePaddingRight =1
+                    WebImagePaddingBottom =1
+                    Overlaps =1
+                End
+                Begin Label
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    Left =650
+                    Top =9140
+                    Width =9000
+                    Height =260
+                    FontSize =9
+                    ForeColor =6974058
+                    Name ="lblAyuda"
+                    Caption ="Doble clic sobre una fila también marca el movimiento como elaborado."
+                    FontName ="Segoe UI"
+                    LayoutCachedLeft =650
+                    LayoutCachedTop =9140
+                    LayoutCachedWidth =9650
+                    LayoutCachedHeight =9400
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Visible = NotDefault
+                    OverlapFlags =223
+                    IMESentenceMode =3
+                    Left =10
+                    Top =10
+                    Width =100
+                    Height =100
+                    TabIndex =7
+                    Name ="txtTipoReporte"
+                    DefaultValue ="=\"PRECIO\""
+
+                    LayoutCachedLeft =10
+                    LayoutCachedTop =10
+                    LayoutCachedWidth =110
+                    LayoutCachedHeight =110
+                End
+                Begin TextBox
+                    Visible = NotDefault
+                    OverlapFlags =247
+                    IMESentenceMode =3
+                    Left =10
+                    Top =10
+                    Width =100
+                    Height =100
+                    TabIndex =8
+                    Name ="txtPrefijoExcel"
+                    DefaultValue ="=\"CAMBIO_PRECIO\""
+
+                    LayoutCachedLeft =10
+                    LayoutCachedTop =10
+                    LayoutCachedWidth =110
+                    LayoutCachedHeight =110
+                End
+            End
+        End
+    End
+End

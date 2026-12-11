@@ -1,0 +1,1948 @@
+{
+    "tables":  [
+                   {
+                       "table":  "Sheet1$_ErroresDeImportación",
+                       "rows":  992,
+                       "fields":  [
+                                      {
+                                          "name":  "Campo",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Error",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Fila",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_CAMBIOS_CODIGO",
+                       "rows":  5,
+                       "fields":  [
+                                      {
+                                          "name":  "IdCambioCodigo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdDetalle",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CodigoAnterior",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CodigoNuevo",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Estado",
+                                          "type":  "Text",
+                                          "size":  30,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaGenerado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaElaborado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioElabora",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Observaciones",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_COD_EST",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "Estado"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_CAMBIOS_CODIGO",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdCambioCodigo"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "REL_DET_CODIGO",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  true,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_COD_DET",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_CAMBIOS_PRECIO",
+                       "rows":  140,
+                       "fields":  [
+                                      {
+                                          "name":  "IdCambioPrecio",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdDetalle",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CosteAnteriorOdoo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CosteNuevoTicket",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "DiferenciaCoste",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVentaAnteriorOdoo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVentaNuevoCalculado",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Estado",
+                                          "type":  "Text",
+                                          "size":  30,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaGenerado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaElaborado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioElabora",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Observaciones",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_PRECIO_EST",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "Estado"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_CAMBIOS_PRECIO",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdCambioPrecio"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "REL_DET_PRECIO",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  true,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_PRECIO_DET",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_CARGAS_ODOO",
+                       "rows":  9,
+                       "fields":  [
+                                      {
+                                          "name":  "IdCargaOdoo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaCarga",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "NombreArchivo",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "RutaArchivoOrigen",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "TipoReporteDetectado",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "TotalRegistros",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioCarga",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "EsVigente",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Observaciones",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_CARGA_FECHA",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "FechaCarga"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_CARGAS_ODOO",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdCargaOdoo"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_CONFIG",
+                       "rows":  1,
+                       "fields":  [
+                                      {
+                                          "name":  "IdConfig",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Sucursal",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "RutaDatos",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "RutaTickets",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "EstadoBaseOdoo",
+                                          "type":  "Text",
+                                          "size":  40,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaUltimaCargaOdoo",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdUltimaCargaOdoo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "RequiereActualizarOdoo",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "MotivoActualizacionOdoo",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaSolicitudActualizacion",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UmbralAlertaCostoPct",
+                                          "type":  "Double",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "VersionSistema",
+                                          "type":  "Text",
+                                          "size":  20,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaCreacion",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "RutaReportes",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TasaIEPSPredeterminada",
+                                          "type":  "Double",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "PK_SICOT_CONFIG",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdConfig"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_NUEVOS_PRODUCTOS",
+                       "rows":  66,
+                       "fields":  [
+                                      {
+                                          "name":  "IdNuevoProducto",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdDetalle",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Estado",
+                                          "type":  "Text",
+                                          "size":  30,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaGenerado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaElaborado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioElabora",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Observaciones",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_NUEVO_EST",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "Estado"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_NUEVOS_PRODUCTOS",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdNuevoProducto"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "REL_DET_NUEVO",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  true,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_NUEVO_DET",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_PRESENTACIONES",
+                       "rows":  32,
+                       "fields":  [
+                                      {
+                                          "name":  "IdPresentacion",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Presentacion",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PiezasPorPresentacion",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Activo",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaAlta",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaModificacion",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioModifica",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "PK_SICOT_PRESENTACIONES",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdPresentacion"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_PRESENTACION",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "Presentacion"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_PRODUCTOS_ODOO",
+                       "rows":  2214,
+                       "fields":  [
+                                      {
+                                          "name":  "IdProductoOdoo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdCargaOdoo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CodigoBarras",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Nombre",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ValoresVariantes",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "NombreCompleto",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVenta",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Coste",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CategoriaPuntoVenta",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Activo",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaCarga",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_PROD_CARGA_COD",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdCargaOdoo",
+                                                          "CodigoBarras"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_PROD_CODIGO",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "CodigoBarras"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_PROD_NOMBRE",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "NombreCompleto"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_PROD_PROVEEDOR",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "CategoriaPuntoVenta"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_PRODUCTOS_ODOO",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdProductoOdoo"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "REL_CARGA_PRODUCTOS",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  true,
+                                           "fields":  [
+                                                          "IdCargaOdoo"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_SEGUIMIENTO_ADMIN",
+                       "rows":  0,
+                       "fields":  [
+                                      {
+                                          "name":  "IdSeguimiento",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TipoMovimiento",
+                                          "type":  "Text",
+                                          "size":  20,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdDetalle",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Estado",
+                                          "type":  "Text",
+                                          "size":  20,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaElaborado",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "PK_SICOT_SEG_ADMIN",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdSeguimiento"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_TICKET_DETALLE",
+                       "rows":  1305,
+                       "fields":  [
+                                      {
+                                          "name":  "IdDetalle",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdTicket",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Renglon",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TipoBusqueda",
+                                          "type":  "Text",
+                                          "size":  20,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "IdProductoOdoo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "EsNuevoProducto",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CodigoBarrasOriginal",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "CodigoBarrasActual",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "CambioCodigoBarras",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "NombreBase",
+                                          "type":  "Text",
+                                          "size":  180,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "SaborVariante",
+                                          "type":  "Text",
+                                          "size":  150,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Contenido",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "NombreCompleto",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVentaOdoo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVentaSugerido",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CantidadComprada",
+                                          "type":  "Double",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdPresentacion",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PresentacionSnapshot",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PiezasPorPresentacion",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TotalPiezas",
+                                          "type":  "Double",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteBase",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "AplicaIEPS",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TasaIEPS",
+                                          "type":  "Double",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteIEPS",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteConIEPS",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CostoPorPresentacion",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CostoPorPieza",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CosteOdoo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "DiferenciaCoste",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "DiferenciaCostePct",
+                                          "type":  "Double",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "AlertaDiferenciaCoste",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaAlta",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaModificacion",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "EsBonificacion",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_DET_CODIGO",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "CodigoBarrasActual"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_DET_NOMBRE",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "NombreCompleto"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_DET_TICKET",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdTicket"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_TICKET_DETALLE",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdDetalle"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "REL_PRESENTACION_DETALLE",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  true,
+                                           "fields":  [
+                                                          "IdPresentacion"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "REL_TICKET_DETALLE",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  true,
+                                           "fields":  [
+                                                          "IdTicket"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_DET_RENGLON",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdTicket",
+                                                          "Renglon"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_TICKETS",
+                       "rows":  211,
+                       "fields":  [
+                                      {
+                                          "name":  "IdTicket",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FolioSistema",
+                                          "type":  "Text",
+                                          "size":  40,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaCaptura",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Proveedor",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteTotalTicket",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TotalProductos",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteCapturadoBase",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteCapturadoConIEPS",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "DiferenciaTicket",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "0",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "NombreArchivoComprobante",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "RutaComprobante",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "TipoArchivoComprobante",
+                                          "type":  "Text",
+                                          "size":  20,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "EstadoTicket",
+                                          "type":  "Text",
+                                          "size":  40,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdCargaOdooUsada",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioCaptura",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "FechaUltimaModificacion",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaFinalizacion",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaRegistroOdoo",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UsuarioRegistroOdoo",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Observaciones",
+                                          "type":  "Memo",
+                                          "size":  0,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "EstadoRegistroOdoo",
+                                          "type":  "Text",
+                                          "size":  20,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "IX_SICOT_TICKET_ESTADO",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "EstadoTicket"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_TICKET_FECHA",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "FechaCaptura"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "IX_SICOT_TICKET_PROV",
+                                           "primary":  false,
+                                           "unique":  false,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "Proveedor"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "PK_SICOT_TICKETS",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdTicket"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_FOLIO",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "FolioSistema"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_TMP_CAJA_SURTIDA",
+                       "rows":  4,
+                       "fields":  [
+                                      {
+                                          "name":  "IdTmp",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "IdProductoOdoo",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CodigoBarras",
+                                          "type":  "Text",
+                                          "size":  100,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "NombreBase",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Variante",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "NombreCompleto",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Piezas",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "EsNuevo",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CosteOdoo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVentaOdoo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "PrecioVentaSugerido",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ImporteAsignado",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "CostoNuevo",
+                                          "type":  "Currency",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "EstadoCosto",
+                                          "type":  "Text",
+                                          "size":  30,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "PK_SICOT_TMP_CAJA_SURTIDA",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdTmp"
+                                                      ]
+                                       }
+                                   ]
+                   },
+                   {
+                       "table":  "SICOT_USUARIOS",
+                       "rows":  3,
+                       "fields":  [
+                                      {
+                                          "name":  "IdUsuario",
+                                          "type":  "Long",
+                                          "size":  4,
+                                          "required":  false,
+                                          "autoIncrement":  true,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Usuario",
+                                          "type":  "Text",
+                                          "size":  50,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Nombre",
+                                          "type":  "Text",
+                                          "size":  120,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "ClaveHash",
+                                          "type":  "Text",
+                                          "size":  255,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  true
+                                      },
+                                      {
+                                          "name":  "Rol",
+                                          "type":  "Text",
+                                          "size":  30,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "Activo",
+                                          "type":  "Boolean",
+                                          "size":  1,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "False",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaAlta",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  true,
+                                          "autoIncrement":  false,
+                                          "default":  "Now()",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "FechaUltimoAcceso",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      },
+                                      {
+                                          "name":  "UltimoAcceso",
+                                          "type":  "Date",
+                                          "size":  8,
+                                          "required":  false,
+                                          "autoIncrement":  false,
+                                          "default":  "",
+                                          "allowZeroLength":  false
+                                      }
+                                  ],
+                       "indexes":  [
+                                       {
+                                           "name":  "PK_SICOT_USUARIOS",
+                                           "primary":  true,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "IdUsuario"
+                                                      ]
+                                       },
+                                       {
+                                           "name":  "UX_SICOT_USUARIO",
+                                           "primary":  false,
+                                           "unique":  true,
+                                           "foreign":  false,
+                                           "fields":  [
+                                                          "Usuario"
+                                                      ]
+                                       }
+                                   ]
+                   }
+               ],
+    "relations":  [
+                      {
+                          "name":  "MSysNavPaneGroupCategoriesMSysNavPaneGroups",
+                          "table":  "MSysNavPaneGroupCategories",
+                          "foreignTable":  "MSysNavPaneGroups",
+                          "fields":  [
+                                         "Id-\u003eGroupCategoryID"
+                                     ],
+                          "cascadeDelete":  true,
+                          "cascadeUpdate":  true
+                      },
+                      {
+                          "name":  "MSysNavPaneGroupsMSysNavPaneGroupToObjects",
+                          "table":  "MSysNavPaneGroups",
+                          "foreignTable":  "MSysNavPaneGroupToObjects",
+                          "fields":  [
+                                         "Id-\u003eGroupID"
+                                     ],
+                          "cascadeDelete":  true,
+                          "cascadeUpdate":  true
+                      },
+                      {
+                          "name":  "REL_CARGA_PRODUCTOS",
+                          "table":  "SICOT_CARGAS_ODOO",
+                          "foreignTable":  "SICOT_PRODUCTOS_ODOO",
+                          "fields":  [
+                                         "IdCargaOdoo-\u003eIdCargaOdoo"
+                                     ],
+                          "cascadeDelete":  false,
+                          "cascadeUpdate":  false
+                      },
+                      {
+                          "name":  "REL_DET_CODIGO",
+                          "table":  "SICOT_TICKET_DETALLE",
+                          "foreignTable":  "SICOT_CAMBIOS_CODIGO",
+                          "fields":  [
+                                         "IdDetalle-\u003eIdDetalle"
+                                     ],
+                          "cascadeDelete":  true,
+                          "cascadeUpdate":  false
+                      },
+                      {
+                          "name":  "REL_DET_NUEVO",
+                          "table":  "SICOT_TICKET_DETALLE",
+                          "foreignTable":  "SICOT_NUEVOS_PRODUCTOS",
+                          "fields":  [
+                                         "IdDetalle-\u003eIdDetalle"
+                                     ],
+                          "cascadeDelete":  true,
+                          "cascadeUpdate":  false
+                      },
+                      {
+                          "name":  "REL_DET_PRECIO",
+                          "table":  "SICOT_TICKET_DETALLE",
+                          "foreignTable":  "SICOT_CAMBIOS_PRECIO",
+                          "fields":  [
+                                         "IdDetalle-\u003eIdDetalle"
+                                     ],
+                          "cascadeDelete":  true,
+                          "cascadeUpdate":  false
+                      },
+                      {
+                          "name":  "REL_PRESENTACION_DETALLE",
+                          "table":  "SICOT_PRESENTACIONES",
+                          "foreignTable":  "SICOT_TICKET_DETALLE",
+                          "fields":  [
+                                         "IdPresentacion-\u003eIdPresentacion"
+                                     ],
+                          "cascadeDelete":  false,
+                          "cascadeUpdate":  false
+                      },
+                      {
+                          "name":  "REL_TICKET_DETALLE",
+                          "table":  "SICOT_TICKETS",
+                          "foreignTable":  "SICOT_TICKET_DETALLE",
+                          "fields":  [
+                                         "IdTicket-\u003eIdTicket"
+                                     ],
+                          "cascadeDelete":  true,
+                          "cascadeUpdate":  false
+                      }
+                  ]
+}

@@ -1,0 +1,5 @@
+IdTmp,IdProductoOdoo,CodigoBarras,NombreBase,Variante,NombreCompleto,Piezas,EsNuevo,CosteOdoo,PrecioVentaOdoo,PrecioVentaSugerido,ImporteAsignado,CostoNuevo,EstadoCosto
+52,17301,,Mini paletas,Sabor: Coco,Mini paletas Sabor: Coco,20,false,10,15,,50,2.5,BAJA
+53,17302,,Mini paletas,Sabor: Chamoy,Mini paletas Sabor: Chamoy,30,false,10,15,,75,2.5,BAJA
+54,17303,,Mini paletas,Sabor: Chicle,Mini paletas Sabor: Chicle,40,false,10,15,,100,2.5,BAJA
+55,17300,,Mini paletas,Sabor: Limón,Mini paletas Sabor: Limón,10,false,10,15,,25,2.5,BAJA

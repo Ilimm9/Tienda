@@ -1,0 +1,303 @@
+Version =21
+VersionRequired =20
+PublishOption =1
+Begin Form
+    AutoResize = NotDefault
+    RecordSelectors = NotDefault
+    NavigationButtons = NotDefault
+    AllowDeletions = NotDefault
+    AllowAdditions = NotDefault
+    AllowEdits = NotDefault
+    AllowDesignChanges = NotDefault
+    ScrollBars =2
+    TabularFamily =0
+    BorderStyle =0
+    PictureAlignment =2
+    DatasheetGridlinesBehavior =3
+    GridY =10
+    Width =13200
+    DatasheetFontHeight =11
+    ItemSuffix =8
+    Right =20235
+    Bottom =9975
+    DatasheetGridlinesColor =15263976
+    RecordSource ="SELECT IdTicket, FechaCaptura, FolioSistema, Proveedor, TotalProductos, ImporteT"
+        "otalTicket, ImporteCapturadoConIEPS, FechaFinalizacion FROM SICOT_TICKETS WHERE "
+        "EstadoTicket='CAPTURADO' ORDER BY FechaFinalizacion DESC , IdTicket DESC; "
+    Caption ="SICOT - Historial Tickets Lista"
+    DatasheetFontName ="Aptos"
+    FilterOnLoad =0
+    ShowPageMargins =0
+    DisplayOnSharePointSite =1
+    DatasheetAlternateBackColor =15921906
+    DatasheetGridlinesColor12 =0
+    FitToScreen =1
+    DatasheetBackThemeColorIndex =1
+    BorderThemeColorIndex =3
+    ThemeFontIndex =1
+    ForeThemeColorIndex =0
+    AlternateBackThemeColorIndex =1
+    AlternateBackShade =95.0
+    NoSaveCTIWhenDisabled =1
+    Begin
+        Begin TextBox
+            AddColon = NotDefault
+            FELineBreak = NotDefault
+            TextFontFamily =0
+            BorderLineStyle =0
+            Width =1701
+            LabelX =-1701
+            FontSize =11
+            BorderColor =10921638
+            ForeColor =4210752
+            FontName ="Aptos"
+            AsianLineBreak =1
+            GridlineColor =10921638
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            ThemeFontIndex =1
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin Section
+            Height =390
+            Name ="Detalle"
+            AutoHeight =1
+            AlternateBackColor =15921906
+            AlternateBackThemeColorIndex =1
+            AlternateBackShade =95.0
+            Begin
+                Begin TextBox
+                    Visible = NotDefault
+                    OverlapFlags =93
+                    IMESentenceMode =3
+                    Width =100
+                    Height =100
+                    Name ="txtIdHist"
+                    ControlSource ="IdTicket"
+
+                    LayoutCachedWidth =100
+                    LayoutCachedHeight =100
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =247
+                    TextAlign =1
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Top =20
+                    Width =1100
+                    Height =320
+                    FontSize =8
+                    TabIndex =1
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtFechaL"
+                    ControlSource ="FechaCaptura"
+                    Format ="dd/mm/yyyy"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =1100
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =1150
+                    Top =20
+                    Width =1800
+                    Height =320
+                    FontSize =8
+                    TabIndex =2
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtFolioL"
+                    ControlSource ="FolioSistema"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedLeft =1150
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =2950
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =3000
+                    Top =20
+                    Width =2600
+                    Height =320
+                    FontSize =8
+                    TabIndex =3
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtProveedorL"
+                    ControlSource ="Proveedor"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedLeft =3000
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =5600
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =2
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =5650
+                    Top =20
+                    Width =900
+                    Height =320
+                    FontSize =8
+                    TabIndex =4
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtProductosL"
+                    ControlSource ="TotalProductos"
+                    Format ="0"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedLeft =5650
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =6550
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =3
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =6600
+                    Top =20
+                    Width =1500
+                    Height =320
+                    FontSize =8
+                    TabIndex =5
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtTotalL"
+                    ControlSource ="ImporteTotalTicket"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedLeft =6600
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =8100
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =3
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =8150
+                    Top =20
+                    Width =1500
+                    Height =320
+                    FontSize =8
+                    TabIndex =6
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtCapturadoL"
+                    ControlSource ="ImporteCapturadoConIEPS"
+                    Format ="$#,##0.00;-$#,##0.00"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedLeft =8150
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =9650
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                    CurrencySymbol ="$"
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =2
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =9700
+                    Top =20
+                    Width =2500
+                    Height =320
+                    FontSize =8
+                    TabIndex =7
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtFinalizadoL"
+                    ControlSource ="FechaFinalizacion"
+                    Format ="dd/mm/yyyy hh:nn"
+                    OnDblClick ="=SICOT_09_AbrirDetalleFila([txtIdHist])"
+                    FontName ="Segoe UI"
+                    OnClick ="=SICOT_09_Seleccionar([txtIdHist])"
+
+                    LayoutCachedLeft =9700
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =12200
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+            End
+        End
+    End
+End

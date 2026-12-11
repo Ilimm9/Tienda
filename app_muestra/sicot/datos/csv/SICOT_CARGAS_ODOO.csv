@@ -1,0 +1,10 @@
+IdCargaOdoo,FechaCarga,NombreArchivo,RutaArchivoOrigen,TipoReporteDetectado,TotalRegistros,UsuarioCarga,EsVigente,Observaciones
+1,2026-08-25 09:54:56,Producto (product.product) (39).xlsx,C:\Users\maritzha.antonio\Desktop\T\REPORTES\Producto (product.product) (39).xlsx,PRODUCTO,741,ADMINISTRADOR,false,
+2,2026-08-25 09:55:58,Variantes de producto (product.product) (3).xlsx,C:\Users\maritzha.antonio\Desktop\T\REPORTES\Variantes de producto (product.product) (3).xlsx,VARIANTES DE PRODUCTO,2075,ADMINISTRADOR,false,
+3,2026-08-25 19:10:03,Variantes de producto (product.product) (2).xlsx,C:\Users\Maritzha Antonio\Documents\PLANTILLAS\Variantes de producto (product.product) (2).xlsx,VARIANTES DE PRODUCTO,2154,ADMINISTRADOR,false,
+4,2026-09-02 22:13:34,Variantes de producto (product.product) (1).xlsx,C:\Users\Maritzha Antonio\Downloads\Variantes de producto (product.product) (1).xlsx,VARIANTES DE PRODUCTO,2170,ADMINISTRADOR,false,
+5,2026-09-08 21:58:40,Variantes de producto (product.product) (2).xlsx,C:\Users\Maritzha Antonio\Downloads\Variantes de producto (product.product) (2).xlsx,VARIANTES DE PRODUCTO,2174,ADMINISTRADOR,false,
+6,2026-09-14 22:03:33,Variantes de producto (product.product) (3).xlsx,C:\Users\Maritzha Antonio\Downloads\Variantes de producto (product.product) (3).xlsx,VARIANTES DE PRODUCTO,2183,ADMINISTRADOR,false,
+7,2026-10-08 21:52:41,Variantes de producto (product.product) (6).xlsx,C:\Users\Maritzha Antonio\Downloads\Variantes de producto (product.product) (6).xlsx,VARIANTES DE PRODUCTO,2203,ADMINISTRADOR,false,
+8,2026-10-19 21:49:41,Variantes de producto (product.product) (8).xlsx,C:\Users\Maritzha Antonio\Downloads\Variantes de producto (product.product) (8).xlsx,VARIANTES DE PRODUCTO,2211,ADMINISTRADOR,false,
+9,2026-11-03 13:29:30,Variantes de producto (product.product) (9).xlsx,C:\Users\Maritzha Antonio\Downloads\Variantes de producto (product.product) (9).xlsx,VARIANTES DE PRODUCTO,2214,ADMINISTRADOR,true,
