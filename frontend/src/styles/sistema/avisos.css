@@ -1,0 +1,28 @@
+/* Avisos en línea: neutro, verde (confirmación) y guinda (diferencias y errores). */
+.st-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  color: var(--st-texto-2);
+  background: var(--st-superficie-suave);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.st-aviso > .pi {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.st-aviso--verde {
+  color: var(--st-verde-texto);
+  background: var(--st-verde-suave);
+}
+
+.st-aviso--guinda {
+  color: var(--st-guinda-texto);
+  background: var(--st-guinda-suave);
+}

@@ -142,6 +142,15 @@ export class ComprasComponent {
     return (unidades.find((unit) => unit.nombre.trim().toLowerCase() === 'pieza') ?? unidades[0])?.id ?? '';
   });
   readonly sucursalNombre = computed(() => this.context.sucursal()?.nombre ?? 'la sucursal');
+  /** Contexto pequeño del encabezado. */
+  readonly sucursalEtiqueta = computed(() => this.context.sucursal()?.nombre ?? '');
+  /** Texto del buscador del encabezado; la lista filtra con él. */
+  readonly busqueda = signal('');
+  /** Empaques capturados en todos los productos, para el pie de la tabla. */
+  readonly totalEmpaques = computed(() => {
+    this.calculationVersion();
+    return this.details.controls.reduce((total, control) => total + Number(control.get('cantidad_empaques')?.value ?? 0), 0);
+  });
   readonly subtotal = computed(() => {
     this.calculationVersion();
     return this.details.controls.reduce(
@@ -548,6 +557,14 @@ export class ComprasComponent {
       0,
       (row.cantidad_empaques || 0) * (row.costo_empaque || 0) - (row.descuento || 0),
     );
+  }
+  /** Pastilla de impuestos de la fila contraída: «IVA 16 % · IEPS 8 %» o «Tasa 0 %». */
+  impuestosEtiqueta(index: number): string {
+    const row = this.details.at(index);
+    const iva = Number(row.get('tasa_iva')?.value ?? 0);
+    const ieps = row.get('aplica_ieps')?.value ? Number(row.get('tasa_ieps')?.value ?? 0) : 0;
+    if (!iva && !ieps) return 'Tasa 0 %';
+    return [iva ? `IVA ${iva} %` : '', ieps ? `IEPS ${ieps} %` : ''].filter(Boolean).join(' · ');
   }
   productSummaryName(index: number): string {
     const row = this.details.at(index);

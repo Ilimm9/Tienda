@@ -1,0 +1,81 @@
+/* Tabla sin bordes verticales, encabezado gris pequeño y hover suave. */
+.st-tabla-desplazable {
+  overflow-x: auto;
+}
+
+.st-tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--st-tinta);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-tabla th,
+.st-tabla td {
+  padding: 16px;
+  border-bottom: 1px solid var(--st-linea-suave);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.st-tabla thead th {
+  padding-block: 12px;
+  color: var(--st-texto-sec);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.st-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.st-tabla tbody tr:hover > * {
+  background: var(--st-hover);
+}
+
+.st-tabla--compacta th,
+.st-tabla--compacta td {
+  padding: 12px 14px;
+}
+
+.st-tabla__num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.st-tabla__fuerte {
+  font-weight: 500;
+}
+
+.st-tabla__sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--st-texto-sec);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.st-tabla__tenue {
+  color: var(--st-texto-2);
+}
+
+.st-tabla__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  color: var(--st-texto-sec);
+  font-size: 13px;
+}
+
+.st-tabla__vacia {
+  padding: 32px 16px !important;
+  color: var(--st-texto-sec);
+  text-align: center !important;
+}

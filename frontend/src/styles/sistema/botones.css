@@ -1,0 +1,141 @@
+/* Botones en píldora. */
+.st-boton {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--st-radio-pildora);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+  font-family: var(--st-fuente);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.st-boton:focus-visible {
+  outline: none;
+  box-shadow: var(--st-foco);
+}
+
+.st-boton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.st-boton--primario {
+  color: var(--st-sobre-verde);
+  background: var(--st-verde);
+}
+
+.st-boton--primario:hover:not(:disabled) {
+  background: var(--st-verde-hover);
+}
+
+.st-boton--secundario {
+  border-color: var(--st-linea);
+  background: var(--st-superficie);
+}
+
+.st-boton--secundario:hover:not(:disabled) {
+  border-color: var(--st-linea-fuerte);
+  background: var(--st-hover);
+}
+
+.st-boton--peligro {
+  color: #ffffff;
+  background: var(--st-guinda);
+}
+
+.st-boton--peligro:hover:not(:disabled) {
+  background: var(--st-guinda-hover);
+}
+
+.st-boton--texto-peligro {
+  color: var(--st-guinda-texto);
+}
+
+/* Sobre fondo oscuro: botón claro. */
+.st-boton--claro {
+  min-height: 52px;
+  color: #1c1c1c;
+  background: var(--st-sobre-oscuro);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.st-boton--claro:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.st-boton--grande {
+  min-height: 48px;
+  padding: 0 26px;
+  font-size: 15px;
+}
+
+.st-boton--compacto {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.st-boton--bloque {
+  width: 100%;
+}
+
+.st-boton--icono {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  color: var(--st-texto-sec);
+  background: transparent;
+}
+
+.st-boton--icono:hover:not(:disabled) {
+  color: var(--st-tinta);
+  background: var(--st-superficie-suave);
+}
+
+.st-boton--icono.st-boton--texto-peligro {
+  color: var(--st-guinda-texto);
+}
+
+.st-boton--icono.st-boton--texto-peligro:hover:not(:disabled) {
+  color: var(--st-guinda-texto);
+  background: var(--st-guinda-suave);
+}
+
+.st-boton--icono .pi {
+  font-size: 15px;
+}
+
+.st-enlace {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--st-verde-texto);
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.st-enlace:focus-visible {
+  outline: none;
+  box-shadow: var(--st-foco);
+}

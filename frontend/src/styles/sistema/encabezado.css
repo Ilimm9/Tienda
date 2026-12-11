@@ -1,0 +1,65 @@
+/* Encabezado de vista: contexto pequeño, título y acciones a la derecha. */
+.st-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.st-encabezado__titulos {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-encabezado__contexto {
+  color: var(--st-texto-sec);
+  font-size: 13px;
+}
+
+.st-encabezado__regreso {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  border-radius: 6px;
+  color: var(--st-texto-sec);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.st-encabezado__regreso:hover {
+  color: var(--st-tinta);
+}
+
+.st-encabezado__titulo {
+  margin: 0;
+  color: var(--st-tinta);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.st-encabezado__titulo--chico {
+  font-size: 36px;
+}
+
+.st-encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .st-encabezado__titulo {
+    font-size: 32px;
+  }
+
+  .st-encabezado__acciones {
+    width: 100%;
+  }
+}
