@@ -10,7 +10,7 @@ import { TopbarComponent } from './topbar.component';
 describe('TopbarComponent', () => {
   it('shows the current account and logs out through the global menu', async () => {
     const auth = {
-      currentUser: signal({ id: '1', correo: 'persona@ejemplo.com' }),
+      currentUser: signal({ id: '1', correo: 'persona@ejemplo.com', nombres: 'Peter', primer_apellido: 'López' }),
       logout: vi.fn(() => of(undefined)),
     };
     const layout = {
@@ -34,9 +34,11 @@ describe('TopbarComponent', () => {
     fixture.componentInstance.toggleAccount();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('.account-label').textContent.trim()).toBe('Peter López');
     expect(fixture.nativeElement.textContent).toContain('persona@ejemplo.com');
-    // La inicial del correo sustituye al icono genérico de la cuenta.
-    expect(fixture.nativeElement.querySelector('.account-avatar').textContent.trim()).toBe('P');
+    expect(fixture.nativeElement.querySelector('a[href="/cuenta"]')).not.toBeNull();
+    // Iniciales de nombre y apellido en el avatar.
+    expect(fixture.nativeElement.querySelector('.account-avatar').textContent.trim()).toBe('PL');
     // Las migas viven dentro de la topbar.
     expect(fixture.nativeElement.querySelector('app-breadcrumbs')).not.toBeNull();
 

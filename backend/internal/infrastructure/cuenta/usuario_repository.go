@@ -34,3 +34,13 @@ func (r *UserRepository) CreateAccount(user *cuentadomain.Usuario, profile *cuen
 		return tx.Create(profile).Error
 	})
 }
+
+// FindProfileByUserID devuelve nil, nil si el usuario no tiene perfil.
+func (r *UserRepository) FindProfileByUserID(userID uuid.UUID) (*cuentadomain.PerfilUsuario, error) {
+	var profile cuentadomain.PerfilUsuario
+	err := r.db.Where("usuario_id = ?", userID).Limit(1).Find(&profile).Error
+	if err != nil || profile.ID == uuid.Nil {
+		return nil, err
+	}
+	return &profile, nil
+}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	application "tienda/backend/internal/application/cuenta"
 	"tienda/backend/internal/config"
+	cuentadomain "tienda/backend/internal/domain/cuenta"
 	transporthttp "tienda/backend/internal/interfaces/http"
 	"time"
 )
@@ -20,6 +21,9 @@ type AuthHandler struct {
 	platformRoles interface {
 		RolesUsuario(ctx context.Context, usuarioID uuid.UUID) ([]string, error)
 	}
+	perfiles interface {
+		PerfilDeUsuario(usuarioID uuid.UUID) (*cuentadomain.PerfilUsuario, error)
+	}
 }
 
 func NewAuthHandler(auth *application.AuthService, sessions *application.SessionService, verification *application.VerificationService, cfg config.Config) *AuthHandler {
@@ -30,6 +34,14 @@ func (h *AuthHandler) WithPlatformRoles(roles interface {
 	RolesUsuario(ctx context.Context, usuarioID uuid.UUID) ([]string, error)
 }) *AuthHandler {
 	h.platformRoles = roles
+	return h
+}
+
+// WithPerfiles agrega nombre y apellidos a la respuesta de sesión.
+func (h *AuthHandler) WithPerfiles(perfiles interface {
+	PerfilDeUsuario(usuarioID uuid.UUID) (*cuentadomain.PerfilUsuario, error)
+}) *AuthHandler {
+	h.perfiles = perfiles
 	return h
 }
 
@@ -211,7 +223,17 @@ func (h *AuthHandler) usuarioResponse(c *gin.Context, userID uuid.UUID, email st
 			roles = current
 		}
 	}
-	return gin.H{"id": userID, "correo": email, "roles_plataforma": roles}
+	respuesta := gin.H{"id": userID, "correo": email, "roles_plataforma": roles}
+	if h.perfiles != nil {
+		// Sin perfil la sesión sigue válida: el frontend muestra el correo en su lugar.
+		if perfil, err := h.perfiles.PerfilDeUsuario(userID); err == nil && perfil != nil {
+			respuesta["nombres"] = perfil.Nombres
+			respuesta["primer_apellido"] = perfil.PrimerApellido
+			respuesta["segundo_apellido"] = perfil.SegundoApellido
+			respuesta["telefono"] = perfil.Telefono
+		}
+	}
+	return respuesta
 }
 
 func (h *AuthHandler) setCookies(c *gin.Context, session application.CreatedSession) {

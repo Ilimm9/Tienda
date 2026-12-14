@@ -1,0 +1,65 @@
+<main class="st-pagina">
+  <div class="st-pagina__contenido">
+    <header class="st-encabezado">
+      <div class="st-encabezado__titulos">
+        <span class="st-encabezado__contexto">Cuenta personal</span>
+        <h1 class="st-encabezado__titulo">Mi cuenta</h1>
+      </div>
+    </header>
+
+    @if (usuario(); as usuario) {
+      <div class="cuenta">
+        <section class="st-tarjeta st-tarjeta--oscura cuenta__perfil" aria-label="Perfil">
+          <span class="cuenta__avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <div class="cuenta__nombre">
+            <strong>{{ nombre() || usuario.correo }}</strong>
+            @if (nombre()) {
+              <span>{{ usuario.correo }}</span>
+            }
+          </div>
+
+          @if (contexto.negocio(); as negocio) {
+            <dl class="cuenta__contexto">
+              <div>
+                <dt>Empresa</dt>
+                <dd>{{ negocio.nombre_comercial }}</dd>
+              </div>
+              <div>
+                <dt>Sucursal</dt>
+                <dd>{{ contexto.sucursal()?.nombre || 'Sin sucursal' }}</dd>
+              </div>
+            </dl>
+          }
+        </section>
+
+        <section class="st-tarjeta st-tarjeta--relleno cuenta__datos" aria-labelledby="cuenta-datos-titulo">
+          <h2 id="cuenta-datos-titulo">Datos personales</h2>
+          <dl>
+            <div>
+              <dt>Nombre</dt>
+              <dd>{{ usuario.nombres || 'Sin registrar' }}</dd>
+            </div>
+            <div>
+              <dt>Apellidos</dt>
+              <dd>
+                @if (usuario.primer_apellido) {
+                  {{ usuario.primer_apellido }} {{ usuario.segundo_apellido || '' }}
+                } @else {
+                  Sin registrar
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Correo</dt>
+              <dd>{{ usuario.correo }}</dd>
+            </div>
+            <div>
+              <dt>Teléfono</dt>
+              <dd class="st-cifras-tabulares">{{ usuario.telefono || 'Sin registrar' }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    }
+  </div>
+</main>

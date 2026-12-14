@@ -1,0 +1,73 @@
+<dialog #dialogo class="selector" aria-labelledby="selector-contexto-titulo" (close)="cerrar.emit()" (click)="alClic($event)">
+  @if (contexto.negocio(); as negocio) {
+    <div class="selector__caja">
+      <header class="selector__encabezado">
+        <div>
+          <h2 id="selector-contexto-titulo">Cambiar sucursal</h2>
+          <p>{{ negocio.nombre_comercial }}</p>
+        </div>
+        <button type="button" class="selector__cerrar" aria-label="Cerrar" (click)="dialogo.close()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <section class="selector__seccion" aria-labelledby="selector-sucursales">
+        <h3 id="selector-sucursales">Sucursal</h3>
+        <ul class="selector__lista">
+          @for (item of negocio.sucursales; track item.id) {
+            <li>
+              <button
+                type="button"
+                class="selector__opcion"
+                [class.selector__opcion--activa]="item.id === contexto.sucursal()?.id"
+                [attr.aria-current]="item.id === contexto.sucursal()?.id ? 'true' : null"
+                (click)="elegirSucursal.emit(item.id)"
+              >
+                <span class="selector__texto">
+                  <strong>{{ item.nombre }}</strong>
+                  <small>{{ item.codigo }}{{ item.es_principal ? ' · Principal' : '' }}</small>
+                </span>
+                @if (item.id === contexto.sucursal()?.id) {
+                  <i class="pi pi-check selector__marca" aria-hidden="true"></i>
+                }
+              </button>
+            </li>
+          } @empty {
+            <li>
+              <a class="selector__vacio" [routerLink]="['/negocios', negocio.id, 'sucursales', 'nueva']" (click)="dialogo.close()">
+                <i class="pi pi-plus" aria-hidden="true"></i> Registrar primera sucursal
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (contexto.negocios().length > 1) {
+        <section class="selector__seccion" aria-labelledby="selector-empresas">
+          <h3 id="selector-empresas">Empresa</h3>
+          <ul class="selector__lista">
+            @for (item of contexto.negocios(); track item.id) {
+              <li>
+                <button
+                  type="button"
+                  class="selector__opcion"
+                  [class.selector__opcion--activa]="item.id === negocio.id"
+                  [attr.aria-current]="item.id === negocio.id ? 'true' : null"
+                  (click)="elegirNegocio.emit(item.id)"
+                >
+                  <span class="selector__texto">
+                    <strong>{{ item.nombre_comercial }}</strong>
+                    <small>{{ item.sucursales.length }} {{ item.sucursales.length === 1 ? 'sucursal' : 'sucursales' }}</small>
+                  </span>
+                  @if (item.id === negocio.id) {
+                    <i class="pi pi-check selector__marca" aria-hidden="true"></i>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</dialog>

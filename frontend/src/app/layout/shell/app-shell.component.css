@@ -83,7 +83,7 @@ app-sidebar {
     display: block;
     padding: 0;
     border: 0;
-    background: rgb(23 37 84 / 42%);
+    background: rgb(0 0 0 / 45%);
     cursor: default;
   }
 }

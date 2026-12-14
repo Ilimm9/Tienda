@@ -28,62 +28,26 @@
     @if (contexto.estado() === 'cargando') {
       <span class="context-loading">Cargando contexto…</span>
     } @else if (contexto.negocio(); as negocio) {
-      <div class="action-menu context-menu">
-        <button class="context-button" type="button" [attr.aria-expanded]="contextOpen()" (click)="toggleContext()">
-          <span class="context-icon"><i class="pi pi-building" aria-hidden="true"></i></span>
-          <span class="context-copy">
-            <strong>{{ negocio.nombre_comercial }}</strong>
-            <small>
-              @if (contexto.sucursal(); as sucursal) {
-                {{ sucursal.codigo }} · {{ sucursal.nombre }}
-              } @else {
-                Sin sucursal activa
-              }
-            </small>
-          </span>
-          <i class="pi pi-chevron-down context-chevron" aria-hidden="true"></i>
-        </button>
-
-        @if (contextOpen()) {
-          <div class="dropdown context-dropdown">
-            <header class="context-dropdown-header">
-              <span class="context-dropdown-icon"><i class="pi pi-shop" aria-hidden="true"></i></span>
-              <div><strong>Contexto de trabajo</strong><p>Elige dónde vas a operar.</p></div>
-            </header>
-
-            <section class="context-section">
-              <span class="context-section-label">Negocio</span>
-              <div class="context-options">
-                @for (item of contexto.negocios(); track item.id) {
-                  <button type="button" class="context-option" [class.active]="item.id === negocio.id" (click)="cambiarNegocio(item.id)">
-                    <span class="option-icon"><i class="pi pi-building" aria-hidden="true"></i></span>
-                    <span><strong>{{ item.nombre_comercial }}</strong><small>{{ item.sucursales.length }} sucursal(es)</small></span>
-                    @if (item.id === negocio.id) { <i class="pi pi-check-circle option-check" aria-hidden="true"></i> }
-                  </button>
-                }
-              </div>
-            </section>
-
-            <section class="context-section branch-section">
-              <span class="context-section-label">Sucursal</span>
-              <div class="context-options">
-                @for (item of negocio.sucursales; track item.id) {
-                  <button type="button" class="context-option" [class.active]="item.id === contexto.sucursal()?.id" (click)="cambiarSucursal(item.id)">
-                    <span class="option-icon branch"><i class="pi pi-map-marker" aria-hidden="true"></i></span>
-                    <span><strong>{{ item.nombre }}</strong><small>{{ item.codigo }}{{ item.es_principal ? ' · Principal' : '' }}</small></span>
-                    @if (item.id === contexto.sucursal()?.id) { <i class="pi pi-check-circle option-check" aria-hidden="true"></i> }
-                  </button>
-                } @empty {
-                  <a class="empty-branch" [href]="'/negocios/' + negocio.id + '/sucursales/nueva'">
-                    <i class="pi pi-plus-circle" aria-hidden="true"></i>
-                    Registrar primera sucursal
-                  </a>
-                }
-              </div>
-            </section>
-          </div>
+      <button
+        class="sucursal-button"
+        type="button"
+        aria-haspopup="dialog"
+        [attr.title]="negocio.nombre_comercial"
+        [attr.aria-label]="'Sucursal actual: ' + (contexto.sucursal()?.nombre || 'sin sucursal') + '. Cambiar sucursal o empresa'"
+        (click)="abrirContexto()"
+      >
+        <i class="pi pi-map-marker" aria-hidden="true"></i>
+        <span class="sucursal-nombre">{{ contexto.sucursal()?.nombre || 'Sin sucursal' }}</span>
+        @if (puedeCambiarContexto()) {
+          <i class="pi pi-chevron-down sucursal-chevron" aria-hidden="true"></i>
         }
-      </div>
+      </button>
+      <app-selector-contexto
+        [abierto]="contextOpen()"
+        (cerrar)="contextOpen.set(false)"
+        (elegirNegocio)="cambiarNegocio($event)"
+        (elegirSucursal)="cambiarSucursal($event)"
+      />
     } @else if (contexto.estadoAlta() === 'requiere_empresa') {
       <a class="context-vacio" routerLink="/configuracion-inicial">
         <i class="pi pi-building" aria-hidden="true"></i><span>Sin empresa todavía</span>
@@ -115,19 +79,27 @@
         (click)="toggleAccount()"
       >
         <span class="account-avatar" aria-hidden="true">
-          @if (inicial(); as letra) { {{ letra }} } @else { <i class="pi pi-user"></i> }
+          @if (iniciales(); as letras) { {{ letras }} } @else { <i class="pi pi-user"></i> }
         </span>
-        <span class="account-label">Mi cuenta</span>
+        <span class="account-label">{{ nombre() || 'Mi cuenta' }}</span>
         <i class="pi pi-chevron-down account-chevron" aria-hidden="true"></i>
       </button>
       @if (accountOpen()) {
         <div class="dropdown account-dropdown">
-          <span class="dropdown-label">Sesión iniciada como</span>
-          <strong>{{ auth.currentUser()?.correo || 'Usuario' }}</strong>
-          <button type="button" (click)="logout()">
-            <i class="pi pi-sign-out" aria-hidden="true"></i>
-            Cerrar sesión
-          </button>
+          <div class="account-identity">
+            <strong>{{ nombre() || auth.currentUser()?.correo || 'Usuario' }}</strong>
+            @if (nombre()) {
+              <span>{{ auth.currentUser()?.correo }}</span>
+            }
+          </div>
+          <nav class="account-options" aria-label="Cuenta">
+            <a class="account-option" routerLink="/cuenta" (click)="accountOpen.set(false)">
+              <i class="pi pi-user" aria-hidden="true"></i> Mi cuenta
+            </a>
+            <button class="account-option account-option--salir" type="button" (click)="logout()">
+              <i class="pi pi-sign-out" aria-hidden="true"></i> Cerrar sesión
+            </button>
+          </nav>
         </div>
       }
     </div>

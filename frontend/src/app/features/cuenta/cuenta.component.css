@@ -1,0 +1,120 @@
+/* Perfil en tarjeta grafito con avatar vino; datos en hoja blanca, a lo ancho de la vista. */
+.cuenta {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--st-espacio-4);
+}
+
+.cuenta__perfil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-espacio-4);
+  padding: var(--st-espacio-6);
+}
+
+.cuenta__avatar {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--st-sobre-oscuro);
+  background: var(--st-guinda);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.cuenta__nombre {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.cuenta__nombre strong {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.cuenta__nombre span {
+  color: var(--st-sobre-oscuro-sec);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.cuenta__contexto {
+  display: grid;
+  gap: var(--st-espacio-3);
+  margin: var(--st-espacio-2) 0 0;
+  padding-top: var(--st-espacio-4);
+  border-top: 1px solid var(--st-oscura-linea);
+}
+
+.cuenta__contexto div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--st-espacio-3);
+}
+
+.cuenta__contexto dt {
+  color: var(--st-sobre-oscuro-sec);
+  font-size: 13px;
+}
+
+.cuenta__contexto dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cuenta__datos h2 {
+  margin: 0 0 var(--st-espacio-2);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cuenta__datos dl {
+  margin: 0;
+}
+
+.cuenta__datos dl div {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr);
+  gap: var(--st-espacio-3);
+  padding: var(--st-espacio-4) 0;
+  border-top: 1px solid var(--st-linea-suave);
+}
+
+.cuenta__datos dl div:first-child {
+  border-top: 0;
+}
+
+.cuenta__datos dt {
+  color: var(--st-texto-sec);
+  font-size: 14px;
+}
+
+.cuenta__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--st-tinta);
+  font-size: 15px;
+}
+
+@media (max-width: 899px) {
+  .cuenta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 599px) {
+  .cuenta__datos dl div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

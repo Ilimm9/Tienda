@@ -208,6 +208,12 @@ export const routes: Routes = [
           import('./features/precios/precios.component').then((module) => module.PreciosComponent),
       },
       {
+        path: 'cuenta',
+        data: { breadcrumb: 'Mi cuenta' },
+        loadComponent: () =>
+          import('./features/cuenta/cuenta.component').then((module) => module.CuentaComponent),
+      },
+      {
         path: 'sin-acceso',
         data: { breadcrumb: 'Sin acceso' },
         loadComponent: () => import('./contexto/sin-acceso').then((module) => module.SinAcceso),
