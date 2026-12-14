@@ -13,11 +13,12 @@ import { NegocioFormComponent } from './negocio-form.component';
 import { ApiErrorResponse, NegocioResumen } from './negocio.models';
 import { NegocioService } from './negocio.service';
 import { ContextoService } from '../../contexto/contexto.service';
+import { AvisoEspacioComponent } from '../alta-inicial/aviso-espacio.component';
 import { CodigoPermiso, PERMISOS } from '../../contexto/permisos';
 
 @Component({
   selector: 'app-negocios',
-  imports: [CommonModule, EncabezadoComponent, SucursalesComponent, NegocioFormComponent, SucursalFormComponent, RouterLink],
+  imports: [CommonModule, EncabezadoComponent, AvisoEspacioComponent, SucursalesComponent, NegocioFormComponent, SucursalFormComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './negocios.component.html',
   styleUrl: './negocios.component.css',

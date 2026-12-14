@@ -6,6 +6,7 @@ import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.compo
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
+import { AvisoEspacioComponent } from '../alta-inicial/aviso-espacio.component';
 import { AuthService } from '../auth/auth.service';
 import { PurchaseRow } from '../compras/compras.models';
 import { ComprasService } from '../compras/compras.service';
@@ -68,7 +69,7 @@ export function contarCategorias(productos: Pick<ProductRow, 'categoria'>[]) {
 
 @Component({
   selector: 'app-home',
-  imports: [EncabezadoComponent, RouterLink, PuedeDirective, Barras3dComponent, Dona3dComponent, TendenciaComponent],
+  imports: [EncabezadoComponent, AvisoEspacioComponent, RouterLink, PuedeDirective, Barras3dComponent, Dona3dComponent, TendenciaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
@@ -84,13 +85,6 @@ export class HomeComponent {
     () => this.usuario()?.nombres?.trim() || this.contexto.negocio()?.nombre_comercial,
   );
   private readonly fecha = new Date();
-  readonly hoy = this.fecha.toLocaleDateString('es-MX', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: ZONA,
-  });
   private readonly fechaCorta = this.fecha.toLocaleDateString('es-MX', {
     weekday: 'long',
     day: 'numeric',
@@ -152,10 +146,5 @@ export class HomeComponent {
       });
       onCleanup(() => consulta.unsubscribe());
     });
-  }
-
-  irASecciones(evento: Event): void {
-    evento.preventDefault();
-    document.getElementById('secciones')?.scrollIntoView({ behavior: 'smooth' });
   }
 }

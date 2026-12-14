@@ -185,7 +185,7 @@ func (r *InvitacionRepository) Emitir(ctx context.Context, invitacion domain.Inv
 // Reemitir sustituye la última invitación del empleado; si llega correo, lo corrige en el empleado.
 //
 // La fila anterior se conserva como historial con su correo original.
-func (r *InvitacionRepository) Reemitir(ctx context.Context, negocioID, invitacionID, usuarioID uuid.UUID, correo *string, hash string, expiraEn time.Time) (domain.InvitacionResumen, error) {
+func (r *InvitacionRepository) Reemitir(ctx context.Context, negocioID, invitacionID, usuarioID uuid.UUID, correo *string, hash string, expiraEn time.Time, validar func(domain.InvitacionNegocio) error) (domain.InvitacionResumen, error) {
 	var resumen domain.InvitacionResumen
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var referencia domain.InvitacionNegocio
@@ -210,6 +210,9 @@ func (r *InvitacionRepository) Reemitir(ctx context.Context, negocioID, invitaci
 		var anterior domain.InvitacionNegocio
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("id = ?", invitacionID).Take(&anterior).Error; err != nil {
+			return err
+		}
+		if err := validar(anterior); err != nil {
 			return err
 		}
 		if anterior.Estado == domain.EstadoInvitacionAceptada {

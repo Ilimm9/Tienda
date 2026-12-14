@@ -1,479 +1,208 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <h1>{{ editing ? 'Editar empleado' : 'Nuevo empleado' }}</h1>
-      <p class="descripcion">
-        {{ editing ? 'Un empleado puede registrarse antes de tener cuenta en la plataforma.' : 'Datos, sucursal e invitación en un solo flujo. Puedes volver a un paso anterior cuando quieras.' }}
-      </p>
-    </div>
-    <a class="boton boton--secundario" routerLink="/equipo/empleados">
-      <i class="pi pi-arrow-left" aria-hidden="true"></i>Volver a empleados
-    </a>
-  </header>
-
-  @if (!editing && paso() < 4) {
-    <ol class="pasos tarjeta px-5 py-3.5" aria-label="Progreso del alta">
-      @for (item of [{ n: 1, t: 'Datos' }, { n: 2, t: 'Sucursal' }, { n: 3, t: 'Invitación' }]; track item.n) {
-        @if (item.n > 1) {
-          <li class="paso__linea" [class.paso__linea--hecha]="paso() >= item.n" aria-hidden="true"></li>
-        }
-        <li
-          class="paso"
-          [class.paso--activo]="paso() === item.n"
-          [class.paso--hecho]="paso() > item.n"
-          [attr.aria-current]="paso() === item.n ? 'step' : null"
-        >
-          <button type="button" class="paso__boton" [disabled]="saving() || paso() === item.n || (item.n > 1 && !creado())" (click)="irPaso($any(item.n))">
-            <span class="paso__numero">
-              @if (paso() > item.n) {
-                <i class="pi pi-check" aria-hidden="true"></i>
-              } @else {
-                {{ item.n }}
-              }
-            </span>
-            {{ item.t }}
-          </button>
-        </li>
-      }
-    </ol>
-  }
-
+<app-modal
+  variante="st"
+  tamano="mediano"
+  [titulo]="editing ? 'Editar empleado' : 'Nuevo empleado'"
+  [sucio]="form.dirty"
+  [ocupado]="saving()"
+  (cerrar)="cerrar()"
+>
   @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
+    <span class="st-estado--guinda" role="alert">{{ error() }}</span>
   }
-
   @if (loading()) {
-    <p class="estado-vacio" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando empleado…</p>
+    Cargando…
   } @else {
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
-    @if (editing || paso() === 1) {
-    <form class="formulario-g" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <fieldset class="formulario-g__seccion">
-        <legend class="contents">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono" aria-hidden="true"><i class="pi pi-user"></i></span>
-            <span>
-              <span class="titulo block">Datos personales</span>
-              <span class="descripcion block">Como aparece en su identificación.</span>
-            </span>
-          </span>
-        </legend>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div class="campo-bloque">
-            <label class="etiqueta" for="nombre">Nombre <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input
-              id="nombre"
-              class="campo"
-              type="text"
-              formControlName="nombre"
-              autocomplete="given-name"
-              placeholder="Laura"
-              aria-required="true"
-              [attr.aria-invalid]="hasError('nombre')"
-              [attr.aria-describedby]="hasError('nombre') ? 'nombre-error' : null"
-            />
-            @if (hasError('nombre')) {
-              <small id="nombre-error" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('nombre') }}</small>
+    <form id="datos-empleado" [formGroup]="form" (ngSubmit)="submit()">
+      <fieldset [disabled]="saving()" class="empleado-rejilla">
+        <label class="st-campo"
+          ><span>Nombre <b>*</b></span
+          ><input class="st-control" formControlName="nombre" maxlength="100" placeholder="Laura"
+        /></label>
+        <label class="st-campo"
+          ><span>Apellidos <b>*</b></span
+          ><input
+            class="st-control"
+            formControlName="primer_apellido"
+            maxlength="100"
+            placeholder="Martínez Ortega"
+        /></label>
+        <label class="st-campo"
+          >Segundo nombre<input class="st-control" formControlName="segundo_nombre" maxlength="100"
+        /></label>
+        <label class="st-campo"
+          >Segundo apellido<input
+            class="st-control"
+            formControlName="segundo_apellido"
+            maxlength="100"
+        /></label>
+        <label class="st-campo"
+          >Correo<input
+            class="st-control"
+            formControlName="correo"
+            type="email"
+            maxlength="254"
+            placeholder="laura@correo.mx"
+        /></label>
+        <label class="st-campo"
+          ><span>Teléfono <b>*</b></span
+          ><input
+            class="st-control"
+            formControlName="telefono"
+            type="tel"
+            inputmode="numeric"
+            (input)="formatearTelefono()"
+            placeholder="55 1234 5678"
+        /></label>
+        <label class="st-campo"
+          >Puesto
+          <select
+            class="st-control"
+            id="puesto_id"
+            formControlName="puesto_id"
+            (change)="alElegirPuesto()"
+          >
+            <option value="">Sin puesto</option>
+            @for (p of opcionesPuesto(); track p.id) {
+              <option [value]="p.id">{{ p.nombre }}</option>
             }
-          </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="segundo_nombre">Segundo nombre</label>
-            <input
-              id="segundo_nombre"
-              class="campo"
-              type="text"
-              formControlName="segundo_nombre"
-              autocomplete="additional-name"
-              [attr.aria-invalid]="hasError('segundo_nombre')"
-              [attr.aria-describedby]="hasError('segundo_nombre') ? 'segundo-nombre-error' : null"
-            />
-            @if (hasError('segundo_nombre')) {
-              <small id="segundo-nombre-error" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('segundo_nombre') }}</small>
+            @if (puedeCrearPuesto()) {
+              <option [value]="CREAR_NUEVO">+ Crear nuevo puesto…</option>
             }
-          </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="primer_apellido">Primer apellido <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input
-              id="primer_apellido"
-              class="campo"
-              type="text"
-              formControlName="primer_apellido"
-              autocomplete="family-name"
-              placeholder="Ortega"
-              aria-required="true"
-              [attr.aria-invalid]="hasError('primer_apellido')"
-              [attr.aria-describedby]="hasError('primer_apellido') ? 'primer-apellido-error' : null"
-            />
-            @if (hasError('primer_apellido')) {
-              <small id="primer-apellido-error" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('primer_apellido') }}</small>
-            }
-          </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="segundo_apellido">Segundo apellido</label>
-            <input
-              id="segundo_apellido"
-              class="campo"
-              type="text"
-              formControlName="segundo_apellido"
-              [attr.aria-invalid]="hasError('segundo_apellido')"
-              [attr.aria-describedby]="hasError('segundo_apellido') ? 'segundo-apellido-error' : null"
-            />
-            @if (hasError('segundo_apellido')) {
-              <small id="segundo-apellido-error" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('segundo_apellido') }}</small>
-            }
-          </div>
-        </div>
+          </select></label
+        >
+        <label class="st-campo"
+          >Fecha de contratación<input
+            class="st-control"
+            type="date"
+            formControlName="contratado_en"
+        /></label>
+        <label class="st-campo"
+          >Código<span class="empleado-codigo"
+            ><input
+              class="st-control st-mono"
+              formControlName="numero_empleado"
+              maxlength="40"
+              placeholder="SR-008"
+            /><button type="button" class="st-boton st-boton--secundario" (click)="generarNumero()">
+              Generar
+            </button></span
+          ></label
+        >
       </fieldset>
-      <fieldset class="formulario-g__seccion">
-        <legend class="contents">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono" aria-hidden="true"><i class="pi pi-envelope"></i></span>
-            <span>
-              <span class="titulo block">Contacto</span>
-              <span class="descripcion block">Para avisarle e invitarlo a la plataforma.</span>
-            </span>
-          </span>
-        </legend>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div class="campo-bloque">
-            <label class="etiqueta" for="correo">Correo</label>
-            <span class="campo-grupo">
-              <i class="pi pi-envelope" aria-hidden="true"></i>
-              <input
-                id="correo"
-                type="email"
-                formControlName="correo"
-                autocomplete="email"
-                placeholder="nombre@correo.mx"
-                aria-describedby="correo-ayuda"
-                [attr.aria-invalid]="hasError('correo')"
-              />
-            </span>
-            @if (hasError('correo')) {
-              <small id="correo-ayuda" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('correo') }}</small>
-            } @else {
-              <small id="correo-ayuda" class="ayuda">Sin correo no se le puede invitar.</small>
+      @for (c of campos; track c) {
+        @if (hasError(c)) {
+          <div class="st-estado--guinda" role="alert">{{ rotulos[c] }} · {{ mensaje(c) }}</div>
+        }
+      }
+    </form>
+    @if (editing ? puedeVerSucursales() : puedeAsignar()) {
+      <h3>Sucursales</h3>
+      <div>
+        @for (s of sucursales(); track s.id) {
+          <label class="st-casilla"
+            ><input
+              type="checkbox"
+              [disabled]="saving() || !puedeAsignar()"
+              [checked]="seleccion().includes(s.id)"
+              (change)="alternarSucursal(s.id, $any($event.target).checked)"
+            />{{ s.nombre }}
+            @if (s.id === principal()?.id) {
+              <span class="st-etiqueta">Principal</span>
             }
-          </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="telefono">Teléfono</label>
-            <span class="campo-grupo">
-              <i class="pi pi-phone" aria-hidden="true"></i>
-              <input
-                id="telefono"
-                type="tel"
-                inputmode="numeric"
-                maxlength="12"
-                formControlName="telefono"
-                autocomplete="tel-national"
-                placeholder="55 1234 5678"
-                aria-describedby="telefono-ayuda"
-                [attr.aria-invalid]="hasError('telefono')"
-                (input)="formatearTelefono()"
-              />
-            </span>
-            @if (hasError('telefono')) {
-              <small id="telefono-ayuda" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('telefono') }}</small>
-            } @else {
-              <small id="telefono-ayuda" class="ayuda">10 dígitos, sin lada.</small>
-            }
-          </div>
-        </div>
-      </fieldset>
-      <fieldset class="formulario-g__seccion">
-        <legend class="contents">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono seccion-icono--salvia" aria-hidden="true"><i class="pi pi-briefcase"></i></span>
-            <span>
-              <span class="titulo block">Datos laborales</span>
-              <span class="descripcion block">Se puede completar después.</span>
-            </span>
-          </span>
-        </legend>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div class="campo-bloque">
-            <label class="etiqueta" for="puesto_id">Puesto</label>
-            <span class="campo-grupo campo-grupo--select">
-              <i class="pi pi-id-card" aria-hidden="true"></i>
+          </label>
+        } @empty {
+          <span class="st-etiqueta">Sin sucursales disponibles</span>
+        }
+      </div>
+    }
+    @if (puedeInvitar()) {
+      <div class="empleado-invitar">
+        <label class="st-casilla"
+          ><input
+            type="checkbox"
+            [checked]="invitar()"
+            [disabled]="saving()"
+            (change)="invitar.set(!invitar())"
+          />Enviarle invitación al guardar</label
+        >
+        @if (invitar()) {
+          <div class="empleado-rejilla">
+            <label class="st-campo"
+              ><span>Rol <b>*</b></span>
               <select
-                id="puesto_id"
-                formControlName="puesto_id"
-                aria-describedby="puesto-ayuda"
-                [attr.aria-invalid]="hasError('puesto_id')"
-                (change)="alElegirPuesto()"
+                class="st-control"
+                [disabled]="saving()"
+                [value]="rolId()"
+                (change)="elegirRol($any($event.target).value); $any($event.target).value = rolId()"
               >
-                <option value="">{{ opcionesPuesto().length ? 'Sin puesto' : 'Aún no hay puestos' }}</option>
-                @for (puesto of opcionesPuesto(); track puesto.id) {
-                  <option [value]="puesto.id">{{ puesto.nombre }}{{ puesto.activo ? '' : ' (inactivo)' }}</option>
+                <option value="">Elige un rol</option>
+                @for (r of roles(); track r.id) {
+                  <option [value]="r.id">{{ r.nombre }}</option>
                 }
-                @if (puedeCrearPuesto()) {
-                  <option [value]="CREAR_NUEVO">+ Crear nuevo puesto…</option>
+                @if (puedeCrearRol()) {
+                  <option [value]="CREAR_NUEVO">+ Crear nuevo rol…</option>
                 }
               </select>
-            </span>
-            @if (hasError('puesto_id')) {
-              <small id="puesto-ayuda" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('puesto_id') }}</small>
-            } @else {
-              <small id="puesto-ayuda" class="ayuda">Del catálogo de <a routerLink="/equipo/puestos">Puestos</a>.</small>
-            }
+              <span class="st-ayuda">{{
+                sugerido()
+                  ? rolId() === sugerido()?.id
+                    ? 'Sugerido por el puesto ' + puesto()?.nombre
+                    : 'El puesto sugiere ' + sugerido()?.nombre
+                  : 'Este puesto no sugiere rol'
+              }}</span>
+            </label>
+            <label class="st-campo"
+              >Sucursal de la invitación<input
+                class="st-control"
+                readonly
+                [value]="principal()?.nombre || 'Marca una sucursal'"
+              /><span class="st-ayuda">La principal que marcaste arriba</span></label
+            >
           </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="numero_empleado">Número interno</label>
-            <span class="campo-grupo">
-              <i class="pi pi-hashtag" aria-hidden="true"></i>
-              <input
-                id="numero_empleado"
-                type="text"
-                formControlName="numero_empleado"
-                autocomplete="off"
-                placeholder="SC-001"
-                aria-describedby="numero-empleado-ayuda"
-                [attr.aria-invalid]="hasError('numero_empleado')"
-              />
-              @if (!editing) {
-                <button type="button" class="campo-grupo__accion" (click)="generarNumero()" aria-label="Generar número con las iniciales de la sucursal" title="Generar">
-                  <i class="pi pi-sparkles" aria-hidden="true"></i>
-                </button>
-              }
-            </span>
-            @if (hasError('numero_empleado')) {
-              <small id="numero-empleado-ayuda" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('numero_empleado') }}</small>
-            } @else {
-              <small id="numero-empleado-ayuda" class="ayuda">Único dentro del negocio.{{ editing ? '' : ' Genera uno con las iniciales de la sucursal.' }}</small>
-            }
-          </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="contratado_en">Fecha de contratación</label>
-            <span class="campo-grupo">
-              <i class="pi pi-calendar" aria-hidden="true"></i>
-              <input
-                id="contratado_en"
-                type="date"
-                formControlName="contratado_en"
-                [attr.aria-describedby]="hasError('contratado_en') ? 'contratado-en-ayuda' : null"
-                [attr.aria-invalid]="hasError('contratado_en')"
-              />
-            </span>
-            @if (hasError('contratado_en')) {
-              <small id="contratado-en-ayuda" class="error-campo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ mensaje('contratado_en') }}</small>
-            }
-          </div>
-        </div>
-      </fieldset>
-
-      <footer class="formulario-g__acciones">
-        <p class="leyenda-obligatorios">Los campos con <span class="obligatorio" aria-hidden="true">*</span> son obligatorios.</p>
-        <a class="boton boton--fantasma" routerLink="/equipo/empleados">Cancelar</a>
-        <button type="submit" class="boton" [disabled]="saving()" [attr.aria-busy]="saving()">
-          <i class="pi" [class.pi-check]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
-          {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : creado() ? 'Guardar y continuar' : 'Registrar y continuar' }}
-        </button>
-      </footer>
-    </form>
-    } @else if (paso() === 2) {
-      <section class="formulario-g" aria-labelledby="paso-sucursal">
-        <div class="formulario-g__seccion">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono seccion-icono--salvia" aria-hidden="true"><i class="pi pi-map-marker"></i></span>
-            <span>
-              <span id="paso-sucursal" class="titulo block">¿Dónde trabajará?</span>
-              <span class="descripcion block">Elige una o varias sucursales y marca la principal. La invitación usa la principal.</span>
-            </span>
-          </span>
-          @if (!puedeAsignar()) {
-            <p class="aviso"><i class="pi pi-info-circle" aria-hidden="true"></i>No tienes permiso para asignar sucursales. Pide a un administrador que lo haga.</p>
-          } @else {
-            <ul class="m-0 flex list-none flex-col gap-2 p-0" aria-label="Sucursales del negocio">
-              @for (sucursal of sucursales(); track sucursal.id) {
-                @let asignada = asignadas().has(sucursal.id);
-                @let marcada = asignada || seleccion().has(sucursal.id);
-                <li class="tarjeta flex flex-wrap items-center gap-3 px-4 py-3">
-                  <label class="flex min-w-0 flex-1 items-center gap-3">
-                    <input type="checkbox" [checked]="marcada" [disabled]="asignada" (change)="alternarSucursal(sucursal.id, $any($event.target).checked)" />
-                    <span class="min-w-0">
-                      <strong class="block truncate">{{ sucursal.nombre }}</strong>
-                      <span class="secundario">{{ sucursal.codigo }}{{ asignada ? ' · ya asignada' : '' }}</span>
-                    </span>
-                  </label>
-                  @if (marcada) {
-                    <label class="inline-flex items-center gap-2 text-sm">
-                      <input type="radio" name="principal" [checked]="principalId() === sucursal.id" (change)="principalId.set(sucursal.id)" />
-                      Principal
-                    </label>
-                  }
-                </li>
-              }
-            </ul>
+          @if (rol(); as r) {
+            <button type="button" class="st-enlace" (click)="verRol.set(true)">
+              Ver qué puede hacer un {{ r.nombre }}
+            </button>
           }
-        </div>
-        <footer class="formulario-g__acciones">
-          <button type="button" class="boton boton--fantasma" (click)="irPaso(1)"><i class="pi pi-arrow-left" aria-hidden="true"></i>Volver a datos</button>
-          <button type="button" class="boton boton--secundario" [disabled]="saving()" (click)="irPaso(3)">Omitir por ahora</button>
-          <button type="button" class="boton" [disabled]="saving() || !puedeAsignar() || (!seleccion().size && !asignaciones().length)" [attr.aria-busy]="saving()" (click)="guardarSucursales()">
-            <i class="pi" [class.pi-arrow-right]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
-            {{ saving() ? 'Asignando…' : 'Asignar y continuar' }}
-          </button>
-        </footer>
-      </section>
-    } @else if (paso() === 3) {
-      <section class="formulario-g" aria-labelledby="paso-invitacion">
-        <div class="formulario-g__seccion">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono" aria-hidden="true"><i class="pi pi-send"></i></span>
-            <span>
-              <span id="paso-invitacion" class="titulo block">Invitarlo a la plataforma</span>
-              <span class="descripcion block">Le llega un enlace válido 72 horas para crear su acceso.</span>
-            </span>
-          </span>
-          @switch (bloqueoInvitacion()) {
-            @case ('sucursal') {
-              <p class="aviso aviso--atencion" role="alert">
-                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                <span><strong>Falta la sucursal</strong>Sin sucursal no se puede invitar. Asígnala en el paso 2 o termina sin invitar.</span>
-              </p>
-              <button type="button" class="boton boton--secundario self-start" (click)="irPaso(2)"><i class="pi pi-map-marker" aria-hidden="true"></i>Volver a sucursal</button>
-            }
-            @case ('correo') {
-              <p class="aviso aviso--atencion" role="alert">
-                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                <span><strong>Falta el correo</strong>Agrégalo en el paso 1 para enviarle la invitación.</span>
-              </p>
-              <button type="button" class="boton boton--secundario self-start" (click)="irPaso(1)"><i class="pi pi-pencil" aria-hidden="true"></i>Volver a datos</button>
-            }
-            @case ('permiso') {
-              <p class="aviso"><i class="pi pi-info-circle" aria-hidden="true"></i>No tienes permiso para enviar invitaciones.</p>
-            }
-            @default {
-              <dl class="m-0 grid gap-3 sm:grid-cols-2">
-                <div><dt class="dato__rotulo">Correo</dt><dd class="dato__valor m-0">{{ creado()?.correo }}</dd></div>
-                <div><dt class="dato__rotulo">Sucursal principal</dt><dd class="dato__valor m-0">{{ principalAsignada()?.nombre_sucursal }}</dd></div>
-              </dl>
-              <div class="campo-bloque">
-                <label class="etiqueta" for="rol">Rol y permisos <span class="obligatorio" aria-hidden="true">*</span></label>
-                <span class="campo-grupo campo-grupo--select">
-                  <i class="pi pi-lock" aria-hidden="true"></i>
-                  <select id="rol" aria-required="true" aria-describedby="rol-ayuda" [value]="rolId()" (change)="elegirRol($any($event.target).value)">
-                    <option value="">Selecciona…</option>
-                    @for (rol of roles(); track rol.id) {
-                      <option [value]="rol.id" [selected]="rol.id === rolId()">{{ rol.nombre }}</option>
-                    }
-                    @if (puedeCrearRol()) {
-                      <option [value]="CREAR_NUEVO">+ Crear nuevo rol…</option>
-                    }
-                  </select>
-                </span>
-                <small id="rol-ayuda" class="ayuda">
-                  {{ rolSugerido() && rolId() === rolSugerido()?.id ? 'Sugerido por su puesto (' + creado()?.puesto + ').' : 'Define qué podrá hacer en la plataforma.' }}
-                </small>
-              </div>
-            }
+          @if (!valores().correo?.trim()) {
+            <span class="st-estado--guinda"
+              >Agrega un correo para poder enviarle la invitación</span
+            >
           }
-        </div>
-        <footer class="formulario-g__acciones">
-          <button type="button" class="boton boton--fantasma" (click)="irPaso(2)"><i class="pi pi-arrow-left" aria-hidden="true"></i>Volver a sucursal</button>
-          <button type="button" class="boton boton--secundario" [disabled]="saving()" (click)="terminarSinInvitar()">Terminar sin invitar</button>
-          <button type="button" class="boton" [disabled]="saving() || !!bloqueoInvitacion()" [attr.aria-busy]="saving()" (click)="enviarInvitacion()">
-            <i class="pi" [class.pi-send]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
-            {{ saving() ? 'Enviando…' : 'Enviar invitación' }}
-          </button>
-        </footer>
-      </section>
-    } @else {
-      <section class="formulario-g" aria-labelledby="paso-listo">
-        <div class="formulario-g__seccion items-start">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono seccion-icono--salvia" aria-hidden="true"><i class="pi pi-check"></i></span>
-            <span>
-              <span id="paso-listo" class="titulo block">{{ nombreVista() }} quedó dado de alta</span>
-              <span class="descripcion block">
-                {{ principalAsignada() ? 'Trabaja en ' + principalAsignada()?.nombre_sucursal + '.' : 'Sin sucursal asignada.' }}
-                {{ invitacion() ? '' : 'Puedes invitarlo después desde Invitaciones.' }}
-              </span>
-            </span>
-          </span>
-          @if (invitacion(); as enviada) {
-            @if (enviada.correoEnviado) {
-              <p class="aviso aviso--salvia"><i class="pi pi-check" aria-hidden="true"></i>Enviamos la invitación a {{ enviada.correo }}.</p>
-            } @else {
-              <p class="aviso aviso--error" role="alert">
-                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-                <span><strong>No pudimos enviar el correo</strong>La invitación sigue activa: copia el enlace y compártelo.</span>
-              </p>
-              <div class="flex w-full flex-col gap-2 sm:flex-row">
-                <label class="sr-only" for="enlace-alta">Enlace de invitación</label>
-                <span class="campo-grupo campo-grupo--lectura campo-grupo--monoespacio">
-                  <i class="pi pi-link" aria-hidden="true"></i>
-                  <input id="enlace-alta" type="text" readonly [value]="enviada.enlace" />
-                </span>
-                <button type="button" class="boton boton--verde" (click)="copiar(enviada.enlace)"><i class="pi pi-copy" aria-hidden="true"></i>Copiar</button>
-              </div>
-            }
-          }
-        </div>
-        <footer class="formulario-g__acciones">
-          <button type="button" class="boton boton--secundario" (click)="otraAlta()"><i class="pi pi-user-plus" aria-hidden="true"></i>Dar de alta otro</button>
-          <a class="boton" [routerLink]="['/equipo/empleados', creado()?.id]">Ver empleado<i class="pi pi-arrow-right" aria-hidden="true"></i></a>
-        </footer>
-      </section>
+        }
+      </div>
     }
-
-    <aside class="flex flex-col gap-3.5 lg:sticky lg:top-6" aria-label="Vista previa">
-      <section class="tarjeta tarjeta--tinte p-5.5">
-        <p class="rotulo m-0">Vista previa</p>
-        <div class="mt-4 flex items-center gap-3.5">
-          <span class="avatar avatar--ficha avatar--solido" aria-hidden="true">{{ inicialesVista() }}</span>
-          <div class="min-w-0">
-            <strong class="resumen-frase resumen-frase--chica truncate block">{{ nombreVista() || 'Nombre del empleado' }}</strong>
-            <span class="secundario truncate">{{ puestoVista() || 'Sin puesto' }}</span>
-          </div>
-        </div>
-        <dl class="m-0 mt-4 flex flex-col gap-3">
-          <div class="min-w-0">
-            <dt class="dato__rotulo">Correo</dt>
-            <dd class="dato__valor truncate">{{ correoVista() || '—' }}</dd>
-          </div>
-          <div class="min-w-0">
-            <dt class="dato__rotulo">Teléfono</dt>
-            <dd class="dato__valor truncate">{{ telefonoVista() || '—' }}</dd>
-          </div>
-          <div class="min-w-0">
-            <dt class="dato__rotulo">Número</dt>
-            <dd class="dato__valor truncate">{{ numeroVista() || '—' }}</dd>
-          </div>
-          @if (!editing) {
-            <div class="min-w-0">
-              <dt class="dato__rotulo">Sucursal principal</dt>
-              <dd class="dato__valor truncate">{{ principalAsignada()?.nombre_sucursal || 'Sin asignar' }}</dd>
-            </div>
-          }
-        </dl>
-        <p class="m-0 mt-4">
-          <span class="pastilla" [class.pastilla--exito]="empleado()?.tiene_cuenta" [class.pastilla--neutra]="!empleado()?.tiene_cuenta">
-            {{ empleado()?.tiene_cuenta ? 'Cuenta vinculada' : 'Sin cuenta todavía' }}
-          </span>
-        </p>
-      </section>
-
-      @if (editing) {
-      <section class="tarjeta p-5.5">
-        <div class="seccion-encabezado"><h2>Qué sigue</h2></div>
-        <ol class="m-0 mt-3.5 flex list-none flex-col gap-3 p-0">
-          <li class="flex items-start gap-3">
-            <span class="contador" aria-hidden="true">1</span>
-            <span><strong class="tabla-principal">Asigna sucursales</strong><span class="secundario">Define dónde trabaja desde su ficha.</span></span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="contador" aria-hidden="true">2</span>
-            <span><strong class="tabla-principal">Invítalo a la plataforma</strong><span class="secundario">Con correo registrado, le llega un enlace válido 72 horas.</span></span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="contador contador--salvia" aria-hidden="true">3</span>
-            <span><strong class="tabla-principal">Ajusta sus permisos</strong><span class="secundario">Desde Roles y permisos, cuando ya tenga cuenta.</span></span>
-          </li>
-        </ol>
-      </section>
-      }
-    </aside>
-    </div>
   }
-</section>
+  @if (editing && (empleado()?.estado === 'activo' || empleado()?.estado === 'pendiente')) {
+    <button
+      modal-pie
+      type="button"
+      class="st-boton st-boton--secundario empleado-suspender"
+      [disabled]="saving()"
+      (click)="suspender()"
+    >
+      Suspender
+    </button>
+  }
+  <button
+    modal-pie
+    type="button"
+    class="st-boton st-boton--secundario"
+    [disabled]="saving()"
+    (click)="cerrar()"
+  >
+    Cancelar
+  </button>
+  <button
+    modal-pie
+    class="st-boton st-boton--primario"
+    form="datos-empleado"
+    type="submit"
+    [disabled]="bloqueado()"
+  >
+    {{ editing ? 'Guardar cambios' : 'Guardar empleado' }}
+  </button>
+</app-modal>
+@if (verRol()) {
+  <app-ventana-rol [id]="rolId()" (cerrar)="verRol.set(false)" />
+}

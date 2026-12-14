@@ -668,8 +668,8 @@ export class ComprasComponent {
     return [
       caja,
       d.producto_nuevo ? 'Producto nuevo' : '',
-      d.piezas_danadas ? d.piezas_danadas + ' dañadas' : '',
-      d.piezas_faltantes ? d.piezas_faltantes + ' faltantes' : '',
+      d.piezas_danadas ? d.piezas_danadas + (d.piezas_danadas === 1 ? ' dañada' : ' dañadas') : '',
+      d.piezas_faltantes ? d.piezas_faltantes + (d.piezas_faltantes === 1 ? ' faltante' : ' faltantes') : '',
       d.descuento ? 'descuento $' + d.descuento.toFixed(2) : '',
     ]
       .filter(Boolean)

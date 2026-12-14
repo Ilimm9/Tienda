@@ -1,16 +1,22 @@
-import { CommonModule } from '@angular/common';
+import { ModalComponent } from '../../shared/ui/modal/modal.component';
+import { EquipoDatos, VENCIMIENTO } from './equipo-datos';
+import { VentanaRolComponent } from './ventana-rol.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, concat, last } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, forkJoin, of } from 'rxjs';
 
 import { CambiosPendientesService } from '../../contexto/cambios-pendientes.service';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
-import { enfocarPrimerInvalido, fechaNoFutura, sinSoloEspacios } from '../../shared/formularios/formulario';
+import {
+  enfocarPrimerInvalido,
+  fechaNoFutura,
+  sinSoloEspacios,
+} from '../../shared/formularios/formulario';
 import { RolResumen } from '../roles-permisos/rol.models';
 import { RolService } from '../roles-permisos/rol.service';
 import { AsignacionResumen } from './asignacion.models';
@@ -24,8 +30,15 @@ import { Puesto } from './puesto.models';
 import { PuestoService } from './puesto.service';
 
 type CampoEmpleado =
-  | 'nombre' | 'segundo_nombre' | 'primer_apellido' | 'segundo_apellido'
-  | 'correo' | 'telefono' | 'puesto_id' | 'numero_empleado' | 'contratado_en';
+  | 'nombre'
+  | 'segundo_nombre'
+  | 'primer_apellido'
+  | 'segundo_apellido'
+  | 'correo'
+  | 'telefono'
+  | 'puesto_id'
+  | 'numero_empleado'
+  | 'contratado_en';
 
 const MENSAJES: Record<CampoEmpleado, string> = {
   nombre: 'Usa entre 2 y 100 caracteres.',
@@ -42,18 +55,10 @@ const MENSAJES: Record<CampoEmpleado, string> = {
 // El rol propietario nunca se delega por invitación; el servidor también lo rechaza.
 const CODIGO_ROL_PROPIETARIO = 'PROPIETARIO';
 
-/** Alta en 3 pasos: datos, sucursal e invitación; el 4 es el resumen final. */
-type Paso = 1 | 2 | 3 | 4;
-
-interface InvitacionEnviada {
-  correo: string;
-  correoEnviado: boolean;
-  enlace: string;
-}
-
 @Component({
   selector: 'app-empleado-form',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ModalComponent, ReactiveFormsModule, VentanaRolComponent],
+  styleUrl: './empleado-form.component.css',
   templateUrl: './empleado-form.component.html',
 })
 export class EmpleadoFormComponent {
@@ -70,6 +75,18 @@ export class EmpleadoFormComponent {
   private readonly fb = inject(FormBuilder);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  readonly campos = Object.keys(MENSAJES) as CampoEmpleado[];
+  readonly rotulos: Record<CampoEmpleado, string> = {
+    nombre: 'Nombre',
+    segundo_nombre: 'Segundo nombre',
+    primer_apellido: 'Apellidos',
+    segundo_apellido: 'Segundo apellido',
+    telefono: 'Teléfono',
+    correo: 'Correo',
+    puesto_id: 'Puesto',
+    contratado_en: 'Fecha de contratación',
+    numero_empleado: 'Código',
+  };
   readonly empleadoId = this.route.snapshot.paramMap.get('empleadoId') ?? '';
   readonly editing = Boolean(this.empleadoId);
   readonly empleado = signal<EmpleadoDetalle | null>(null);
@@ -78,93 +95,134 @@ export class EmpleadoFormComponent {
   readonly error = signal<string | null>(null);
   readonly fieldErrors = signal<Record<string, string>>({});
 
-  readonly paso = signal<Paso>(1);
-  /** Empleado ya guardado por el paso 1; volver a ese paso lo actualiza en vez de crear otro. */
-  readonly creado = signal<EmpleadoDetalle | null>(null);
+  private readonly datos = inject(EquipoDatos);
+  readonly invitar = signal(false);
+  readonly verRol = signal(false);
   readonly puestos = signal<Puesto[]>([]);
-  readonly numerosUsados = signal<(string | null)[]>([]);
   readonly asignaciones = signal<AsignacionResumen[]>([]);
-  readonly seleccion = signal<ReadonlySet<string>>(new Set());
-  readonly principalId = signal('');
+  readonly seleccion = signal<string[]>([]);
   readonly roles = signal<RolResumen[]>([]);
   readonly rolId = signal('');
-  readonly invitacion = signal<InvitacionEnviada | null>(null);
-
+  readonly rol = computed(() => this.roles().find((r) => r.id === this.rolId()));
   readonly sucursales = computed(() => this.contexto.negocio()?.sucursales ?? []);
+  readonly principal = computed(() => this.sucursales().find((s) => s.id === this.seleccion()[0]));
   readonly puedeAsignar = computed(() => this.contexto.puede(PERMISOS.asignacionEditar));
-  readonly puedeInvitar = computed(() => this.contexto.puede([PERMISOS.invitacionEnviar, PERMISOS.rolVer]));
+  readonly puedeVerSucursales = computed(() => this.contexto.puede(PERMISOS.asignacionVer));
+  readonly puedeInvitar = computed(
+    () =>
+      !this.editing &&
+      this.puedeAsignar() &&
+      this.contexto.puede([PERMISOS.invitacionEnviar, PERMISOS.rolVer]),
+  );
   readonly puedeCrearPuesto = computed(() => this.contexto.puede(PERMISOS.empleadoGestionar));
   readonly puedeCrearRol = computed(() => this.contexto.puede(PERMISOS.rolGestionar));
   readonly CREAR_NUEVO = CREAR_NUEVO;
   /** Último puesto elegido a mano; null mientras solo esté el cargado del empleado. */
   private puestoAnterior: string | null = null;
-  readonly asignadas = computed(() => new Set(this.asignaciones().map((item) => item.sucursal_id)));
-  readonly principalAsignada = computed(() => this.asignaciones().find((item) => item.es_principal) ?? this.asignaciones()[0] ?? null);
-  /** Puestos activos más el que ya tiene el empleado, aunque se haya desactivado. */
-  readonly opcionesPuesto = computed(() => {
-    const actual = this.empleado()?.puesto_id ?? this.creado()?.puesto_id;
-    return this.puestos().filter((puesto) => puesto.activo || puesto.id === actual);
-  });
-  readonly rolSugerido = computed(() => {
-    const puesto = this.puestos().find((item) => item.id === this.creado()?.puesto_id);
-    return this.roles().find((rol) => rol.id === puesto?.rol_sugerido_id) ?? null;
-  });
-  /** Motivo por el que el paso 3 no puede enviar la invitación; null cuando sí puede. */
-  readonly bloqueoInvitacion = computed<'correo' | 'sucursal' | 'permiso' | null>(() => {
-    if (!this.puedeInvitar()) return 'permiso';
-    if (!this.creado()?.correo) return 'correo';
-    if (!this.principalAsignada()) return 'sucursal';
-    return null;
-  });
-
+  readonly opcionesPuesto = computed(() =>
+    this.puestos().filter((p) => p.activo || p.id === this.empleado()?.puesto_id),
+  );
   readonly form = this.fb.nonNullable.group({
     // Los límites repiten los del backend (`empleado_service.go`) para avisar antes de enviar.
     numero_empleado: ['', Validators.pattern(/^\s*[A-Za-z0-9][A-Za-z0-9_-]{0,39}\s*$/)],
-    nombre: ['', [Validators.required, sinSoloEspacios, Validators.minLength(2), Validators.maxLength(100)]],
+    nombre: [
+      '',
+      [Validators.required, sinSoloEspacios, Validators.minLength(2), Validators.maxLength(100)],
+    ],
     segundo_nombre: ['', Validators.maxLength(100)],
-    primer_apellido: ['', [Validators.required, sinSoloEspacios, Validators.minLength(2), Validators.maxLength(100)]],
+    primer_apellido: [
+      '',
+      [Validators.required, sinSoloEspacios, Validators.minLength(2), Validators.maxLength(100)],
+    ],
     segundo_apellido: ['', Validators.maxLength(100)],
     correo: ['', [Validators.email, Validators.maxLength(254)]],
-    telefono: ['', Validators.pattern(/^\d{2} \d{4} \d{4}$/)],
+    telefono: ['', [Validators.required, Validators.pattern(/^\d{2} \d{4} \d{4}$/)]],
     puesto_id: [''],
     contratado_en: ['', fechaNoFutura],
   });
 
-  /** Valores en vivo para la vista previa de la tarjeta lateral. */
-  private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
-  readonly nombreVista = computed(() => {
-    const v = this.valores();
-    const partes = [v.nombre, v.segundo_nombre, v.primer_apellido, v.segundo_apellido]
-      .map((parte) => (parte ?? '').trim())
-      .filter(Boolean);
-    return partes.join(' ');
-  });
-  readonly inicialesVista = computed(() => {
-    const v = this.valores();
-    const letras = [v.nombre, v.primer_apellido].map((parte) => (parte ?? '').trim().charAt(0)).join('');
-    return letras.toUpperCase() || '?';
-  });
-  readonly puestoVista = computed(() => this.puestos().find((puesto) => puesto.id === this.valores().puesto_id)?.nombre ?? '');
-  readonly correoVista = computed(() => (this.valores().correo ?? '').trim());
-  readonly telefonoVista = computed(() => (this.valores().telefono ?? '').trim());
-  readonly numeroVista = computed(() => (this.valores().numero_empleado ?? '').trim());
+  readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  readonly puesto = computed(() => this.puestos().find((p) => p.id === this.valores().puesto_id));
+  readonly sugerido = computed(() =>
+    this.roles().find((r) => r.id === this.puesto()?.rol_sugerido_id),
+  );
+  readonly bloqueado = computed(
+    () =>
+      this.loading() ||
+      this.saving() ||
+      (this.editing && !this.empleado()) ||
+      (this.invitar() && (!this.valores().correo?.trim() || !this.rol() || !this.principal())),
+  );
 
   constructor() {
-    if (this.editing) this.load();
-    this.cargarApoyos();
-    const baja = this.cambiosPendientes.registrar(() => this.form.dirty && !this.saving());
-    inject(DestroyRef).onDestroy(baja);
+    const id = this.negocioId;
+    this.invitar.set(this.puedeInvitar());
+    const activa = this.contexto.sucursal();
+    if (!this.editing && activa && this.puedeAsignar()) this.seleccion.set([activa.id]);
+    this.loading.set(true);
+    forkJoin({
+      puestos: this.puestoService.listar(id),
+      empleado: this.editing ? this.empleadoService.obtener(id, this.empleadoId) : of(null),
+      asignaciones:
+        this.editing && this.puedeVerSucursales()
+          ? this.asignacionService.listar(id, this.empleadoId)
+          : of({ items: [] }),
+    }).subscribe({
+      next: ({ puestos, empleado, asignaciones }) => {
+        this.puestos.set(puestos.items);
+        if (empleado) {
+          this.empleado.set(empleado);
+          this.asignaciones.set(asignaciones.items);
+          this.seleccion.set(
+            [...asignaciones.items]
+              .sort((a, b) => Number(b.es_principal) - Number(a.es_principal))
+              .map((a) => a.sucursal_id),
+          );
+          this.form.patchValue({
+            numero_empleado: empleado.numero_empleado ?? '',
+            nombre: empleado.nombre,
+            segundo_nombre: empleado.segundo_nombre ?? '',
+            primer_apellido: empleado.primer_apellido,
+            segundo_apellido: empleado.segundo_apellido ?? '',
+            correo: empleado.correo ?? '',
+            telefono: formatoTelefono(empleado.telefono),
+            puesto_id: empleado.puesto_id ?? '',
+            contratado_en: empleado.contratado_en?.slice(0, 10) ?? '',
+          });
+        }
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('No fue posible cargar los datos del empleado.');
+      },
+    });
+    if (this.puedeInvitar())
+      this.rolService.listar(id, false, true).subscribe({
+        next: (r) => {
+          this.roles.set(
+            r.items.filter((x) => x.activo && x.codigo.toUpperCase() !== CODIGO_ROL_PROPIETARIO),
+          );
+          this.rolId.set(this.sugerido()?.id ?? '');
+        },
+        error: () => this.error.set('No fue posible cargar los roles.'),
+      });
+    inject(DestroyRef).onDestroy(
+      this.cambiosPendientes.registrar(() => this.form.dirty && !this.saving()),
+    );
   }
-
   /** «+ Crear nuevo puesto…» lleva a Puestos; si hay datos sin guardar, pide confirmación. */
   async alElegirPuesto(): Promise<void> {
     const control = this.form.controls.puesto_id;
     if (control.value !== CREAR_NUEVO) {
       this.puestoAnterior = control.value;
+      this.rolId.set(this.sugerido()?.id ?? '');
       return;
     }
-    control.setValue(this.puestoAnterior ?? this.empleado()?.puesto_id ?? this.creado()?.puesto_id ?? '');
-    const pendientes = Object.entries(this.form.controls).some(([campo, item]) => campo !== 'puesto_id' && item.dirty);
+    control.setValue(this.puestoAnterior ?? this.empleado()?.puesto_id ?? '');
+    const pendientes = Object.entries(this.form.controls).some(
+      ([campo, item]) => campo !== 'puesto_id' && item.dirty,
+    );
     const salir =
       !pendientes ||
       (await this.feedback.confirmDanger({
@@ -173,13 +231,21 @@ export class EmpleadoFormComponent {
         textoConfirmar: 'Ir a Puestos',
         textoCancelar: 'Seguir aquí',
       }));
-    if (salir) void this.router.navigate(['/equipo/puestos']);
+    if (salir) void this.router.navigate(['/permisos/puestos']);
   }
 
-  /** El empleado ya está guardado en el paso 3; crear un rol solo deja la invitación para después. */
-  elegirRol(valor: string): void {
-    if (valor === CREAR_NUEVO) void this.router.navigate(['/roles-permisos/nuevo']);
-    else this.rolId.set(valor);
+  async elegirRol(valor: string) {
+    if (valor === CREAR_NUEVO) {
+      if (
+        !this.form.dirty ||
+        (await this.feedback.confirmDanger({
+          titulo: '¿Salir para crear un rol?',
+          descripcion: 'Lo que capturaste no se guardará.',
+          textoConfirmar: 'Ir a Roles',
+        }))
+      )
+        void this.router.navigate(['/permisos/roles/nuevo']);
+    } else this.rolId.set(valor);
   }
 
   /** Mantiene el teléfono como `55 1234 5678` mientras se escribe. */
@@ -190,121 +256,17 @@ export class EmpleadoFormComponent {
 
   /** Propone el siguiente número con las iniciales de la sucursal elegida (o la del contexto). */
   generarNumero(): void {
-    const sucursalId = this.principalId() || this.contexto.sucursal()?.id;
-    const sucursal = this.sucursales().find((item) => item.id === sucursalId) ?? this.contexto.sucursal();
+    const sucursalId = this.principal()?.id || this.contexto.sucursal()?.id;
+    const sucursal =
+      this.sucursales().find((item) => item.id === sucursalId) ?? this.contexto.sucursal();
     const control = this.form.controls.numero_empleado;
-    control.setValue(siguienteNumero(sucursal?.nombre ?? '', this.numerosUsados()));
-    control.markAsDirty();
-  }
-
-  /** Se puede volver al paso 1 o 2 en cualquier momento; el 3 requiere que el empleado exista. */
-  irPaso(paso: Paso): void {
-    if (paso === 3 && this.creado()) this.irAInvitacion();
-    else if (paso === 1 || (this.creado() && paso === 2)) this.paso.set(paso);
-  }
-
-  /** El rol se propone desde el puesto la primera vez; luego se respeta lo elegido. */
-  private irAInvitacion(): void {
-    if (!this.rolId()) this.rolId.set(this.rolSugerido()?.id ?? '');
-    this.paso.set(3);
-  }
-
-  alternarSucursal(id: string, marcada: boolean): void {
-    if (this.asignadas().has(id)) return;
-    const seleccion = new Set(this.seleccion());
-    if (marcada) seleccion.add(id);
-    else seleccion.delete(id);
-    this.seleccion.set(seleccion);
-    if (!marcada && this.principalId() === id) this.principalId.set([...this.asignadas(), ...seleccion][0] ?? '');
-    if (marcada && !this.principalId()) this.principalId.set(id);
-  }
-
-  /** Asigna las sucursales nuevas y, si cambió, la principal; después pasa a la invitación. */
-  guardarSucursales(): void {
-    const empleado = this.creado();
-    if (!empleado || this.saving()) return;
-    const nuevas = [...this.seleccion()].filter((id) => !this.asignadas().has(id));
-    const principal = this.principalId();
-    const cambiarPrincipal = this.asignaciones().find((item) => item.sucursal_id === principal && !item.es_principal);
-    const pasos: Observable<unknown>[] = nuevas.map((id) =>
-      this.asignacionService.asignar(this.negocioId, empleado.id, { sucursal_id: id, es_principal: id === principal }),
+    control.setValue(
+      siguienteNumero(
+        sucursal?.nombre ?? '',
+        this.datos.personas().map((e) => e.numero_empleado),
+      ),
     );
-    if (cambiarPrincipal) pasos.push(this.asignacionService.establecerPrincipal(this.negocioId, empleado.id, cambiarPrincipal.id));
-    if (!pasos.length) {
-      this.irAInvitacion();
-      return;
-    }
-    this.saving.set(true);
-    this.error.set(null);
-    concat(...pasos, this.asignacionService.listar(this.negocioId, empleado.id)).pipe(last()).subscribe({
-      next: (lista) => {
-        this.saving.set(false);
-        this.asignaciones.set((lista as { items: AsignacionResumen[] }).items);
-        this.seleccion.set(new Set());
-        this.irAInvitacion();
-      },
-      error: (response: HttpErrorResponse) => {
-        this.saving.set(false);
-        this.error.set((response.error as EmpleadoApiError | null)?.mensaje ?? 'No fue posible asignar las sucursales.');
-        this.recargarAsignaciones();
-      },
-    });
-  }
-
-  enviarInvitacion(): void {
-    const empleado = this.creado();
-    const sucursal = this.principalAsignada();
-    if (!empleado || !sucursal || this.bloqueoInvitacion() || this.saving()) return;
-    if (!this.rolId()) {
-      this.error.set('Elige el rol que tendrá.');
-      return;
-    }
-    this.saving.set(true);
-    this.error.set(null);
-    this.invitacionService
-      .crear(this.negocioId, { empleado_id: empleado.id, sucursal_id: sucursal.sucursal_id, rol_predeterminado_id: this.rolId() })
-      .subscribe({
-        next: (creada) => {
-          this.saving.set(false);
-          this.invitacion.set({
-            correo: creada.invitacion.correo,
-            correoEnviado: creada.correo_enviado,
-            enlace: this.invitacionService.enlaceDeToken(creada.token),
-          });
-          this.paso.set(4);
-        },
-        error: (response: HttpErrorResponse) => {
-          this.saving.set(false);
-          this.error.set((response.error as EmpleadoApiError | null)?.mensaje ?? 'No fue posible enviar la invitación.');
-        },
-      });
-  }
-
-  terminarSinInvitar(): void {
-    this.invitacion.set(null);
-    this.paso.set(4);
-  }
-
-  /** Reinicia el asistente para dar de alta a otra persona. */
-  otraAlta(): void {
-    this.form.reset();
-    this.creado.set(null);
-    this.asignaciones.set([]);
-    this.invitacion.set(null);
-    this.rolId.set('');
-    this.error.set(null);
-    this.prepararSucursales();
-    this.cargarApoyos();
-    this.paso.set(1);
-  }
-
-  async copiar(enlace: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(enlace);
-      this.feedback.success('Enlace copiado');
-    } catch {
-      this.feedback.warning('Copia el enlace manualmente');
-    }
+    control.markAsDirty();
   }
 
   get negocioId(): string {
@@ -321,7 +283,57 @@ export class EmpleadoFormComponent {
     return this.fieldErrors()[control] || MENSAJES[control];
   }
 
-  submit(): void {
+  alternarSucursal(id: string, marcada: boolean) {
+    this.seleccion.update((ids) => (marcada ? [...ids, id] : ids.filter((x) => x !== id)));
+    this.form.markAsDirty();
+  }
+  cerrar() {
+    return this.router.navigate(['/equipo/empleados'], { replaceUrl: true });
+  }
+  async suspender() {
+    if (
+      this.saving() ||
+      !(await this.feedback.confirmDanger({
+        titulo: '¿Suspender empleado?',
+        descripcion: 'Se suspenderá su acceso al negocio.',
+        textoConfirmar: 'Suspender',
+      }))
+    )
+      return;
+    this.saving.set(true);
+    try {
+      await firstValueFrom(
+        this.empleadoService.actualizar(this.negocioId, this.empleadoId, { estado: 'suspendido' }),
+      );
+      this.datos.recargar();
+      await this.cerrar();
+      this.feedback.success('Empleado suspendido');
+    } catch {
+      this.error.set('No fue posible suspender al empleado.');
+      this.saving.set(false);
+    }
+  }
+
+  private async guardarSucursales(negocio: string, id: string, seleccion: string[]) {
+    if (!this.puedeAsignar() || (this.editing && !this.puedeVerSucursales())) return;
+    const actuales = this.asignaciones();
+    for (const sucursal_id of seleccion) {
+      const previa = actuales.find((a) => a.sucursal_id === sucursal_id);
+      const es_principal = seleccion[0] === sucursal_id;
+      if (!previa)
+        await firstValueFrom(
+          this.asignacionService.asignar(negocio, id, { sucursal_id, es_principal }),
+        );
+      else if (es_principal && !previa.es_principal)
+        await firstValueFrom(this.asignacionService.establecerPrincipal(negocio, id, previa.id));
+    }
+    for (const a of actuales) {
+      if (!seleccion.includes(a.sucursal_id))
+        await firstValueFrom(this.asignacionService.finalizar(negocio, id, a.id));
+    }
+  }
+  async submit() {
+    if (this.bloqueado()) return;
     this.form.markAllAsTouched();
     this.error.set(null);
     this.fieldErrors.set({});
@@ -329,134 +341,83 @@ export class EmpleadoFormComponent {
       enfocarPrimerInvalido(this.host.nativeElement);
       return;
     }
-    if (this.saving()) return;
-
     const value = this.form.getRawValue();
-    const creado = this.creado();
+    const payload = {
+      numero_empleado: this.opcional(value.numero_empleado),
+      nombre: value.nombre.trim(),
+      segundo_nombre: this.opcional(value.segundo_nombre),
+      primer_apellido: value.primer_apellido.trim(),
+      segundo_apellido: this.opcional(value.segundo_apellido),
+      correo: this.opcional(value.correo),
+      telefono: this.opcional(digitosTelefono(value.telefono)),
+      puesto_id: value.puesto_id || null,
+      contratado_en: this.opcional(value.contratado_en),
+    };
+    const negocio = this.negocioId;
+    const principal = this.principal(),
+      rol = this.rol(),
+      invitar = this.invitar(),
+      seleccion = this.seleccion();
     this.saving.set(true);
-    const request = this.editing || creado
-      ? this.empleadoService.actualizar(this.negocioId, creado?.id ?? this.empleadoId, {
-          numero_empleado: this.opcional(value.numero_empleado),
-          nombre: value.nombre.trim(),
-          segundo_nombre: this.opcional(value.segundo_nombre),
-          primer_apellido: value.primer_apellido.trim(),
-          segundo_apellido: this.opcional(value.segundo_apellido),
-          correo: this.opcional(value.correo),
-          telefono: this.opcional(digitosTelefono(value.telefono)),
-          puesto_id: value.puesto_id || null,
-          contratado_en: this.opcional(value.contratado_en),
-        })
-      : this.empleadoService.crear(this.negocioId, {
-          numero_empleado: this.opcional(value.numero_empleado),
-          nombre: value.nombre.trim(),
-          segundo_nombre: this.opcional(value.segundo_nombre),
-          primer_apellido: value.primer_apellido.trim(),
-          segundo_apellido: this.opcional(value.segundo_apellido),
-          correo: this.opcional(value.correo),
-          telefono: this.opcional(digitosTelefono(value.telefono)),
-          puesto_id: value.puesto_id || null,
-          contratado_en: this.opcional(value.contratado_en),
-        });
-
-    request.subscribe({
-      next: (empleado) => {
-        this.saving.set(false);
-        this.form.markAsPristine();
-        if (this.editing) {
-          this.feedback.success('Empleado actualizado');
-          void this.router.navigate(['/equipo/empleados', empleado.id]);
-          return;
-        }
-        if (!creado) {
-          this.feedback.success('Empleado registrado');
-          this.numerosUsados.update((numeros) => [...numeros, empleado.numero_empleado]);
-          this.prepararSucursales();
-        }
-        this.creado.set(empleado);
-        this.paso.set(2);
-      },
-      error: (response: HttpErrorResponse) => {
-        this.saving.set(false);
-        const apiError = response.error as EmpleadoApiError | null;
-        this.error.set(apiError?.mensaje ?? 'No fue posible guardar el empleado.');
-        this.fieldErrors.set(apiError?.campos ?? {});
-        enfocarPrimerInvalido(this.host.nativeElement);
-      },
-    });
-  }
-
-  /** Catálogo de puestos, números usados y roles para invitar; ninguno bloquea el formulario. */
-  private cargarApoyos(): void {
-    const negocioId = this.negocioId;
-    if (!negocioId) return;
-    this.puestoService.listar(negocioId).subscribe({ next: ({ items }) => this.puestos.set(items), error: () => undefined });
-    if (this.editing) return;
-    this.empleadoService.listar(negocioId).subscribe({
-      next: ({ items }) => this.numerosUsados.set(items.map((item) => item.numero_empleado)),
-      error: () => undefined,
-    });
-    if (this.puedeInvitar()) {
-      this.rolService.listar(negocioId, false, true).subscribe({
-        next: ({ items }) =>
-          this.roles.set(items.filter((rol) => rol.activo && rol.codigo.toUpperCase() !== CODIGO_ROL_PROPIETARIO)),
-        error: () => undefined,
-      });
-    }
-    this.prepararSucursales();
-  }
-
-  /** Por defecto se propone la sucursal del contexto como principal. */
-  private prepararSucursales(): void {
-    const id = this.contexto.sucursal()?.id ?? '';
-    this.seleccion.set(new Set(id ? [id] : []));
-    this.principalId.set(id);
-  }
-
-  private recargarAsignaciones(): void {
-    const empleado = this.creado();
-    if (!empleado) return;
-    this.asignacionService.listar(this.negocioId, empleado.id).subscribe({
-      next: ({ items }) => this.asignaciones.set(items),
-      error: () => undefined,
-    });
-  }
-
-  private opcional(valor: string): string | null {
-    const limpio = valor.trim();
-    return limpio === '' ? null : limpio;
-  }
-
-  private load(): void {
-    const negocioId = this.negocioId;
-    if (!negocioId) {
-      this.loading.set(false);
-      this.error.set('Selecciona un negocio para administrar su equipo.');
+    let empleado: EmpleadoDetalle;
+    try {
+      empleado = await firstValueFrom(
+        this.editing
+          ? this.empleadoService.actualizar(negocio, this.empleadoId, payload)
+          : this.empleadoService.crear(negocio, payload),
+      );
+    } catch (e) {
+      const api = (e as HttpErrorResponse).error as EmpleadoApiError;
+      this.fieldErrors.set(api?.campos ?? {});
+      this.error.set(api?.mensaje ?? 'No fue posible guardar el empleado.');
+      this.saving.set(false);
       return;
     }
-    this.empleadoService.obtener(negocioId, this.empleadoId).subscribe({
-      next: (empleado) => {
-        this.empleado.set(empleado);
-        this.form.patchValue({
-          numero_empleado: empleado.numero_empleado ?? '',
-          nombre: empleado.nombre,
-          segundo_nombre: empleado.segundo_nombre ?? '',
-          primer_apellido: empleado.primer_apellido,
-          segundo_apellido: empleado.segundo_apellido ?? '',
-          correo: empleado.correo ?? '',
-          telefono: formatoTelefono(empleado.telefono),
-          puesto_id: empleado.puesto_id ?? '',
-          contratado_en: empleado.contratado_en?.slice(0, 10) ?? '',
-        });
-        this.loading.set(false);
-      },
-      error: (response: HttpErrorResponse) => {
-        this.loading.set(false);
-        this.error.set(
-          response.status === 403
-            ? 'No tienes permiso para administrar el equipo de este negocio.'
-            : 'No fue posible cargar el empleado.',
+    this.form.markAsPristine();
+    let fallo = '';
+    try {
+      await this.guardarSucursales(negocio, empleado.id, seleccion);
+    } catch {
+      fallo = 'Empleado guardado, pero no se pudieron actualizar las sucursales.';
+    }
+    if (!fallo && invitar && principal && rol) {
+      try {
+        const respuesta = await firstValueFrom(
+          this.invitacionService.crear(negocio, {
+            empleado_id: empleado.id,
+            rol_predeterminado_id: rol.id,
+            sucursal_id: principal.id,
+          }),
         );
-      },
-    });
+        if (!respuesta.correo_enviado)
+          fallo = 'Empleado guardado, pero no se pudo enviar la invitación';
+      } catch {
+        fallo = 'Empleado guardado, pero no se pudo enviar la invitación';
+      }
+    }
+    this.datos.recargar();
+    await this.cerrar();
+    if (fallo) this.feedback.error(fallo);
+    else if (this.editing)
+      this.feedback.exito(
+        'Cambios guardados',
+        'Se actualizaron los datos de ' + empleado.nombre_completo + '.',
+      );
+    else if (invitar && principal && rol)
+      this.feedback.exito(
+        'Empleado guardado',
+        'Le enviamos la invitación a ' +
+          payload.correo +
+          ' como ' +
+          rol.nombre +
+          ' en ' +
+          principal.nombre +
+          '.',
+        VENCIMIENTO,
+      );
+    else this.feedback.exito('Empleado guardado', 'Puedes invitarlo después desde Equipo.');
+  }
+  private opcional(valor: string) {
+    return valor.trim() || null;
   }
 }

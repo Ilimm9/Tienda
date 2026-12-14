@@ -4,7 +4,27 @@
       <a acciones routerLink="/negocios/nuevo" class="st-boton st-boton--secundario">+ Nuevo negocio</a>
     }
   </app-encabezado>
-  @if (loading()) { <p>Cargando negocios…</p> } @else if (error()) { <p role="alert">{{ error() }}</p> } @else {
+  @if (loading()) { <p>Cargando negocios…</p> } @else if (error()) { <p role="alert">{{ error() }}</p> } @else if (!negocios().length && estado() === 'activo' && !solicitado()) {
+    <app-aviso-espacio texto="¿Qué esperas? Registra tu negocio y su primera sucursal; toma un par de minutos." />
+    <div class="rejilla varios sin-negocios">
+      <nav aria-label="Tus negocios">
+        <h2 class="vacio__rotulo">Aquí verás tus negocios</h2>
+        <div class="lista" aria-hidden="true">
+          @for (i of [1, 2, 3]; track i) {
+            <span class="neg hueco"><span class="inicial"></span><span class="raya" [style.width.%]="80 - i * 15"></span></span>
+          }
+        </div>
+      </nav>
+      <section class="st-tarjeta hueco-tarjeta">
+        <header><h2 class="vacio__rotulo">Y aquí, sus sucursales</h2></header>
+        <div class="filas" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <span class="fila"><span class="raya" [style.width.%]="44 - i * 5"></span><span class="raya corta"></span><span class="raya corta"></span></span>
+          }
+        </div>
+      </section>
+    </div>
+  } @else {
     <div class="rejilla" [class.varios]="negocios().length > 1">
       @if (negocios().length > 1) {
         <nav aria-label="Tus negocios">

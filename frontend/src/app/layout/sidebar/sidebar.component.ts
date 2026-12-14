@@ -46,6 +46,7 @@ export class SidebarComponent {
       NAVIGATION_ITEMS,
       (item) =>
         this.contexto.puede(item.permiso) &&
+        (!item.algunPermiso || item.algunPermiso.some((codigo) => this.contexto.puede(codigo))) &&
         (item.acceso !== 'ver-negocios' || this.contexto.puedeVerNegocios()) &&
         (!item.soloPropietario || this.contexto.negocio()?.tipo_miembro === 'propietario') &&
         this.vistas.visible(item.vista),

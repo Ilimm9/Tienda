@@ -46,7 +46,7 @@
             class="navigation-link"
             [routerLink]="item.route"
             routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: item.route !== '/equipo' }"
             [attr.title]="layout.sidebarCollapsed() ? item.label : null"
             (click)="closeAfterNavigation()"
           >

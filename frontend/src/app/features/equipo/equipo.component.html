@@ -1,0 +1,48 @@
+<section class="st-pagina">
+  <div class="st-pagina__contenido">
+    <header class="st-encabezado">
+      <div class="st-encabezado__titulos">
+        <span class="st-encabezado__contexto">{{ contexto.negocio()?.nombre_comercial }}</span>
+        <h1 class="st-encabezado__titulo">Equipo</h1>
+      </div>
+      <div class="st-encabezado__acciones">
+        @if (datos.puedeInvitar()) {
+          <a class="st-boton st-boton--secundario" routerLink="/equipo/invitaciones/nueva"
+            ><i class="pi pi-send"></i>Invitar</a
+          >
+        }
+        @if (contexto.puede([permisos.empleadoVer, permisos.empleadoGestionar])) {
+          <a class="st-boton st-boton--primario" routerLink="/equipo/empleados/nuevo"
+            ><i class="pi pi-plus"></i>Nuevo empleado</a
+          >
+        }
+      </div>
+    </header>
+    @if (contexto.puede([permisos.empleadoVer, permisos.invitacionVer])) {
+      <nav class="st-segmentado" aria-label="Vista del equipo">
+        <a
+          class="st-segmentado__opcion"
+          routerLink="/equipo/empleados"
+          routerLinkActive="activo"
+          ariaCurrentWhenActive="page"
+          #emp="routerLinkActive"
+          [attr.aria-selected]="emp.isActive"
+          >Empleados<span class="st-segmentado__cuenta">{{ datos.personas().length }}</span></a
+        >
+        <a
+          class="st-segmentado__opcion"
+          routerLink="/equipo/invitaciones"
+          routerLinkActive="activo"
+          ariaCurrentWhenActive="page"
+          #inv="routerLinkActive"
+          [attr.aria-selected]="inv.isActive"
+          >Invitaciones<span class="st-segmentado__cuenta">{{ datos.pendientes().length }}</span></a
+        >
+      </nav>
+    }
+    @if (datos.error()) {
+      <div class="st-estado--guinda" role="alert">{{ datos.error() }}</div>
+    }
+    <router-outlet />
+  </div>
+</section>

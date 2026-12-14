@@ -11,7 +11,7 @@ export interface DangerConfirmationOptions {
 
 @Injectable({ providedIn: 'root' })
 export class FeedbackService {
-  private readonly dangerDialog = Swal.mixin({
+  private readonly dialogo = Swal.mixin({
     buttonsStyling: false,
     reverseButtons: true,
     allowOutsideClick: false,
@@ -30,6 +30,25 @@ export class FeedbackService {
     },
   });
 
+  exito(titulo: string, texto: string, nota?: string): void {
+    const contenido = document.createElement('div');
+    contenido.textContent = texto;
+    if (nota) {
+      const pie = document.createElement('small');
+      pie.className = 'tienda-alerta__nota';
+      pie.textContent = nota;
+      contenido.append(pie);
+    }
+    void this.dialogo.fire({
+      icon: 'success',
+      iconHtml: '<i class="pi pi-check" aria-hidden="true"></i>',
+      titleText: titulo,
+      html: contenido,
+      showCancelButton: false,
+      confirmButtonText: 'Listo',
+    });
+  }
+
   success(titulo: string, descripcion?: string): void {
     toast.success(titulo, { description: descripcion });
   }
@@ -47,7 +66,7 @@ export class FeedbackService {
   }
 
   async confirmDanger(options: DangerConfirmationOptions): Promise<boolean> {
-    const result = await this.dangerDialog.fire({
+    const result = await this.dialogo.fire({
       icon: 'warning',
       titleText: options.titulo,
       text: options.descripcion,

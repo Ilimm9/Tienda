@@ -49,7 +49,10 @@ describe('NegociosComponent', () => {
 
   it('muestra estado vacío y carga activos inicialmente', () => {
     expect(service.listar).toHaveBeenCalledWith('activo');
-    expect(fixture.nativeElement.textContent).toContain('Aún no tienes negocios');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Aquí verás tus negocios');
+    expect(el.textContent).toContain('Y aquí, sus sucursales');
+    expect(el.querySelector('app-aviso-espacio a')?.getAttribute('href')).toBe('/configuracion-inicial');
   });
 
   it('selecciona el primero y muestra el selector solo con varios negocios', () => {

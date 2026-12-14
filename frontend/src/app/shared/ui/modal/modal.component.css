@@ -1,0 +1,57 @@
+.st-ventana {
+  --margen: 2.5rem;
+  --ancho: 34rem;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1rem;
+  color: var(--st-tinta);
+  font: 0.875rem/1.45 var(--st-fuente);
+}
+.st-ventana[data-tamano='mediano'] {
+  --ancho: 46rem;
+}
+.st-ventana[data-tamano='grande'] {
+  --ancho: 54rem;
+}
+.st-ventana .modal__fondo {
+  background: rgb(20 20 20 / 55%);
+}
+.st-ventana .modal__panel {
+  width: min(100%, var(--ancho));
+  max-height: calc(100dvh - 2rem);
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 1.5rem 3.75rem rgb(0 0 0 / 22%);
+  outline: none;
+}
+.st-ventana .modal__encabezado {
+  padding: 2.25rem var(--margen) 1.25rem;
+}
+.st-ventana h2 {
+  color: var(--st-tinta);
+  font-size: 1.375rem;
+  letter-spacing: -0.015em;
+}
+.st-ventana .modal__cuerpo {
+  gap: 1.25rem;
+  padding: 0.5rem var(--margen) 1.75rem;
+}
+.st-ventana .modal__pie {
+  gap: 0.625rem;
+  padding: 1.25rem var(--margen) 2.25rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+}
+@media (width <= 40rem) {
+  .st-ventana {
+    --margen: 1.25rem;
+    padding: 0;
+  }
+  .st-ventana .modal__panel {
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .st-ventana .modal__encabezado,
+  .st-ventana .modal__pie {
+    padding-block: 1rem;
+  }
+}

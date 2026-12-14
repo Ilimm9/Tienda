@@ -140,30 +140,36 @@ describe('HomeComponent', () => {
     expect(fixture.componentInstance.indicadores().map((i) => i.cifra)).toEqual(['$15.00', '4', '1']);
   });
 
-  it('ofrece el asistente cuando falta la empresa', async () => {
+  it('sin empresa muestra el panel en cero e invita a crear el espacio', async () => {
     const fixture = await crear([], true, 'requiere_empresa');
-    const texto = fixture.nativeElement.textContent as string;
+    const el = fixture.nativeElement as HTMLElement;
 
-    expect(texto).toContain('Falta tu empresa.');
-    expect(texto).toContain('0 de 2 pasos');
-    expect(fixture.nativeElement.querySelector('a.boton').getAttribute('href')).toBe(
-      '/configuracion-inicial',
-    );
+    expect(el.textContent).toContain('Crea tu espacio de trabajo');
+    expect(el.querySelector('app-barras-3d')).not.toBeNull();
+    expect(fixture.componentInstance.indicadores().map((i) => i.cifra)).toEqual(['$0.00', '0', '0']);
+    expect(el.querySelector('app-aviso-espacio a')?.getAttribute('href')).toBe('/configuracion-inicial');
+    expect(productos.listByBusiness).not.toHaveBeenCalled();
+    expect(compras.list).not.toHaveBeenCalled();
   });
 
   it('retoma en la sucursal cuando la empresa ya existe', async () => {
     const fixture = await crear([], true, 'requiere_sucursal');
-    const texto = fixture.nativeElement.textContent as string;
+    const aviso = fixture.nativeElement.querySelector('app-aviso-espacio') as HTMLElement;
 
-    expect(texto).toContain('Falta tu primera sucursal.');
-    expect(texto).toContain('1 de 2 pasos');
-    expect(fixture.nativeElement.querySelector('a.boton').textContent).toContain('Crear sucursal');
+    expect(aviso.textContent).toContain('Falta tu primera sucursal');
+    expect(aviso.querySelector('a')?.textContent).toContain('Crear sucursal');
   });
 
   it('a un invitado sin sucursal le pide solicitar una asignación, sin asistente', async () => {
     const fixture = await crear([], false, 'sin_asignacion');
 
-    expect(fixture.nativeElement.textContent).toContain('Solicita una asignación al administrador');
+    expect(fixture.nativeElement.textContent).toContain('Pide al administrador que te asigne una sucursal');
     expect(fixture.nativeElement.querySelector('a[href="/configuracion-inicial"]')).toBeNull();
+  });
+
+  it('con el alta lista no muestra el aviso', async () => {
+    const fixture = await crear([]);
+
+    expect(fixture.nativeElement.querySelector('app-aviso-espacio')).toBeNull();
   });
 });

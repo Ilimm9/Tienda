@@ -44,6 +44,12 @@ func (r *EmpleadoRepository) Listar(ctx context.Context, negocioID uuid.UUID, es
 	query := r.db.WithContext(ctx).Table("empleados AS e").
 		Select(`e.id, e.negocio_id, e.numero_empleado, e.correo, e.telefono, e.puesto_id, p.nombre AS puesto, e.estado,
 			(e.membresia_id IS NOT NULL) AS tiene_cuenta,
+            COALESCE((SELECT json_agg(json_build_object('id',r.id,'nombre',r.nombre) ORDER BY r.nombre,r.id)
+                FROM roles_membresia rm JOIN roles r ON r.id=rm.rol_id
+                WHERE rm.membresia_negocio_id=e.membresia_id AND r.negocio_id=e.negocio_id AND r.activo), '[]') AS roles,
+            (SELECT json_build_object('estado',i.estado,'expira_en',i.expira_en,'aceptada_en',i.aceptado_en)
+                FROM invitaciones_negocio i WHERE i.negocio_id=e.negocio_id AND i.empleado_id=e.id
+                ORDER BY i.creado_en DESC,i.id DESC LIMIT 1) AS ultima_invitacion,
 			e.nombre, e.segundo_nombre, e.primer_apellido, e.segundo_apellido,
 			e.creado_en, e.actualizado_en`).
 		Joins("LEFT JOIN puestos_negocio p ON p.id = e.puesto_id").

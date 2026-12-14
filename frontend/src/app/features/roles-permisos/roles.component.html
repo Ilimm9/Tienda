@@ -1,216 +1,88 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <h1>Roles y permisos</h1>
-      <p class="descripcion">
-        Define qué puede hacer cada persona en
-        <strong>{{ contexto.negocio()?.nombre_comercial || 'tu negocio' }}</strong>.
-      </p>
-    </div>
-    @if (puedeGestionar()) {
-      <a class="boton" [routerLink]="['nuevo']"><i class="pi pi-plus" aria-hidden="true"></i>Nuevo rol</a>
-    }
-  </header>
-
-  @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
-  }
-
-  @if (loading()) {
-    <p class="tarjeta estado-vacio" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando roles…</p>
-  } @else if (!error()) {
-    @if (rolesIncompletos().length) {
-      <section class="tarjeta p-5" aria-label="Roles con dependencias pendientes">
-        <h2>Roles existentes con lecturas faltantes</h2>
-        <p>Este reporte no cambia permisos. Revisa las personas afectadas y solicita autorización específica antes de ampliarlos.</p>
-        @for (rol of rolesIncompletos(); track rol.id) {
-          <p><strong>{{ rol.nombre }}</strong>: faltan {{ rol.permisos_faltantes?.join(', ') }}.<br />Personas afectadas: {{ afectados(rol) }}</p>
+<section class="st-pagina">
+  <div class="st-pagina__contenido">
+    <header class="st-encabezado">
+      <div class="st-encabezado__titulos">
+        <span class="st-encabezado__contexto">Permisos</span>
+        <h1 class="st-encabezado__titulo">Roles</h1>
+      </div>
+      <div class="st-encabezado__acciones">
+        @if (puedeAsignar()) {
+          <button type="button" class="st-boton st-boton--secundario" (click)="asignando.set('')">
+            Asignar a una persona
+          </button>
         }
-      </section>
-    }
-    <section class="tabla-tarjeta" aria-labelledby="titulo-roles">
-      <header class="tarjeta-encabezado">
-        <div class="seccion-encabezado flex-1 items-center">
-          <span class="seccion-icono" aria-hidden="true"><i class="pi pi-lock"></i></span>
-          <div>
-            <h2 id="titulo-roles">Roles del negocio</h2>
-            <p>Cada rol agrupa permisos. Una persona puede tener varios.</p>
-          </div>
-        </div>
-        <span class="contador">{{ roles().length }}</span>
-      </header>
-      <p-table
-        [value]="roles()"
-        [paginator]="roles().length > 10"
-        [rows]="10"
-        [rowsPerPageOptions]="[10, 25, 50]"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} roles"
-        class="app-table"
-        responsiveLayout="scroll"
-      >
-        <ng-template #header>
-          <tr>
-            <th>Rol</th>
-            <th>Descripción</th>
-            <th>Permisos</th>
-            <th>Miembros</th>
-            <th>Estado</th>
-            <th class="text-right!">Acciones</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-rol>
-          <tr>
-            <td>
-              <span class="tabla-principal">{{ rol.nombre }}</span>
-              <span class="codigo">{{ rol.codigo }}</span>
-            </td>
-            <td class="max-w-[360px]">{{ rol.descripcion || '—' }}</td>
-            <td>
-              <strong>{{ rol.total_permisos }}</strong> <span class="tenue">de {{ totalPermisos() }}</span>
-              <span class="proporcion" aria-hidden="true"><span [style.width.%]="proporcion(rol)"></span></span>
-            </td>
-            <td>{{ rol.total_miembros }}</td>
-            <td>
-              @if (rol.es_rol_sistema) {
-                <span class="pastilla pastilla--info">Sistema</span>
-              } @else if (rol.activo) {
-                <span class="pastilla pastilla--exito">Activo</span>
-              } @else {
-                <span class="pastilla pastilla--neutra">Inactivo</span>
-              }
-            </td>
-            <td class="text-right!">
-              @if (rol.es_rol_sistema) {
-                <span class="tenue" title="El rol de sistema conserva todos los permisos">
-                  <i class="pi pi-lock" aria-hidden="true"></i> No editable
-                </span>
-              } @else if (puedeGestionar()) {
-                <span class="acciones-fila">
-                  <a class="icono-accion" [routerLink]="[rol.id]" [attr.aria-label]="'Editar el rol ' + rol.nombre" title="Editar">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>
-                  </a>
-                  <button
-                    type="button"
-                    class="icono-accion icono-accion--peligro"
-                    [disabled]="processingId() === rol.id"
-                    [attr.aria-label]="'Eliminar el rol ' + rol.nombre"
-                    title="Eliminar"
-                    (click)="eliminar(rol)"
-                  >
-                    <i class="pi" [class.pi-trash]="processingId() !== rol.id" [class.pi-spinner]="processingId() === rol.id" [class.pi-spin]="processingId() === rol.id" aria-hidden="true"></i>
-                  </button>
-                </span>
-              } @else {
-                <span class="tenue">Solo lectura</span>
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="6">
-              <p class="estado-vacio estado-vacio--guiado">
-                <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-lock"></i></span>
-                <strong>Aún no hay roles en este negocio</strong>
-                @if (puedeGestionar()) {
-                  <span>Crea el primero con «Nuevo rol».</span>
-                }
-              </p>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </section>
+        @if (puedeGestionar()) {
+          <a class="st-boton st-boton--primario" routerLink="nuevo"
+            ><i class="pi pi-plus" aria-hidden="true"></i>Nuevo rol</a
+          >
+        }
+      </div>
+    </header>
 
-    <section class="tabla-tarjeta" aria-labelledby="titulo-miembros">
-      <header class="tarjeta-encabezado">
-        <div class="seccion-encabezado flex-1 items-center">
-          <span class="seccion-icono seccion-icono--salvia" aria-hidden="true"><i class="pi pi-users"></i></span>
-          <div>
-            <h2 id="titulo-miembros">Miembros</h2>
-            <p>Personas con cuenta en este negocio y los roles que tienen.</p>
-          </div>
-        </div>
-        <span class="contador contador--salvia">{{ miembros().length }}</span>
-      </header>
-      <p-table
-        [value]="miembros()"
-        [paginator]="miembros().length > 10"
-        [rows]="10"
-        [rowsPerPageOptions]="[10, 25, 50]"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} miembros"
-        class="app-table"
-        responsiveLayout="scroll"
-      >
-        <ng-template #header>
-          <tr>
-            <th>Persona</th>
-            <th>Tipo</th>
-            <th>Roles asignados</th>
-            <th>Estado</th>
-            <th class="text-right!">Acciones</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-miembro>
-          <tr>
-            <td>
-              <span class="tabla-persona">
-                <span class="avatar" [class.avatar--salvia]="miembro.tipo_miembro !== 'propietario'" aria-hidden="true">{{ iniciales(miembro.nombre, miembro.correo) }}</span>
-                <span class="min-w-0">
-                  <span class="tabla-principal truncate">{{ miembro.nombre || miembro.correo }}</span>
-                  @if (miembro.nombre) {
-                    <span class="secundario truncate">{{ miembro.correo }}</span>
+    @if (error()) {
+      <span class="st-estado st-estado--guinda" role="alert">{{ error() }}</span>
+    }
+
+    <section class="st-tarjeta" aria-label="Roles del negocio" [attr.aria-busy]="loading()">
+      <div class="st-tabla-desplazable">
+        <table class="st-tabla roles-tabla">
+          <thead>
+            <tr>
+              <th>Rol</th>
+              <th>Para qué sirve</th>
+              <th class="roles-num">Permisos</th>
+              <th class="roles-num">Personas</th>
+              <th aria-label="Acciones"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rol of roles(); track rol.id) {
+              <tr>
+                <td class="roles-nombre">
+                  <span class="st-tabla__fuerte">{{ rol.nombre }}</span
+                  ><span class="st-tabla__sub st-mono">{{ rol.codigo }}</span>
+                </td>
+                <td class="roles-descripcion">{{ rol.descripcion || '—' }}</td>
+                <td class="roles-num">
+                  {{ rol.total_permisos }} <span class="roles-tenue">de {{ totalPermisos() }}</span>
+                </td>
+                <td class="roles-num">{{ rol.total_miembros }}</td>
+                <td class="roles-acciones">
+                  @if (rol.es_rol_sistema) {
+                    <span class="st-estado st-estado--neutro">Del sistema</span>
+                  } @else {
+                    @if (!rol.activo) {
+                      <span class="st-estado st-estado--neutro">Inactivo</span>
+                    }
+                    @if (puedeGestionar()) {
+                      <a
+                        class="st-boton st-boton--icono"
+                        [routerLink]="[rol.id]"
+                        [attr.aria-label]="'Editar ' + rol.nombre"
+                        ><i class="pi pi-pencil" aria-hidden="true"></i
+                      ></a>
+                    }
                   }
-                </span>
-              </span>
-            </td>
-            <td>{{ miembro.tipo_miembro === 'propietario' ? 'Propietario' : 'Miembro' }}</td>
-            <td>
-              <span class="flex flex-wrap gap-1.5">
-                @for (rolId of miembro.roles; track rolId) {
-                  <span class="pastilla pastilla--plana pastilla--contorno">{{ nombreDeRol(rolId) }}</span>
-                } @empty {
-                  <span class="tenue">Sin roles asignados</span>
-                }
-              </span>
-            </td>
-            <td>
-              <span class="pastilla" [class.pastilla--exito]="miembro.estado === 'activo'" [class.pastilla--atencion]="miembro.estado !== 'activo'">
-                {{ etiquetaEstado(miembro.estado) }}
-              </span>
-            </td>
-            <td class="text-right!">
-              @if (puedeAsignar()) {
-                <button
-                  type="button"
-                  class="boton boton--secundario boton--compacto"
-                  [attr.aria-label]="'Asignar roles a ' + (miembro.nombre || miembro.correo)"
-                  (click)="asignando.set(miembro.membresia_id)"
-                >
-                  <i class="pi pi-user-edit" aria-hidden="true"></i>Asignar roles
-                </button>
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="5">
-              <p class="estado-vacio estado-vacio--guiado">
-                <span class="seccion-icono seccion-icono--salvia seccion-icono--redondo" aria-hidden="true"><i class="pi pi-users"></i></span>
-                <strong>Este negocio todavía no tiene miembros</strong>
-                <span>Aparecen aquí cuando aceptan una invitación.</span>
-              </p>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!roles().length) {
+        <p class="st-tabla__vacia">
+          {{ loading() ? 'Cargando…' : error() ? 'No fue posible cargar los roles.' : 'Aún no hay roles' }}
+        </p>
+      }
     </section>
-  }
+  </div>
 </section>
 
-@if (asignando(); as membresiaId) {
-  <app-miembro-roles [membresiaId]="membresiaId" (cerrar)="cerrarAsignacion()" (guardado)="cerrarAsignacion(true)" />
+@if (asignando() !== null) {
+  <app-miembro-roles
+    [membresiaId]="asignando() || null"
+    (cerrar)="cerrarAsignacion()"
+    (guardado)="cerrarAsignacion(true)"
+  />
 }
+<router-outlet />

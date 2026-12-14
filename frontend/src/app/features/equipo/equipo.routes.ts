@@ -1,3 +1,6 @@
+import { inject } from '@angular/core';
+import { map } from 'rxjs';
+import { ContextoService } from '../../contexto/contexto.service';
 import { Routes } from '@angular/router';
 
 import { contextoGuard } from '../../contexto/contexto.guard';
@@ -10,22 +13,67 @@ export const EQUIPO_ROUTES: Routes = [
     canActivateChild: [contextoGuard, permisoChildGuard],
     data: { breadcrumb: 'Equipo' },
     children: [
-      { path: '', redirectTo: 'empleados', pathMatch: 'full' },
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: () => {
+          const contexto = inject(ContextoService);
+          return contexto
+            .asegurarInicializado()
+            .pipe(map(() => (contexto.puede(PERMISOS.empleadoVer) ? 'empleados' : 'invitaciones')));
+        },
+      },
+      {
+        path: '',
+        loadComponent: () => import('./equipo.component').then((m) => m.EquipoComponent),
+        children: [
+          {
+            path: 'empleados',
+            data: { permiso: PERMISOS.empleadoVer },
+            loadComponent: () => import('./empleados.component').then((m) => m.EmpleadosComponent),
+            children: [
+              {
+                path: 'nuevo',
+                data: { breadcrumb: 'Nuevo empleado', permiso: PERMISOS.empleadoGestionar },
+                loadComponent: () =>
+                  import('./empleado-form.component').then(
+                    (module) => module.EmpleadoFormComponent,
+                  ),
+              },
+              {
+                path: ':empleadoId/editar',
+                data: { breadcrumb: 'Editar empleado', permiso: PERMISOS.empleadoGestionar },
+                loadComponent: () =>
+                  import('./empleado-form.component').then(
+                    (module) => module.EmpleadoFormComponent,
+                  ),
+              },
+            ],
+          },
+          {
+            path: 'invitaciones',
+            data: { permiso: PERMISOS.invitacionVer },
+            loadComponent: () => import('./invitaciones/invitaciones').then((m) => m.Invitaciones),
+            children: [
+              {
+                path: 'nueva',
+                data: {
+                  breadcrumb: 'Nueva invitación',
+                  permiso: [PERMISOS.invitacionEnviar, PERMISOS.empleadoVer, PERMISOS.rolVer],
+                },
+                loadComponent: () =>
+                  import('./invitaciones/invitacion-nueva').then(
+                    (module) => module.InvitacionNueva,
+                  ),
+              },
+            ],
+          },
+        ],
+      },
       {
         path: 'empleados',
         data: { breadcrumb: 'Empleados', permiso: PERMISOS.empleadoVer },
         children: [
-          {
-            path: '',
-            loadComponent: () =>
-              import('./empleados.component').then((module) => module.EmpleadosComponent),
-          },
-          {
-            path: 'nuevo',
-            data: { breadcrumb: 'Nuevo empleado', permiso: PERMISOS.empleadoGestionar },
-            loadComponent: () =>
-              import('./empleado-form.component').then((module) => module.EmpleadoFormComponent),
-          },
           {
             path: ':empleadoId',
             data: { breadcrumb: 'Detalle' },
@@ -42,37 +90,12 @@ export const EQUIPO_ROUTES: Routes = [
                 (module) => module.EmpleadoSucursalesComponent,
               ),
           },
-          {
-            path: ':empleadoId/editar',
-            data: { breadcrumb: 'Editar empleado', permiso: PERMISOS.empleadoGestionar },
-            loadComponent: () =>
-              import('./empleado-form.component').then((module) => module.EmpleadoFormComponent),
-          },
         ],
-      },
-      {
-        path: 'puestos',
-        data: { breadcrumb: 'Puestos', permiso: PERMISOS.empleadoVer },
-        loadComponent: () => import('./puestos/puestos').then((module) => module.Puestos),
       },
       {
         path: 'invitaciones',
         data: { breadcrumb: 'Invitaciones', permiso: PERMISOS.invitacionVer },
         children: [
-          {
-            path: '',
-            loadComponent: () =>
-              import('./invitaciones/invitaciones').then((module) => module.Invitaciones),
-          },
-          {
-            path: 'nueva',
-            data: {
-              breadcrumb: 'Nueva invitación',
-              permiso: [PERMISOS.invitacionEnviar, PERMISOS.empleadoVer, PERMISOS.rolVer],
-            },
-            loadComponent: () =>
-              import('./invitaciones/invitacion-nueva').then((module) => module.InvitacionNueva),
-          },
           {
             path: ':invitacionId/corregir-correo',
             data: {

@@ -44,6 +44,16 @@ describe('FeedbackService', () => {
     expect(warning).toHaveBeenCalledWith('Atención', { description: undefined });
   });
 
+  it('muestra éxito con un solo botón y escribe texto y nota sin interpretar HTML', () => {
+    TestBed.inject(FeedbackService).exito('Empleado guardado', 'Ana <b>Ruiz</b>', 'El enlace vence en 72 horas.');
+    expect(fire).toHaveBeenCalledWith(expect.objectContaining({
+      titleText: 'Empleado guardado', icon: 'success', confirmButtonText: 'Listo', showCancelButton: false,
+    }));
+    const contenido = fire.mock.calls[0][0].html as HTMLElement;
+    expect(contenido.querySelector('b')).toBeNull();
+    expect(contenido.querySelector('small')?.textContent).toBe('El enlace vence en 72 horas.');
+  });
+
   it.each([
     [{ isConfirmed: true }, true],
     [{ isConfirmed: false, dismiss: 'cancel' }, false],

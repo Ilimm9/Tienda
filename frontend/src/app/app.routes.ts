@@ -219,6 +219,9 @@ export const routes: Routes = [
         loadComponent: () => import('./contexto/sin-acceso').then((module) => module.SinAcceso),
       },
       {
+        path: 'equipo/puestos', redirectTo: 'permisos/puestos', pathMatch: 'full',
+      },
+      {
         path: 'equipo',
         loadChildren: () =>
           import('./features/equipo/equipo.routes').then((module) => module.EQUIPO_ROUTES),
@@ -231,8 +234,12 @@ export const routes: Routes = [
             (module) => module.CONFIGURACION_ROUTES,
           ),
       },
+      { path: 'roles-permisos', redirectTo: 'permisos/roles', pathMatch: 'full' },
+      { path: 'roles-permisos/nuevo', redirectTo: 'permisos/roles/nuevo', pathMatch: 'full' },
+      { path: 'roles-permisos/miembros/:membresiaId', redirectTo: 'permisos/roles/miembros/:membresiaId', pathMatch: 'full' },
+      { path: 'roles-permisos/:rolId', redirectTo: 'permisos/roles/:rolId', pathMatch: 'full' },
       {
-        path: 'roles-permisos',
+        path: 'permisos',
         loadChildren: () =>
           import('./features/roles-permisos/roles-permisos.routes').then(
             (module) => module.ROLES_PERMISOS_ROUTES,

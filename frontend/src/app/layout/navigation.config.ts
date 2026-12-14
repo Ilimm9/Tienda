@@ -1,4 +1,4 @@
-import { PermisoRequerido, PERMISOS } from '../contexto/permisos';
+import { CodigoPermiso, PermisoRequerido, PERMISOS } from '../contexto/permisos';
 import { SeccionOcultable } from '../contexto/vistas.service';
 
 export interface NavigationItem {
@@ -6,6 +6,7 @@ export interface NavigationItem {
   readonly icon: string;
   readonly route?: string;
   /** Permiso de lectura de la sección; sin él, el elemento no aparece en el menú. */
+  readonly algunPermiso?: readonly CodigoPermiso[];
   readonly permiso?: PermisoRequerido;
   /** Regla de cuenta, no de un negocio: la sección Negocios depende de ser propietario o tener `negocios.ver`. */
   readonly acceso?: 'ver-negocios';
@@ -39,19 +40,23 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     label: 'Equipo',
     icon: 'pi pi-users',
     grupo: 'Personas',
+    route: '/equipo',
+    algunPermiso: [PERMISOS.empleadoVer, PERMISOS.invitacionVer],
+  },
+  {
+    label: 'Permisos',
+    icon: 'pi pi-lock',
     children: [
-      { label: 'Empleados', icon: 'pi pi-user', route: '/equipo/empleados', permiso: PERMISOS.empleadoVer },
-      { label: 'Invitaciones', icon: 'pi pi-send', route: '/equipo/invitaciones', permiso: PERMISOS.invitacionVer },
-      { label: 'Puestos', icon: 'pi pi-briefcase', route: '/equipo/puestos', permiso: PERMISOS.empleadoVer },
+      { label: 'Roles', icon: 'pi pi-lock', route: '/permisos/roles', permiso: PERMISOS.rolVer },
+      { label: 'Puestos', icon: 'pi pi-briefcase', route: '/permisos/puestos', permiso: PERMISOS.empleadoVer },
     ],
   },
-  { label: 'Roles y permisos', icon: 'pi pi-lock', route: '/roles-permisos', permiso: PERMISOS.rolVer },
   {
     label: 'Configuración',
     icon: 'pi pi-cog',
     grupo: 'Ajustes',
     soloPropietario: true,
-    children: [{ label: 'Vistas', icon: 'pi pi-eye', route: '/configuracion/vistas', soloPropietario: true }],
+    route: '/configuracion',
   },
 ];
 

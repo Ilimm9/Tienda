@@ -1,153 +1,158 @@
-<section class="pagina max-w-[1100px]">
-  <header class="encabezado-pagina">
-    <div>
-      <h1>{{ editing ? 'Editar rol' : 'Nuevo rol' }}</h1>
-      <p class="descripcion">Elige qué acciones permite este rol dentro del negocio.</p>
-    </div>
-    <a class="boton boton--secundario" routerLink="/roles-permisos">
-      <i class="pi pi-arrow-left" aria-hidden="true"></i>Roles y permisos
-    </a>
-  </header>
-
+<app-modal
+  variante="st"
+  tamano="grande"
+  [titulo]="editing ? 'Editar rol' : 'Nuevo rol'"
+  [sucio]="form.dirty"
+  [ocupado]="saving()"
+  (cerrar)="cerrar()"
+>
   @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
+    <span class="st-estado st-estado--guinda" role="alert">{{ error() }}</span>
   }
-
   @if (loading()) {
-    <p class="tarjeta estado-vacio" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando permisos…</p>
+    <span class="rol-nota">Cargando…</span>
   } @else if (rol()?.es_rol_sistema) {
-    <p class="aviso" role="status">
-      <i class="pi pi-lock" aria-hidden="true"></i>El rol de sistema conserva todos los permisos y no puede editarse.
-    </p>
-  } @else if (modulos().length) {
-    <form class="formulario-g" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <fieldset class="formulario-g__seccion">
-        <legend class="contents">
-          <span class="seccion-encabezado">
-            <span class="seccion-icono" aria-hidden="true"><i class="pi pi-id-card"></i></span>
-            <span>
-              <span class="titulo block">Datos del rol</span>
-              <span class="descripcion block">Cómo lo verá tu equipo al asignarlo.</span>
-            </span>
-          </span>
-        </legend>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div class="campo-bloque">
-            <label class="etiqueta" for="nombre">Nombre <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input
-              id="nombre"
-              class="campo"
-              type="text"
-              formControlName="nombre"
-              placeholder="Cajero"
-              aria-required="true"
-              [attr.aria-invalid]="hasError('nombre')"
-              [attr.aria-describedby]="hasError('nombre') ? 'nombre-error' : null"
-            />
-            @if (hasError('nombre')) {
-              <small id="nombre-error" class="error-campo">
-                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ fieldErrors()['nombre'] || 'Usa entre 2 y 120 caracteres.' }}
-              </small>
-            }
-          </div>
-          <div class="campo-bloque">
-            <label class="etiqueta" for="codigo">Código <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input
-              id="codigo"
-              class="campo campo--monoespacio campo--mayusculas"
-              type="text"
-              formControlName="codigo"
-              autocomplete="off"
-              placeholder="CAJERO"
-              aria-required="true"
-              aria-describedby="codigo-ayuda"
-              [attr.aria-invalid]="hasError('codigo')"
-            />
-            @if (hasError('codigo')) {
-              <small id="codigo-ayuda" class="error-campo">
-                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ fieldErrors()['codigo'] || 'Usa de 2 a 60 caracteres: letras, números, guion o guion bajo.' }}
-              </small>
-            } @else {
-              <small id="codigo-ayuda" class="ayuda">
-                {{ editing ? 'El código no cambia después de crear el rol.' : 'Identificador corto y único. No podrá cambiarse después.' }}
-              </small>
-            }
-          </div>
-        </div>
-
-        <div class="campo-bloque">
-          <label class="etiqueta" for="descripcion">Descripción</label>
-          <textarea id="descripcion" class="campo" rows="2" formControlName="descripcion" placeholder="Para qué sirve este rol"></textarea>
-        </div>
-
-        @if (editing) {
-          <label class="opcion opcion--compacta w-fit">
-            <input type="checkbox" class="casilla mt-0" formControlName="activo" />
-            <span>Rol activo</span>
-          </label>
-        }
-      </fieldset>
-
-      <fieldset
-        class="formulario-g__seccion"
-        [attr.aria-invalid]="sinPermisos()"
-        [attr.aria-describedby]="sinPermisos() ? 'permisos-error' : null"
-        tabindex="-1"
-      >
-        <legend class="contents">
-          <span class="seccion-encabezado flex-wrap">
-            <span class="seccion-icono seccion-icono--salvia" aria-hidden="true"><i class="pi pi-shield"></i></span>
-            <span class="min-w-0 flex-1">
-              <span class="titulo block">Permisos <span class="obligatorio" aria-hidden="true">*</span></span>
-              <span class="descripcion block">Marca al menos uno. «Ver» permite entrar a la sección; los demás permiten cambiarla.</span>
-            </span>
-            <span class="contador">{{ seleccionados().size }} de {{ totalPermisos() }}</span>
-          </span>
-        </legend>
-
-        @if (sinPermisos()) {
-          <p id="permisos-error" class="error-campo" role="alert">
-            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Selecciona al menos un permiso.
-          </p>
-        }
-
-        <div class="grid gap-4 md:grid-cols-2">
-          @for (modulo of modulos(); track modulo.codigo) {
-            <section class="grupo-permisos" [attr.aria-label]="'Permisos de ' + modulo.nombre">
-              <header class="grupo-permisos__encabezado">
-                <h3>{{ modulo.nombre }}</h3>
-                <span class="ayuda">{{ seleccionadosDe(modulo) }} de {{ modulo.permisos.length }}</span>
-                <button type="button" class="boton-enlace boton-enlace--chico" (click)="alternarModulo(modulo)">
-                  {{ moduloCompleto(modulo) ? 'Quitar todos' : 'Seleccionar todos' }}
-                </button>
-              </header>
-              <ul class="grupo-permisos__lista">
-                @for (permiso of modulo.permisos; track permiso.id) {
-                  <li>
-                    <label>
-                      <input type="checkbox" class="casilla" [checked]="estaSeleccionado(permiso.id)" (change)="alternarPermiso(permiso.id)" />
-                      <span class="min-w-0">
-                        <span class="block">{{ permiso.nombre }}</span>
-                        <span class="codigo block truncate">{{ permiso.codigo }}</span>
-                      </span>
-                    </label>
-                  </li>
-                }
-              </ul>
-            </section>
+    <span class="rol-nota">El rol de sistema conserva todos los permisos y no puede editarse.</span>
+  } @else if (catalogo().length) {
+    <form id="datos-rol" class="rol-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <fieldset [disabled]="saving()" class="rol-rejilla">
+        <label class="st-campo"
+          ><span>Nombre <b>*</b></span
+          ><input
+            class="st-control"
+            formControlName="nombre"
+            maxlength="120"
+            placeholder="Cajero de fin de semana"
+            [attr.aria-invalid]="hasError('nombre')"
+          />
+          @if (hasError('nombre')) {
+            <span class="st-ayuda rol-error">{{
+              fieldErrors()['nombre'] || 'Usa entre 2 y 120 caracteres.'
+            }}</span>
           }
-        </div>
+        </label>
+        <label class="st-campo"
+          ><span>Código <b>*</b></span
+          ><input
+            class="st-control st-control--mono"
+            formControlName="codigo"
+            maxlength="60"
+            autocomplete="off"
+            placeholder="CAJERO_FDS"
+            [readonly]="editing"
+            [attr.aria-invalid]="hasError('codigo')"
+          />
+          @if (hasError('codigo')) {
+            <span class="st-ayuda rol-error">{{
+              fieldErrors()['codigo'] ||
+                'Usa de 2 a 60 caracteres: letras, números, guion o guion bajo.'
+            }}</span>
+          } @else {
+            <span class="st-ayuda">{{
+              editing ? 'No se puede cambiar' : 'No podrá cambiarse después'
+            }}</span>
+          }
+        </label>
+        <label class="st-campo rol-ancho"
+          >Descripción<input
+            class="st-control"
+            formControlName="descripcion"
+            maxlength="240"
+            placeholder="Para qué sirve"
+        /></label>
       </fieldset>
 
-      <footer class="formulario-g__acciones">
-        <p class="leyenda-obligatorios">Los campos con <span class="obligatorio" aria-hidden="true">*</span> son obligatorios.</p>
-        <a class="boton boton--fantasma" routerLink="/roles-permisos">Cancelar</a>
-        <button type="submit" class="boton" [disabled]="saving()" [attr.aria-busy]="saving()">
-          <i class="pi" [class.pi-check]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
-          {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : 'Registrar rol' }}
-        </button>
-      </footer>
+      <div class="rol-permisos-titulo">
+        <h3>Permisos</h3>
+        <span>{{ seleccionados().size }} de {{ catalogo().length }}</span>
+      </div>
+      <div class="rol-matriz-marco">
+        <table class="rol-matriz">
+          <thead>
+            <tr>
+              <th>Sección</th>
+              <th class="rol-ver">Ver</th>
+              <th>Puede</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of secciones(); track s.nombre) {
+              <tr>
+                <td class="rol-seccion">{{ s.nombre }}</td>
+                <td class="rol-ver">
+                  @if (s.ver; as ver) {
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Ver ' + s.nombre"
+                      [checked]="marcado(ver)"
+                      [disabled]="saving()"
+                      (change)="alternarVer(s)"
+                    />
+                  } @else {
+                    <span class="rol-tenue">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="rol-acciones">
+                    @for (a of s.acciones; track a.id) {
+                      <label class="st-casilla"
+                        ><input
+                          type="checkbox"
+                          [checked]="marcado(a)"
+                          [disabled]="saving()"
+                          (change)="alternarAccion(s, a)"
+                        />{{ a.texto }}</label
+                      >
+                    }
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </form>
   }
-</section>
+  @if (editing && rol() && !rol()?.es_rol_sistema) {
+    <span modal-pie class="rol-pie-izq">
+      <button
+        type="button"
+        class="st-boton st-boton--secundario rol-peligro"
+        [disabled]="saving()"
+        (click)="alternarActivo()"
+      >
+        {{ form.controls.activo.value ? 'Desactivar' : 'Activar' }}
+      </button>
+      @if (!rol()?.total_miembros) {
+        <button
+          type="button"
+          class="st-boton st-boton--secundario rol-peligro"
+          [disabled]="saving()"
+          (click)="eliminar()"
+        >
+          Eliminar
+        </button>
+      }
+    </span>
+  }
+  <button
+    modal-pie
+    type="button"
+    class="st-boton st-boton--secundario"
+    [disabled]="saving()"
+    (click)="cerrar()"
+  >
+    Cancelar
+  </button>
+  @if (!rol()?.es_rol_sistema) {
+    <button
+      modal-pie
+      type="submit"
+      form="datos-rol"
+      class="st-boton st-boton--primario"
+      [disabled]="saving() || loading() || !seleccionados().size"
+    >
+      Guardar rol
+    </button>
+  }
+</app-modal>

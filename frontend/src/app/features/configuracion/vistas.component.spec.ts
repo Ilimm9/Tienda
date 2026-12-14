@@ -4,25 +4,21 @@ import { of, throwError } from 'rxjs';
 
 import { ContextoService } from '../../contexto/contexto.service';
 import { SeccionOcultable, VistasService } from '../../contexto/vistas.service';
-import { FeedbackService } from '../../shared/feedback/feedback.service';
 import { VistasComponent } from './vistas.component';
 
 describe('VistasComponent', () => {
   let fixture: ComponentFixture<VistasComponent>;
   let ocultas: ReturnType<typeof signal<ReadonlySet<SeccionOcultable>>>;
   let guardar: ReturnType<typeof vi.fn>;
-  let success: ReturnType<typeof vi.fn>;
 
   function crear(iniciales: SeccionOcultable[] = []): HTMLElement {
     ocultas = signal<ReadonlySet<SeccionOcultable>>(new Set(iniciales));
     guardar = vi.fn((lista: SeccionOcultable[]) => of({ secciones_ocultas: [...lista].sort(), secciones_ocultables: ['categorias', 'marcas'] }));
-    success = vi.fn();
     TestBed.configureTestingModule({
       imports: [VistasComponent],
       providers: [
         { provide: VistasService, useValue: { asegurar: () => of(undefined), ocultas, guardar } },
         { provide: ContextoService, useValue: { negocio: signal({ id: 'n1', nombre_comercial: 'Empresa THRS' }) } },
-        { provide: FeedbackService, useValue: { success } },
       ],
     });
     fixture = TestBed.createComponent(VistasComponent);
@@ -42,8 +38,10 @@ describe('VistasComponent', () => {
     expect(root.textContent).toContain('Empresa THRS');
     expect(interruptor(root, 'Marcas').getAttribute('aria-checked')).toBe('false');
     expect(interruptor(root, 'Categorías').getAttribute('aria-checked')).toBe('true');
-    expect(interruptor(root, 'Productos').disabled).toBe(true);
-    expect(interruptor(root, 'Unidades de medida').disabled).toBe(true);
+    // Productos y Unidades no tienen interruptor: muestran «Siempre visible».
+    expect(root.querySelector('[aria-label="Mostrar Productos"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Mostrar Unidades de medida"]')).toBeNull();
+    expect(root.textContent?.match(/Siempre visible/g)?.length).toBe(2);
     expect(boton(root, 'Guardar cambios').disabled).toBe(true);
   });
 
@@ -52,14 +50,13 @@ describe('VistasComponent', () => {
     interruptor(root, 'Categorías').click();
     fixture.detectChanges();
     expect(interruptor(root, 'Categorías').getAttribute('aria-checked')).toBe('false');
-    expect(root.textContent).toContain('Categorías quedará oculta para todo el equipo');
-    expect(root.textContent).toContain('1 cambio sin guardar.');
-    expect(root.textContent).toContain('Campo, filtro y columna «Categoría».');
+    expect(root.textContent).toContain('Se ocultan el campo, el filtro y la columna «Categoría»');
+    expect(root.textContent).toContain('1 cambio sin guardar');
     boton(root, 'Guardar cambios').click();
     fixture.detectChanges();
     expect(guardar).toHaveBeenCalledWith(['categorias']);
-    expect(success).toHaveBeenCalled();
-    expect(root.textContent).toContain('Sin cambios pendientes.');
+    expect(root.querySelector('[role="status"]')?.textContent).toContain('Cambios guardados');
+    expect(root.textContent).not.toContain('cambio sin guardar');
   });
 
   it('descartar vuelve a lo guardado', () => {
@@ -67,7 +64,7 @@ describe('VistasComponent', () => {
     interruptor(root, 'Categorías').click();
     interruptor(root, 'Marcas').click();
     fixture.detectChanges();
-    expect(root.textContent).toContain('2 cambios sin guardar.');
+    expect(root.textContent).toContain('2 cambios sin guardar');
     boton(root, 'Descartar').click();
     fixture.detectChanges();
     expect(interruptor(root, 'Categorías').getAttribute('aria-checked')).toBe('false');

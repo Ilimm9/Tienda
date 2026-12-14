@@ -1,0 +1,115 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--st-tinta);
+}
+.st-tarjeta {
+  overflow: hidden;
+}
+.equipo-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1rem 0.75rem;
+}
+.st-buscador {
+  flex: 1 1 16rem;
+  max-width: 26rem;
+  min-width: 0;
+}
+.st-control,
+.st-buscador {
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+}
+select.st-control {
+  margin-left: auto;
+  width: auto;
+  max-width: 100%;
+  min-width: min(15rem, 100%);
+}
+.st-tabla {
+  min-width: 48rem;
+}
+.equipo-personal {
+  min-width: 64rem;
+}
+.st-tabla :is(td, th):first-child {
+  padding-left: 1.5rem;
+}
+.st-tabla td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.equipo-persona,
+.equipo-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.equipo-acciones {
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.equipo-persona a {
+  color: inherit;
+  text-decoration: none;
+}
+.equipo-persona a:hover {
+  text-decoration: underline;
+}
+.equipo-iniciales {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--st-fondo);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.equipo-persona,
+.equipo-rol,
+.equipo-acceso,
+.equipo-contacto,
+.equipo-sucursal {
+  white-space: nowrap;
+}
+.equipo-rol button,
+.equipo-acceso button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted #a3a3a3;
+  text-underline-offset: 0.25rem;
+}
+.equipo-rol button:hover {
+  text-decoration-color: currentColor;
+}
+.equipo-acceso :is(a, button) {
+  display: block;
+  color: var(--st-verde-texto);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+.equipo-tenue {
+  color: var(--st-texto-tenue);
+}
+.equipo-acciones .st-boton--compacto {
+  min-height: 2.25rem;
+  font-size: 0.8125rem;
+}
+.st-boton.equipo-cancelar {
+  color: var(--st-guinda-texto);
+}
+.st-tabla__pie {
+  border-top: 0.0625rem solid var(--st-linea-suave);
+}

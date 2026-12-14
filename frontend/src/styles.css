@@ -504,3 +504,29 @@ a:focus-visible {
 
 /* Utilities al final y sin capa: ganan a reglas de elemento como `a { color }` y a estilos previos. */
 @tailwind utilities;
+
+.tienda-alerta.swal2-icon-success {
+  color: var(--st-tinta);
+  background: #fff;
+  border-radius: 1.5rem;
+  font-family: var(--st-fuente);
+}
+.tienda-alerta__icono.swal2-success {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 0;
+  color: #174d38;
+  background: #e8f0ec;
+}
+.tienda-alerta__icono.swal2-success .pi { font-size: 1.5rem; }
+.swal2-icon-success .tienda-alerta__titulo { color: var(--st-tinta); }
+.swal2-icon-success .tienda-alerta__descripcion { color: var(--st-texto-2); }
+.tienda-alerta__nota { display: block; margin-top: .625rem; font-size: .8125rem; color: #8a8a8a; }
+.swal2-icon-success .tienda-alerta__confirmar {
+  min-width: 8rem;
+  background: #174d38;
+  border-radius: .625rem;
+  font-size: .875rem;
+  font-weight: 500;
+}
+.swal2-icon-success .tienda-alerta__confirmar:hover { background: #2a6b50; }
