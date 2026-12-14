@@ -154,3 +154,14 @@ func testSucursalRouter(t *testing.T, repository application.SucursalRepository)
 	group.DELETE("/:negocioId/administracion/sucursales/:sucursalId", handler.Archivar)
 	return router, &http.Cookie{Name: "tienda_session", Value: "opaque-test-token"}
 }
+
+func TestDireccionVaciaResponde422(t *testing.T) {
+	for _, responder := range []func(*gin.Context, error){responderErrorNegocio, responderErrorSucursal} {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		responder(c, application.ErrDireccionVacia)
+		if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), `"mensaje":"La dirección no puede quedar vacía"`) {
+			t.Fatalf("respuesta: %d %s", w.Code, w.Body)
+		}
+	}
+}

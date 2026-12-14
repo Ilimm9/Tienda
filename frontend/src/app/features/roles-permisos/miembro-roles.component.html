@@ -1,87 +1,68 @@
 <app-modal
+  variante="st"
   titulo="Asignar roles"
-  subtitulo="Los permisos de una persona son la suma de sus roles."
-  tamano="mediano"
   [sucio]="cambiado()"
   [ocupado]="saving()"
   (cerrar)="cerrar.emit()"
 >
-  @if (loading()) {
-    <p class="estado-vacio m-0" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando roles…</p>
-  } @else if (miembro(); as persona) {
-    <form id="form-miembro-roles" class="contents" (ngSubmit)="guardar()" novalidate>
-      <div class="modal-caja modal-caja--persona">
-        <span class="avatar avatar--grande" aria-hidden="true">{{ iniciales(persona.nombre, persona.correo) }}</span>
-        <span class="min-w-0 flex-1">
-          <strong class="truncate">{{ persona.nombre || persona.correo }}</strong>
-          <span class="secundario truncate">
-            {{ persona.nombre ? persona.correo + ' · ' : '' }}{{ persona.tipo_miembro === 'propietario' ? 'Propietario' : 'Miembro' }}
-          </span>
-        </span>
-      </div>
-
-      <fieldset
-        class="modal-seccion"
-        [attr.aria-invalid]="sinRoles()"
-        [attr.aria-describedby]="sinRoles() ? 'roles-error' : null"
-        tabindex="-1"
-      >
-        <legend class="modal-seccion__titulo w-full">
-          <span class="flex-1">Roles <span class="obligatorio" aria-hidden="true">*</span></span>
-          <span class="contador">{{ seleccionados().size }} de {{ roles().length }}</span>
-        </legend>
-
-        @if (sinRoles()) {
-          <p id="roles-error" class="modal-alerta m-0" role="alert">
-            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Selecciona al menos un rol. Sin roles, la persona no puede hacer nada en el negocio.
-          </p>
-        }
-
-        <ul class="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2">
-          @for (rol of roles(); track rol.id) {
-            <li class="min-w-0">
-              <label class="opcion h-full">
-                <input type="checkbox" class="casilla" [checked]="estaSeleccionado(rol.id)" (change)="alternar(rol.id)" />
-                <span class="min-w-0 flex-1">
-                  <span class="flex flex-wrap items-center gap-2">
-                    <strong>{{ rol.nombre }}</strong>
-                    @if (rol.es_rol_sistema) {
-                      <span class="pastilla pastilla--plana">Sistema</span>
-                    }
-                  </span>
-                  <span class="secundario">
-                    {{ rol.es_rol_sistema ? 'Concentra todos los permisos del negocio.' : rol.descripcion || 'Sin descripción.' }}
-                  </span>
-                  <span class="ayuda mt-1 block">{{ rol.total_permisos === 1 ? '1 permiso' : rol.total_permisos + ' permisos' }}</span>
-                </span>
-              </label>
-            </li>
-          } @empty {
-            <li class="aviso aviso--atencion sm:col-span-2">
-              <i class="pi pi-info-circle" aria-hidden="true"></i>
-              <span>Este negocio todavía no tiene roles activos. <a routerLink="/roles-permisos/nuevo">Crear un rol</a></span>
-            </li>
-          }
-        </ul>
-        <p class="modal-nota m-0 flex-row! items-center">
-          <i class="pi pi-info-circle" aria-hidden="true"></i>Solo puedes otorgar roles cuyos permisos tú también tienes.
-        </p>
-      </fieldset>
-
-      @if (error()) {
-        <p class="aviso aviso--error m-0" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
-      }
-    </form>
-  } @else if (error()) {
-    <p class="aviso aviso--error m-0" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
+  @if (error()) {
+    <span class="st-estado st-estado--guinda" role="alert">{{ error() }}</span>
   }
-
-  <ng-container modal-pie>
-    <p class="leyenda-obligatorios">Los campos con <span class="obligatorio" aria-hidden="true">*</span> son obligatorios.</p>
-    <button type="button" class="boton boton--secundario" [disabled]="saving()" (click)="cancelar()">Cancelar</button>
-    <button type="submit" form="form-miembro-roles" class="boton" [disabled]="saving() || !miembro()" [attr.aria-busy]="saving()">
-      <i class="pi" [class.pi-check]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
-      {{ saving() ? 'Guardando…' : 'Guardar roles' }}
-    </button>
-  </ng-container>
+  @if (loading()) {
+    <span class="asignar-nota">Cargando…</span>
+  } @else {
+    <label class="st-campo"
+      ><span>Persona <b>*</b></span>
+      <select
+        class="st-control"
+        [value]="elegida()"
+        [disabled]="saving() || !!membresiaId()"
+        (change)="elegir($any($event.target).value)"
+      >
+        <option value="">Elige una persona</option>
+        @for (m of miembros(); track m.membresia_id) {
+          <option [value]="m.membresia_id">
+            {{ m.nombre ? m.nombre + ' · ' + m.correo : m.correo }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (miembro()) {
+      <div class="asignar-lista">
+        @for (rol of roles(); track rol.id) {
+          <label class="st-casilla asignar-rol" [class.asignar-rol--bloqueado]="bloqueado(rol)"
+            ><input
+              type="checkbox"
+              [checked]="seleccionados().has(rol.id)"
+              [disabled]="saving() || bloqueado(rol)"
+              (change)="alternar(rol)"
+            />{{ rol.nombre }}<span>{{ rol.total_permisos }} permisos</span></label
+          >
+        }
+      </div>
+      <span class="asignar-nota">{{
+        seleccionados().size
+          ? 'Sus permisos se suman entre roles.'
+          : 'Sin roles no podrá hacer nada en el negocio.'
+      }}</span>
+    }
+  }
+  <button
+    modal-pie
+    type="button"
+    class="st-boton st-boton--secundario"
+    [disabled]="saving()"
+    (click)="cerrar.emit()"
+  >
+    Cancelar
+  </button>
+  <button
+    modal-pie
+    type="button"
+    class="st-boton st-boton--primario"
+    [disabled]="saving() || !miembro() || !seleccionados().size"
+    (click)="guardar()"
+  >
+    Guardar roles
+  </button>
 </app-modal>

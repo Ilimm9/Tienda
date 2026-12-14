@@ -7,6 +7,9 @@ export interface PurchaseProduct {
   nombre: string;
   sku: string | null;
   codigo_barras: string | null;
+  familia_producto_id?: string | null;
+  familia_nombre?: string;
+  costo_vigente?: number | null;
   del_proveedor: boolean;
   /** Tasas recordadas del producto (fracción); null si nunca se capturaron. */
   tasa_ieps?: number | null;
@@ -21,9 +24,11 @@ export interface PackagingUnit extends CatalogOption {
   factor_a_base: number;
 }
 export interface PurchaseDetail {
+  reparto?: ParteCompra[];
   producto_negocio_id: string;
   unidad_medida_id: string;
   cantidad_empaques: number;
+  importe_renglon?: number | null;
   costo_empaque: number;
   descuento: number;
   piezas_danadas: number;
@@ -38,6 +43,7 @@ export interface PurchaseDetail {
   tasa_iva: number;
 }
 export interface CreatePurchaseRequest {
+  total_documento: number;
   proveedor_id: string;
   sucursal_id: string;
   tipo_documento: 'TICKET' | 'FACTURA';
@@ -63,6 +69,7 @@ export interface PurchaseRow {
   fecha_documento?: string;
   fecha_recepcion: string;
   forma_pago: string;
+  total_documento?: number | null;
   importe_pagado: number;
   total: number;
   subtotal?: number;
@@ -98,6 +105,11 @@ export interface PurchaseListResponse {
 
 /** Renglón del detalle de una compra. */
 export interface PurchaseViewRow {
+  caja_surtida_id?: string | null;
+  caja_empaques?: number | null;
+  caja_piezas_por_empaque?: number | null;
+  caja_subtotal?: number | null;
+  producto_nuevo?: boolean;
   id: string;
   producto_negocio_id: string;
   unidad_medida_id: string;
@@ -109,6 +121,7 @@ export interface PurchaseViewRow {
   piezas_buenas: number;
   piezas_danadas: number;
   piezas_faltantes: number;
+  importe_renglon?: number | null;
   costo_empaque: number;
   descuento: number;
   subtotal: number;
@@ -131,11 +144,13 @@ export interface PurchaseView extends PurchaseRow {
   renglones: PurchaseViewRow[];
 }
 export interface EditPurchaseDetail {
+  por_precio_empaque?: boolean;
   id?: string;
   quitar?: boolean;
   producto_negocio_id: string;
   unidad_medida_id: string;
   cantidad_empaques: number;
+  importe_renglon?: number | null;
   costo_empaque: number;
   descuento: number;
   piezas_danadas: number;
@@ -149,6 +164,7 @@ export interface EditPurchaseDetail {
   tasa_iva: number;
 }
 export interface EditPurchaseRequest {
+  total_documento?: number | null;
   tipo_documento: string;
   folio_documento: string;
   numero_cuenta: string | null;
@@ -158,4 +174,28 @@ export interface EditPurchaseRequest {
   observaciones: string | null;
   motivo: string | null;
   detalles?: EditPurchaseDetail[];
+}
+
+export interface AtributoCompra {
+  nombre: string;
+  valor: string;
+}
+export interface VarianteFamilia {
+  producto_negocio_id: string;
+  nombre: string;
+  atributos: AtributoCompra[];
+  codigo_barras: string | null;
+  costo_vigente: number | null;
+  precio_venta: number | null;
+}
+export interface FamiliaCompra {
+  familia: CatalogOption;
+  atributos: string[];
+  precio_referencia: number;
+  variantes: VarianteFamilia[];
+}
+export interface ParteCompra {
+  producto_negocio_id: string;
+  piezas: number;
+  variante_nueva?: { atributos: AtributoCompra[]; codigo_barras: string | null; precio_venta: number };
 }

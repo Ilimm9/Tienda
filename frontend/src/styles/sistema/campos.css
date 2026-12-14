@@ -1,0 +1,189 @@
+/* Campos: etiqueta arriba, control de 46 px con radio 14. Incluye selects e inputs de PrimeNG. */
+.st-campo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--st-texto-sec);
+  font-size: 13px;
+}
+
+.st-etiqueta {
+  color: var(--st-texto-sec);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.st-ayuda {
+  color: var(--st-texto-sec);
+  font-size: 12px;
+}
+
+.st-control,
+.st-campo .p-inputtext,
+.st-campo .p-select,
+.st-campo .p-textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--st-linea);
+  border-radius: var(--st-radio-campo);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+  font-family: var(--st-fuente);
+  font-size: 15px;
+  box-shadow: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.st-campo .p-select {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.st-campo .p-select .p-select-label {
+  padding: 0 14px;
+  color: var(--st-tinta);
+  font-family: var(--st-fuente);
+  font-size: 15px;
+}
+
+.st-campo .p-select .p-select-label.p-placeholder {
+  color: var(--st-texto-tenue);
+}
+
+.st-campo .p-select .p-select-dropdown {
+  color: var(--st-texto-sec);
+}
+
+.st-campo .p-textarea,
+textarea.st-control {
+  min-height: 84px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.st-control::placeholder,
+.st-campo .p-inputtext::placeholder {
+  color: var(--st-texto-tenue);
+}
+
+.st-control:hover:not(:disabled):not([readonly]),
+.st-campo .p-inputtext:enabled:hover,
+.st-campo .p-select:not(.p-disabled):hover {
+  border-color: var(--st-linea-fuerte);
+}
+
+.st-control:focus,
+.st-campo .p-inputtext:enabled:focus,
+.st-campo .p-select.p-focus,
+.st-campo .p-textarea:enabled:focus {
+  border-color: var(--st-verde-texto);
+  box-shadow: var(--st-foco);
+  outline: none;
+}
+
+.st-control:disabled,
+.st-control[readonly],
+.st-campo .p-select.p-disabled {
+  color: var(--st-texto-2);
+  background: var(--st-superficie-suave);
+  opacity: 1;
+}
+
+.st-control:disabled {
+  cursor: not-allowed;
+}
+
+.st-control--mono {
+  font-family: var(--st-mono);
+  font-size: 14px;
+}
+
+.st-control--chico {
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--st-radio-control);
+  font-size: 14px;
+}
+
+/* Select nativo con flecha propia. */
+select.st-control {
+  padding-right: 38px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 20px) 52%, calc(100% - 15px) 52%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+  cursor: pointer;
+}
+
+.st-control.ng-invalid.ng-touched,
+.st-campo .p-inputtext.ng-invalid.ng-touched,
+.st-campo p-select.ng-invalid.ng-touched .p-select {
+  border-color: var(--st-guinda-texto);
+  box-shadow: 0 0 0 1px var(--st-guinda-texto);
+}
+
+/* Buscador con icono: mismo radio que los botones (P1 · Paleta). */
+.st-buscador {
+  position: relative;
+  display: flex;
+  min-width: min(15rem, 100%);
+  max-width: 26rem;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--st-linea);
+  border-radius: 0.625rem;
+  color: var(--st-texto-tenue);
+  background: var(--st-superficie);
+}
+
+.st-buscador:focus-within {
+  border-color: var(--st-verde);
+  box-shadow: var(--st-foco);
+}
+
+.st-buscador input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--st-tinta);
+  background: transparent;
+  font-family: var(--st-fuente);
+  font-size: 0.875rem;
+}
+
+.st-buscador input::placeholder {
+  color: var(--st-texto-tenue);
+}
+
+.st-buscador .pi {
+  font-size: 0.875rem;
+}
+
+.st-casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--st-tinta);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.st-casilla input,
+.st-check {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--st-verde);
+  cursor: pointer;
+}

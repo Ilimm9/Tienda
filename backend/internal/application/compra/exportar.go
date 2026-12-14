@@ -24,6 +24,9 @@ type RenglonExportacion struct {
 	Producto            string
 	TasaIEPS            float64
 	ImpuestosPorRenglon bool
+	CajaSurtida         string
+	ImporteRenglon      *float64
+	CostoEmpaque        float64
 	Subtotal            float64
 	IEPS                float64
 	IVA                 float64
@@ -54,6 +57,7 @@ type CompraExportacion struct {
 	Proveedor      string
 	Estado         string
 	IEPS           float64
+	TotalDocumento *float64
 	Total          float64
 	Observaciones  string
 	Descuento      float64

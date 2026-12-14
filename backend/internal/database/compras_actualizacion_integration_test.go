@@ -3,11 +3,11 @@ package database
 import (
 	"bytes"
 	"context"
+	"math"
 	"net/http"
 	"net/http/httptest"
-	"math"
-	"strconv"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -110,7 +110,18 @@ func (f *comprasFixture) renglon(nombre string, costoCaja float64, ieps, iva *fl
 
 func (f *comprasFixture) entrada(detalles ...compraapp.CrearDetalleInput) compraapp.CrearCompraInput {
 	f.folio++
-	return compraapp.CrearCompraInput{ProveedorID: f.proveedor.ID.String(), SucursalID: f.sucursal.ID.String(), TipoDocumento: "FACTURA",
+	total := 0.0
+	for _, d := range detalles {
+		sub := d.CostoEmpaque*float64(d.CantidadEmpaques) - d.Descuento
+		if d.TasaIEPS != nil {
+			sub += compradomain.Money(sub * *d.TasaIEPS)
+		}
+		if d.TasaIVA != nil {
+			sub += compradomain.Money(sub * *d.TasaIVA)
+		}
+		total += sub
+	}
+	return compraapp.CrearCompraInput{TotalDocumento: &total, ProveedorID: f.proveedor.ID.String(), SucursalID: f.sucursal.ID.String(), TipoDocumento: "FACTURA",
 		FolioDocumento: "PRUEBA-" + string(rune('A'+f.folio)), FechaDocumento: "2026-11-01", FechaRecepcion: "2026-11-03", FormaPago: "EFECTIVO", Detalles: detalles}
 }
 
@@ -210,6 +221,7 @@ func TestComprasImpuestosPorRenglon(t *testing.T) {
 	t.Run("el ajuste de IEPS solo va a renglones con IEPS y cuadra", func(t *testing.T) {
 		input := f.entrada(f.renglon("Gomilocas", 100, tasa(0.08), tasa(0.16)), f.renglon("Leche", 500, tasa(0), tasa(0.16)), f.renglon("Arroz", 200, tasa(0.08), tasa(0)))
 		input.IEPSAjustado = tasa(25.01)
+		input.TotalDocumento = tasa(922.34)
 		compra := f.comprar(t, input)
 		if compra.IEPS != 25.01 || compra.Detalles[1].IEPS != 0 {
 			t.Fatalf("ieps = %v, leche %v", compra.IEPS, compra.Detalles[1].IEPS)
@@ -225,6 +237,7 @@ func TestComprasImpuestosPorRenglon(t *testing.T) {
 	t.Run("cliente anterior sin tasas prorratea como antes", func(t *testing.T) {
 		input := f.entrada(f.renglon("Gomilocas", 240, nil, nil), f.renglon("Leche", 264, nil, nil))
 		input.IncluyeIVA = true
+		input.TotalDocumento = tasa(584.64)
 		compra := f.comprar(t, input)
 		if compra.Detalles[0].ImpuestosPorRenglon || compra.IVA != 80.64 {
 			t.Fatalf("compra anterior = %+v", compra)
@@ -351,6 +364,7 @@ func TestComprasExcel(t *testing.T) {
 	mixta := f.comprar(t, f.entrada(f.renglon("Gomilocas", 240, tasa(0.08), tasa(0.16)), f.renglon("Leche", 264, tasa(0), tasa(0))))
 	anterior := f.entrada(f.renglon("Arroz", 120, nil, nil))
 	anterior.IncluyeIVA = true
+	anterior.TotalDocumento = tasa(139.2)
 	anterior.ProveedorID = otro.ID.String()
 	anterior.FechaRecepcion = "2026-11-09"
 	vieja := f.comprar(t, anterior)
@@ -477,6 +491,7 @@ func TestComprasEditarSuspenderReactivar(t *testing.T) {
 		compra := f.comprar(t, f.entrada(renglon, f.renglon("Leche", 264, tasa(0), tasa(0))))
 		stockAntes := f.stock(t, "Gomilocas")
 		input := edicion(compra)
+		input.TotalDocumento = tasa(1015.68)
 		input.Detalles = []compraapp.EditarDetalleInput{renglonEditado(compra.Detalles[0], 2, 300), renglonEditado(compra.Detalles[1], 1, 264)}
 		editada, err := f.compras.Edit(f.negocio.ID, f.usuario.ID, compra.ID, input)
 		if err != nil {
@@ -509,6 +524,7 @@ func TestComprasEditarSuspenderReactivar(t *testing.T) {
 		compra := f.comprar(t, f.entrada(f.renglon("Leche", 264, tasa(0), tasa(0)), f.renglon("Arroz", 120, tasa(0), tasa(0.16))))
 		arrozAntes := f.stock(t, "Arroz")
 		input := edicion(compra)
+		input.TotalDocumento = tasa(364)
 		quitar := renglonEditado(compra.Detalles[1], 1, 120)
 		quitar.Quitar = true
 		nuevo := compraapp.EditarDetalleInput{CrearDetalleInput: f.renglon("Gomilocas", 100, tasa(0), tasa(0))}

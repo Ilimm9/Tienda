@@ -198,7 +198,7 @@ export const routes: Routes = [
       {
         path: 'compras/nueva',
         canActivate: [contextoGuard, permisoGuard],
-        data: { breadcrumb: 'Registrar compra', mode: 'create', permiso: PERMISOS.compraRegistrar },
+        data: { breadcrumb: 'Nueva compra', mode: 'create', permiso: PERMISOS.compraRegistrar },
         loadComponent: () =>
           import('./features/compras/compras.component').then((module) => module.ComprasComponent),
       },
@@ -210,9 +210,18 @@ export const routes: Routes = [
           import('./features/precios/precios.component').then((module) => module.PreciosComponent),
       },
       {
+        path: 'cuenta',
+        data: { breadcrumb: 'Mi cuenta' },
+        loadComponent: () =>
+          import('./features/cuenta/cuenta.component').then((module) => module.CuentaComponent),
+      },
+      {
         path: 'sin-acceso',
         data: { breadcrumb: 'Sin acceso' },
         loadComponent: () => import('./contexto/sin-acceso').then((module) => module.SinAcceso),
+      },
+      {
+        path: 'equipo/puestos', redirectTo: 'permisos/puestos', pathMatch: 'full',
       },
       {
         path: 'equipo',
@@ -227,8 +236,12 @@ export const routes: Routes = [
             (module) => module.CONFIGURACION_ROUTES,
           ),
       },
+      { path: 'roles-permisos', redirectTo: 'permisos/roles', pathMatch: 'full' },
+      { path: 'roles-permisos/nuevo', redirectTo: 'permisos/roles/nuevo', pathMatch: 'full' },
+      { path: 'roles-permisos/miembros/:membresiaId', redirectTo: 'permisos/roles/miembros/:membresiaId', pathMatch: 'full' },
+      { path: 'roles-permisos/:rolId', redirectTo: 'permisos/roles/:rolId', pathMatch: 'full' },
       {
-        path: 'roles-permisos',
+        path: 'permisos',
         loadChildren: () =>
           import('./features/roles-permisos/roles-permisos.routes').then(
             (module) => module.ROLES_PERMISOS_ROUTES,

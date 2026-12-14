@@ -1,0 +1,28 @@
+b {
+  color: var(--st-guinda-texto);
+  font-weight: 400;
+}
+.st-control {
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+}
+.asignar-lista {
+  display: flex;
+  flex-direction: column;
+}
+.asignar-rol {
+  min-height: 2.75rem;
+}
+.asignar-rol span {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--st-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.asignar-rol--bloqueado {
+  opacity: 0.5;
+}
+.asignar-nota {
+  font-size: 0.8125rem;
+  color: var(--st-texto-2);
+}

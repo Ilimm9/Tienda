@@ -60,7 +60,7 @@ describe('ComprasListaComponent', () => {
     expect(component.costos(component.compras()[0]).texto).toBe('3 por validar');
     expect(component.costos(component.compras()[1]).texto).toBe('Cancelados');
     const texto = fixture.nativeElement.textContent as string;
-    expect(texto).toContain('3 costos nuevos');
+    expect(texto).toContain('3 costos por validar');
     expect(fixture.nativeElement.querySelector('[aria-label="Reactivar Factura F-2"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Editar Factura F-2"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.compras-tabla__suspendida')).not.toBeNull();

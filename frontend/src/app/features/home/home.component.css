@@ -2,555 +2,93 @@
   display: block;
 }
 
-.home-page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: min(100%, var(--section-max-width));
-  padding: 36px clamp(16px, 3vw, 44px) 150px;
-  margin: 0 auto;
-}
-
-/* Saludo: ligero, sin tarjeta. Los pasos son lo principal. */
-.saludo {
+.graficas,
+.cabecera {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
 }
-
-.saludo__texto {
+.semana,
+.categorias,
+.resumen {
   display: flex;
+  flex-direction: column;
   min-width: 0;
-  flex-direction: column;
-  gap: 6px;
 }
-
-.saludo__fecha {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: 13px;
-  font-weight: 500;
+.semana {
+  flex: 999 1 34rem;
+  gap: 0.5rem;
+  padding: 1.5rem 1.5rem 1.125rem;
 }
-
-.saludo__fecha::first-letter {
-  text-transform: uppercase;
+.categorias {
+  flex: 1 1 21.25rem;
+  gap: 0.75rem;
+  padding: 1.5rem;
 }
-
-.saludo__fecha .pi {
-  color: #b7892a;
-  font-size: 14px;
-}
-
-.saludo h1 {
-  margin: 0;
-  color: var(--text);
-  font-size: clamp(26px, 3vw, 32px);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.saludo__acento {
-  color: var(--primary);
-}
-
-.saludo__nota {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-.saludo__nota strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.etiquetas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-}
-
-.etiqueta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.etiqueta .pi {
-  font-size: 12px;
-}
-
-.etiqueta--lavanda {
-  color: var(--primary-hover);
-  border: 1px solid var(--border-soft);
-  background: var(--surface-raised);
-}
-
-.etiqueta--mantequilla {
-  color: var(--tone-butter-text);
-  background: color-mix(in srgb, var(--tone-butter) 60%, var(--surface-raised));
-}
-
-/* Pasos: línea de tiempo dentro de una tarjeta; abajo, el detalle del paso elegido. */
-.guia {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 0;
-  border-color: var(--border-soft);
-  border-radius: 22px;
-}
-
-.guia__arriba {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 28px 28px 22px;
-}
-
-.guia__cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+.cabecera {
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
 }
-
-.guia__titulo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.resumen {
+  gap: 0.25rem;
 }
-
-.guia__titulo > span {
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-.guia__titulo strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.guia h2 {
+.graficas h2,
+.indicadores h2 {
   margin: 0;
-  color: var(--text);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
-
-.guia__conteo {
-  display: inline-flex;
-  min-width: 220px;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
+.semana h2 {
+  color: #c9c9c9;
+}
+.categorias h2 {
+  color: var(--st-texto-sec);
+}
+.importe {
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.semana {
   font-variant-numeric: tabular-nums;
 }
-
-.guia__conteo strong {
-  color: var(--text);
-  font-weight: 600;
+.variacion {
+  color: #a9d8bf;
+  font-size: 0.8125rem;
 }
-
-.guia__barra {
-  height: 8px;
-  flex: 1;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--primary-tint);
+.variacion.negativa {
+  color: #e6a3a3;
 }
-
-.guia__barra > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--primary);
-  transition: width 400ms ease;
+.semana .st-segmentado {
+  background: #262626;
 }
-
-.guia__ruta {
-  position: relative;
+.semana .st-segmentado__opcion {
+  height: 2.125rem;
+  color: #c9c9c9;
 }
-
-/* Riel entre el primer y el último círculo; el tramo verde llega al paso siguiente. */
-.guia__linea {
-  position: absolute;
-  top: 34px;
-  right: 10%;
-  left: 10%;
-  height: 2px;
-  background: var(--border);
+.semana .st-segmentado__opcion[aria-pressed='true'] {
+  background: #f2f2f2;
+  color: #1c1c1c;
 }
-
-.guia__linea > span {
-  display: block;
-  height: 100%;
-  background: var(--success);
-  transition: width 400ms ease;
-}
-
-.guia__lista {
-  position: relative;
+.indicadores {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
 }
-
-.etapa {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 6px 10px;
-  color: var(--text);
-  text-align: center;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-  transition: background 150ms ease;
+.st-cifra {
+  gap: 0.125rem;
+  padding: 1.25rem 1.375rem 0.875rem;
 }
-
-.etapa:hover {
-  background: var(--surface-hover);
-}
-
-.etapa:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.etapa__icono {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  color: var(--text-subtle);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 4px var(--surface-raised);
-  font-size: 17px;
-}
-
-.etapa__texto {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
-
-.etapa__texto strong {
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-}
-
-.etapa__texto span {
-  color: var(--text-subtle);
-  font-size: 12px;
-}
-
-.etapa--hecho .etapa__icono {
-  color: #fff;
-  border-color: var(--success);
-  background: var(--success);
-  font-size: 15px;
-}
-
-.etapa--hecho .etapa__texto span {
-  color: var(--success);
-}
-
-.etapa--siguiente .etapa__icono {
-  color: #fff;
-  border-color: var(--primary);
-  background: var(--primary);
-  box-shadow: 0 0 0 4px var(--surface-raised), 0 0 0 7px var(--primary-border);
-}
-
-.etapa--siguiente .etapa__texto span {
-  color: var(--primary);
-  font-weight: 500;
-}
-
-.etapa--elegido,
-.etapa--elegido:hover {
-  background: var(--primary-tint);
-}
-
-.etapa--elegido .etapa__texto strong {
-  color: var(--primary-hover);
-  font-weight: 600;
-}
-
-/* Detalle del paso elegido: explicación a la izquierda, lista a la derecha. */
-.guia__detalle {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 28px;
-  padding: 28px;
-  border-top: 1px solid var(--border-soft);
-  background: color-mix(in srgb, var(--background) 45%, var(--surface-raised));
-}
-
-.guia__explica {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.guia__rotulo {
-  align-self: flex-start;
-  padding: 4px 10px;
-  color: var(--text-muted);
-  border-radius: 999px;
-  background: var(--surface-hover);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.guia__rotulo--hecho {
-  color: var(--success);
-  background: var(--success-soft);
-}
-
-.guia__rotulo--siguiente {
-  color: var(--primary-hover);
-  background: var(--primary-tint);
-}
-
-.guia__encabezado {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.guia__encabezado h3 {
-  margin: 0;
-  color: var(--text);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.guia__detalle-icono {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  place-items: center;
-  color: var(--primary);
-  border-radius: 14px;
-  background: var(--primary-tint);
-  font-size: 19px;
-}
-
-.guia__explica > p {
-  max-width: 480px;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-.guia__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.guia__acciones .boton {
-  font-weight: 500;
-}
-
-.guia__puntos {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding: 20px 22px 10px;
-  border: 1px solid var(--border-soft);
-  border-radius: 16px;
-  background: var(--surface-raised);
-}
-
-.guia__puntos-titulo {
-  padding-bottom: 6px;
-  color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.guia__puntos ul {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.guia__puntos li {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 0;
-}
-
-.guia__puntos li > span:last-child {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.guia__puntos strong {
-  color: var(--text);
-  font-size: 14.5px;
-  font-weight: 500;
-}
-
-.guia__puntos li > span:last-child > span {
-  color: var(--text-subtle);
-  font-size: 13.5px;
-}
-
-.guia__check {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  margin-top: 1px;
-  place-items: center;
-  color: var(--primary);
-  border-radius: 50%;
-  background: var(--primary-tint);
-  font-size: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .etapa,
-  .guia__barra > span,
-  .guia__linea > span {
-    transition: none;
+@media (width < 51.25rem) {
+  .graficas {
+    flex-direction: column;
   }
-}
-
-/* Modo oscuro: los tonos pastel se cambian por superficies del tema. */
-:host-context([data-theme='dark']) .etiqueta--lavanda {
-  color: var(--primary-hover);
-  background: var(--primary-soft);
-}
-
-:host-context([data-theme='dark']) .guia__rotulo--siguiente,
-:host-context([data-theme='dark']) .guia__detalle-icono,
-:host-context([data-theme='dark']) .guia__check {
-  background: var(--primary-soft);
-}
-
-:host-context([data-theme='dark']) .etiqueta--mantequilla {
-  color: var(--warning);
-  background: var(--warning-soft);
-}
-
-:host-context([data-theme='dark']) .guia__barra {
-  background: var(--primary-soft);
-}
-
-:host-context([data-theme='dark']) .etapa--elegido,
-:host-context([data-theme='dark']) .etapa--elegido:hover {
-  background: var(--primary-soft);
-}
-
-:host-context([data-theme='dark']) .etapa--hecho .etapa__icono {
-  color: var(--background);
-}
-
-/* Tableta: los cinco pasos siguen en fila, más compactos. */
-@media (max-width: 1023px) {
-  .guia__arriba,
-  .guia__detalle {
-    padding: 22px 18px;
+  .semana,
+  .categorias {
+    flex: auto;
   }
-
-  .guia__detalle {
+  .indicadores {
     grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .etapa__texto strong {
-    font-size: 13px;
-  }
-}
-
-/* Teléfono: pasos en carrusel horizontal; espacio abajo para la mascota. */
-@media (max-width: 599px) {
-  .home-page {
-    gap: 16px;
-    padding-top: 20px;
-  }
-
-  .guia {
-    border-radius: 20px;
-  }
-
-  .guia__conteo {
-    width: 100%;
-  }
-
-  .guia__ruta {
-    margin: 0 -18px;
-    padding: 0 18px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .guia__ruta::-webkit-scrollbar {
-    display: none;
-  }
-
-  .guia__linea {
-    display: none;
-  }
-
-  .guia__lista {
-    grid-template-columns: repeat(5, 104px);
-  }
-
-  .guia__encabezado h3 {
-    font-size: 19px;
-  }
-
-  .guia__acciones .boton {
-    width: 100%;
   }
 }

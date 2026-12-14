@@ -107,7 +107,14 @@ func (h *Handler) Products(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"mensaje": "El proveedor no es válido"})
 		return
 	}
-	items, err := h.service.ListProductos(businessID, providerID)
+	var branchID uuid.UUID
+	if c.Query("sucursal_id") != "" {
+		branchID, ok = h.sucursalConsulta(c, businessID)
+		if !ok {
+			return
+		}
+	}
+	items, err := h.service.ListProductos(businessID, providerID, branchID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible cargar los productos"})
 		return
@@ -278,4 +285,50 @@ func (h *Handler) Reactivate(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, item)
+}
+
+func (h *Handler) sucursalConsulta(c *gin.Context, negocio uuid.UUID) (uuid.UUID, bool) {
+	sucursal, err := uuid.Parse(c.Query("sucursal_id"))
+	permitidas, ok := h.sucursalesPermitidas(c, negocio)
+	if !ok {
+		return uuid.Nil, false
+	}
+	if _, permitida := permitidas[sucursal]; err != nil || !permitida {
+		c.JSON(http.StatusNotFound, gin.H{"mensaje": "No fue posible encontrar la sucursal solicitada"})
+		return uuid.Nil, false
+	}
+	return sucursal, true
+}
+func (h *Handler) Variantes(c *gin.Context) {
+	negocio, ok := id(c, "negocioId")
+	if !ok {
+		return
+	}
+	familia, ok := id(c, "id")
+	if !ok {
+		return
+	}
+	sucursal, ok := h.sucursalConsulta(c, negocio)
+	if !ok {
+		return
+	}
+	datos, err := h.service.Variantes(negocio, sucursal, familia)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"mensaje": "Familia no encontrada"})
+		return
+	}
+	c.JSON(http.StatusOK, datos)
+}
+
+func (h *Handler) CodigoOcupado(c *gin.Context) {
+	negocio, ok := id(c, "negocioId")
+	if !ok {
+		return
+	}
+	ocupado, err := h.service.CodigoOcupado(negocio, c.Query("codigo"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible comprobar el código"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ocupado": ocupado})
 }

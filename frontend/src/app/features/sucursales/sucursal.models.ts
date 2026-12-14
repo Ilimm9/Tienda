@@ -13,6 +13,7 @@ export interface DireccionSucursal {
 }
 
 export interface SucursalResumen {
+  total_equipo?: number;
   id: string;
   negocio_id: string;
   codigo: string;
@@ -48,7 +49,7 @@ export interface ActualizarSucursalPayload {
   nombre: string;
   telefono: string | null;
   es_principal: boolean;
-  direccion: Omit<DireccionSucursal, 'id'> | null;
+  direccion?: Omit<DireccionSucursal, 'id'> | null;
 }
 
 export interface SucursalApiError {

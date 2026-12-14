@@ -9,6 +9,6 @@ export class IrASucursalesComponent {
   private readonly router = inject(Router);
   constructor() {
     const negocioID = this.contexto.negocio()?.id;
-    void this.router.navigate(negocioID ? ['/negocios', negocioID, 'sucursales'] : ['/seleccionar-negocio']);
+    void this.router.navigate(negocioID ? ['/negocios', negocioID] : ['/seleccionar-negocio'], { replaceUrl: true });
   }
 }

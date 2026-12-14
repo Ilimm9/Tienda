@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ContextoService } from '../../contexto/contexto.service';
@@ -17,6 +17,7 @@ export const COLUMNAS_EXCEL: [string, string][] = [
   ['Q', 'Observaciones'], ['R', 'P.V en sistema'], ['S', 'Nuevo P.V'], ['T', 'Producto nuevo'], ['U', 'Nombre del nuevo'],
   ['V', 'Gramaje'], ['W', 'Precio de venta'], ['X', 'Dañadas'], ['Y', 'Faltantes'], ['Z', 'Buenas'], ['AA', 'Descuento'],
   ['AB', 'IVA'], ['AC', 'Estado de validación'], ['AD', 'Estado de la compra'],
+  ['AE', 'Importe del renglón'], ['AF', 'Costo por empaque'], ['AG', 'Caja surtida'], ['AH', 'Total del ticket'],
 ];
 
 export interface OpcionesExcel {
@@ -27,6 +28,8 @@ export interface OpcionesExcel {
   comprobacion: boolean;
   suspendidas: boolean;
 }
+
+export type FiltroEstado = 'todas' | 'activas' | 'suspendidas' | 'pendientes';
 
 const ETIQUETAS_PAGO: Record<string, string> = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CREDITO: 'Crédito', OTRO: 'Otro' };
 
@@ -48,8 +51,12 @@ export class ComprasListaComponent {
   readonly cambio = output<void>();
   /** Ver, editar, suspender o reactivar: las ventanas las abre el contenedor. */
   readonly accion = output<{ tipo: 'ver' | 'editar' | 'suspender' | 'reactivar'; compra: PurchaseRow }>();
+  readonly puedeVerPrecios = computed(() => this.context.puede(PERMISOS.precioVer));
   readonly puedeGestionar = computed(() => this.context.puede(PERMISOS.compraEditar) && this.context.puede(PERMISOS.compraSuspender));
-  readonly q = signal('');
+  /** Búsqueda: el buscador vive en el encabezado de la vista, por eso es un model. */
+  readonly q = model('');
+  /** Filtro por estado (solo presentación, en cliente como q y proveedor). */
+  readonly estado = signal<FiltroEstado>('todas');
   readonly proveedor = signal('');
   readonly desde = signal('');
   readonly hasta = signal('');
@@ -64,7 +71,8 @@ export class ComprasListaComponent {
     for (const compra of this.compras()) nombres.set(compra.proveedor_id, compra.proveedor || 'Proveedor');
     return [...nombres].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
   });
-  readonly filtradas = computed(() => {
+  /** Compras que pasan búsqueda, proveedor y fechas; el filtro por estado se aplica encima. */
+  readonly base = computed(() => {
     const texto = this.q().trim().toLowerCase();
     return this.compras().filter((compra) => {
       const fecha = compra.fecha_recepcion.slice(0, 10);
@@ -75,6 +83,44 @@ export class ComprasListaComponent {
         (!this.hasta() || fecha <= this.hasta())
       );
     });
+  });
+  readonly filtradas = computed(() => {
+    const estado = this.estado();
+    return this.base().filter((compra) => {
+      switch (estado) {
+        case 'activas':
+          return !this.suspendida(compra);
+        case 'suspendidas':
+          return this.suspendida(compra);
+        case 'pendientes':
+          return (compra.costos_pendientes ?? 0) > 0;
+        default:
+          return true;
+      }
+    });
+  });
+  readonly estados = computed(() => {
+    const base = this.base();
+    const suspendidas = base.filter((c) => this.suspendida(c)).length;
+    return [
+      { id: 'todas' as const, texto: 'Todas', cuenta: base.length },
+      { id: 'activas' as const, texto: 'Activas', cuenta: base.length - suspendidas },
+      { id: 'suspendidas' as const, texto: 'Suspendidas', cuenta: suspendidas },
+      { id: 'pendientes' as const, texto: 'Costos por revisar', cuenta: base.filter((c) => (c.costos_pendientes ?? 0) > 0).length },
+    ];
+  });
+  /** Cifras del encabezado de la lista, con los datos que ya llegan (sin endpoints nuevos). */
+  readonly cifras = computed(() => {
+    const vigentes = this.base().filter((c) => !this.suspendida(c));
+    const activas = this.compras().filter((c) => !this.suspendida(c)).length;
+    return {
+      periodo: Boolean(this.desde() || this.hasta()),
+      importe: vigentes.reduce((total, c) => total + Number(c.total), 0),
+      compras: vigentes.length,
+      proveedores: new Set(vigentes.map((c) => c.proveedor_id)).size,
+      activas,
+      suspendidas: this.compras().length - activas,
+    };
   });
   readonly resumen = computed(() => `${this.filtradas().length} de ${this.compras().length} ${this.compras().length === 1 ? 'compra' : 'compras'}`);
   readonly costosPendientes = computed(() => this.compras().reduce((total, c) => total + (c.costos_pendientes ?? 0), 0));
@@ -117,7 +163,15 @@ export class ComprasListaComponent {
   tieneIeps(compra: PurchaseRow): boolean {
     return Number(compra.ieps ?? 0) > 0;
   }
-  /** «N por validar», «Validados» o «Cancelados». */
+  estadoDeCompra(compra: PurchaseRow): { texto: string; tono: 'neutro' | 'guinda' | 'verde' } {
+    if (this.suspendida(compra)) return { texto: 'Suspendida', tono: 'neutro' };
+    const pendientes = compra.costos_pendientes ?? 0;
+    if (pendientes > 0) return { texto: `${pendientes} ${pendientes === 1 ? 'costo' : 'costos'} por validar`, tono: 'guinda' };
+    return { texto: 'Recibida', tono: 'verde' };
+  }
+  tipoDocumento(compra: PurchaseRow): string {
+    return compra.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket';
+  }
   costos(compra: PurchaseRow): { texto: string; tipo: 'pendiente' | 'validado' | 'cancelado' | 'ninguno' } {
     const pendientes = compra.costos_pendientes ?? 0;
     if (pendientes > 0) return { texto: `${pendientes} por validar`, tipo: 'pendiente' };

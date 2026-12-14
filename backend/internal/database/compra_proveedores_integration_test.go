@@ -110,7 +110,7 @@ func TestCompraProveedoresVarios(t *testing.T) {
 	comprar := func(proveedorID, ofertaID uuid.UUID) error {
 		folio++
 		_, err := compras.Create(negocio.ID, usuario.ID, compraapp.CrearCompraInput{
-			ProveedorID: proveedorID.String(), SucursalID: sucursal.ID.String(), TipoDocumento: "TICKET",
+			TotalDocumento: tasa(120), ProveedorID: proveedorID.String(), SucursalID: sucursal.ID.String(), TipoDocumento: "TICKET",
 			FolioDocumento: "F-" + string(rune('0'+folio)), FechaDocumento: "2026-10-22", FechaRecepcion: "2026-10-22", FormaPago: "EFECTIVO",
 			Detalles: []compraapp.CrearDetalleInput{{ProductoNegocioID: ofertaID.String(), UnidadMedidaID: caja.ID.String(), CantidadEmpaques: 1, CostoEmpaque: 120}},
 		})

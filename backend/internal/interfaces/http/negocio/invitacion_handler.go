@@ -165,8 +165,11 @@ func (h *InvitacionHandler) Aceptar(c *gin.Context) {
 }
 
 func responderErrorInvitacion(c *gin.Context, err error) {
+	var vigente *application.InvitacionAunVigente
 	var validation *application.ErrorValidacion
 	switch {
+	case errors.As(err, &vigente):
+		c.JSON(http.StatusConflict, gin.H{"codigo": "INVITACION_AUN_VIGENTE", "mensaje": vigente.Error(), "reenviar_en": vigente.ReenviarEn, "campos": gin.H{}})
 	case errors.As(err, &validation):
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
 			"codigo": "DATOS_INVALIDOS", "mensaje": validation.Error(), "campos": validation.Campos,

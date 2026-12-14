@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { FeedbackService } from '../../shared/feedback/feedback.service';
+import { SucursalService } from '../sucursales/sucursal.service';
 import { NegocioResumen } from './negocio.models';
 import { NegocioService } from './negocio.service';
 import { NegociosComponent } from './negocios.component';
@@ -38,6 +39,7 @@ describe('NegociosComponent', () => {
       providers: [
         { provide: NegocioService, useValue: service },
         { provide: FeedbackService, useValue: feedback },
+        { provide: SucursalService, useValue: { listar: () => of({ items: [], total: 0 }) } },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -47,7 +49,21 @@ describe('NegociosComponent', () => {
 
   it('muestra estado vacío y carga activos inicialmente', () => {
     expect(service.listar).toHaveBeenCalledWith('activo');
-    expect(fixture.nativeElement.textContent).toContain('Aún no tienes negocios');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Aquí verás tus negocios');
+    expect(el.textContent).toContain('Y aquí, sus sucursales');
+    expect(el.querySelector('app-aviso-espacio a')?.getAttribute('href')).toBe('/configuracion-inicial');
+  });
+
+  it('selecciona el primero y muestra el selector solo con varios negocios', () => {
+    fixture.componentInstance.negocios.set([business]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('nav')).toBeNull();
+    expect(fixture.nativeElement.querySelector('h2').textContent).toBe(business.nombre_comercial);
+    fixture.componentInstance.negocios.set([business, { ...business, id: 'otro', nombre_comercial: 'Otro' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('nav a')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelector('[aria-current="page"]').textContent).toContain(business.nombre_comercial);
   });
 
   it('cambia al filtro archivados', () => {

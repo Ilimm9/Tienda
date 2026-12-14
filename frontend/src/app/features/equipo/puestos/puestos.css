@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--st-tinta);
+}
+.st-tarjeta {
+  overflow: hidden;
+}
+.puestos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.75rem;
+}
+.st-buscador {
+  flex: 1 1 16rem;
+  max-width: 26rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+}
+.puestos-tabla {
+  min-width: 40rem;
+}
+.puestos-tabla :is(td, th):first-child {
+  padding-left: 1.5rem;
+}
+.puestos-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.puestos-tenue {
+  color: var(--st-texto-tenue);
+}
+.puestos-acciones {
+  width: 5rem;
+  text-align: right;
+}
+.puesto-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.st-control {
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+}
+.st-casilla {
+  min-height: 2.75rem;
+}
+b,
+.puesto-error {
+  color: var(--st-guinda-texto);
+  font-weight: 400;
+}

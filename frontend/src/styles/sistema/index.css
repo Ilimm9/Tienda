@@ -1,0 +1,14 @@
+/* Sistema propio «st-»: tokens y clases globales para las pantallas que se migran del kit anterior.
+   Sin selectores de elemento sueltos: todo cuelga de una clase st-, así las pantallas no migradas no cambian.
+   Primera pantalla migrada: Compras (planes/ajuste-compras.md). */
+@import './tokens.css';
+@import './superficies.css';
+@import './encabezado.css';
+@import './botones.css';
+@import './campos.css';
+@import './segmentado.css';
+@import './tabla.css';
+@import './pastillas.css';
+@import './estados.css';
+@import './avisos.css';
+@import './vacio.css';

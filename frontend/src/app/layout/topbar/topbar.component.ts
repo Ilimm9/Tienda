@@ -7,10 +7,12 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
 import { BreadcrumbsComponent } from '../breadcrumbs/breadcrumbs.component';
 import { LayoutStateService } from '../layout-state.service';
+import { inicialesUsuario, nombreCorto } from '../../features/cuenta/nombre-usuario';
+import { SelectorContextoComponent } from './selector-contexto.component';
 
 @Component({
   selector: 'app-topbar',
-  imports: [BreadcrumbsComponent, RouterLink],
+  imports: [BreadcrumbsComponent, RouterLink, SelectorContextoComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
 })
@@ -25,8 +27,13 @@ export class TopbarComponent {
   readonly accountOpen = signal(false);
   readonly notificationsOpen = signal(false);
   readonly contextOpen = signal(false);
-  /** Inicial del correo para el avatar de la cuenta; la sesión no expone nombre. */
-  readonly inicial = computed(() => this.auth.currentUser()?.correo?.trim().charAt(0).toUpperCase() || '');
+  /** "Nombre Apellido" de la sesión; vacío si el usuario no tiene perfil. */
+  readonly nombre = computed(() => nombreCorto(this.auth.currentUser()));
+  readonly iniciales = computed(() => inicialesUsuario(this.auth.currentUser()));
+  /** Con una sola empresa y una sola sucursal no hay nada que elegir. */
+  readonly puedeCambiarContexto = computed(
+    () => this.contexto.negocios().length > 1 || (this.contexto.negocio()?.sucursales.length ?? 0) !== 1,
+  );
 
   toggleAccount(): void {
     this.notificationsOpen.set(false);
@@ -49,10 +56,11 @@ export class TopbarComponent {
     this.contexto.limpiar();
   }
 
-  toggleContext(): void {
+  abrirContexto(): void {
+    if (!this.puedeCambiarContexto()) return;
     this.accountOpen.set(false);
     this.notificationsOpen.set(false);
-    this.contextOpen.update((open) => !open);
+    this.contextOpen.set(true);
   }
 
   async cambiarNegocio(id: string): Promise<void> {
@@ -62,8 +70,9 @@ export class TopbarComponent {
     }
     if (!(await this.confirmarDescartarCambios())) return;
     this.contexto.seleccionarNegocio(id);
-    this.contextOpen.set(false);
     const negocio = this.contexto.negocio();
+    // Si la empresa nueva tiene varias sucursales, el modal sigue abierto para elegir una.
+    if ((negocio?.sucursales.length ?? 0) <= 1) this.contextOpen.set(false);
     if (negocio) this.feedback.info('Negocio activo', negocio.nombre_comercial);
     // Se navega a inicio para no conservar vistas cargadas con el negocio anterior.
     void this.router.navigate(['/inicio']);

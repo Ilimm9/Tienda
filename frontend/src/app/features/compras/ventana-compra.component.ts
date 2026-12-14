@@ -9,12 +9,16 @@ let siguienteId = 0;
 @Component({
   selector: 'app-ventana-compra',
   template: `
-    <dialog #dialogo class="ventana" [style.width]="'min(' + ancho() + 'px, calc(100vw - 32px))'" [attr.aria-labelledby]="tituloId" (close)="cerrar.emit()" (click)="alClic($event)">
+    <dialog #dialogo class="ventana" [class.ventana--st]="sistema()" [style.width]="'min(' + ancho() + 'px, calc(100vw - 32px))'" [attr.aria-labelledby]="tituloId" (close)="cerrar.emit()" (click)="alClic($event)">
       <section class="dialogo ventana__caja">
         <header class="dialogo__encabezado ventana__encabezado">
           <span class="ventana__icono" aria-hidden="true"><i class="pi" [class]="icono()"></i></span>
           <div class="ventana__titulos">
-            <h1 [id]="tituloId">{{ titulo() }}</h1>
+            @if (sistema()) {
+              <h2 [id]="tituloId">{{ titulo() }}</h2>
+            } @else {
+              <h1 [id]="tituloId">{{ titulo() }}</h1>
+            }
             @if (subtitulo()) {
               <p>{{ subtitulo() }}</p>
             }
@@ -49,6 +53,8 @@ export class VentanaCompraComponent {
   readonly icono = input('pi-plus');
   /** Ancho máximo en px; las ventanas con tabla usan más. */
   readonly ancho = input(520);
+  /** Estilo del sistema st- (compras); Precios sigue con el formato anterior. */
+  readonly sistema = input(false);
   readonly cerrar = output<void>();
   readonly tituloId = `ventana-compra-${siguienteId++}`;
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');

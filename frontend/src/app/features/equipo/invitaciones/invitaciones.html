@@ -1,220 +1,115 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <h1>Invitaciones</h1>
-      <p class="descripcion">Enlaces de <strong>{{ sucursal()?.nombre || 'la sucursal activa' }}</strong> para que tu equipo cree su acceso. Cada uno vence en 72 horas.</p>
+<section class="st-tarjeta" aria-label="Invitaciones">
+  <div class="equipo-filtros">
+    <div class="st-segmentado" role="group" aria-label="Estado de la invitación">
+      @for (t of vistas(); track t.valor) {
+        <button
+          class="st-segmentado__opcion"
+          [attr.aria-pressed]="vista() === t.valor"
+          (click)="vista.set(t.valor)"
+        >
+          {{ t.texto }} <span class="st-segmentado__cuenta">{{ t.total }}</span>
+        </button>
+      }
     </div>
-    @if (puedeCrear()) {
-      <a class="boton" routerLink="nueva"><i class="pi pi-plus" aria-hidden="true"></i>Nueva invitación</a>
-    }
-  </header>
-
-  @if (enlaceEmitido(); as emitido) {
-    <section class="tarjeta flex flex-col gap-3 p-5" aria-label="Enlace emitido">
-      @if (emitido.correoEnviado) {
-        <p class="aviso aviso--salvia"><i class="pi pi-check" aria-hidden="true"></i>Enviamos el enlace nuevo a {{ emitido.correo }}.</p>
-      } @else {
-        <p class="aviso aviso--error" role="alert">
-          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-          <span><strong>No pudimos enviar el correo</strong>La invitación sigue activa: copia el enlace y compártelo.</span>
-        </p>
-      }
-      <div class="campo-bloque">
-        <label class="etiqueta" for="enlace-emitido">Enlace de invitación</label>
-        <div class="flex flex-col gap-2 sm:flex-row">
-          <span class="campo-grupo campo-grupo--lectura campo-grupo--monoespacio">
-            <i class="pi pi-link" aria-hidden="true"></i>
-            <input id="enlace-emitido" type="text" readonly [value]="emitido.enlace" />
-          </span>
-          <button type="button" class="boton boton--verde" (click)="copiar(emitido.enlace)">
-            <i class="pi pi-copy" aria-hidden="true"></i>Copiar
-          </button>
-        </div>
-        <small class="ayuda">Se muestra una sola vez. Si lo pierdes, reenvía la invitación.</small>
-      </div>
-    </section>
-  }
-
-  @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
-  } @else {
-    <section class="tabla-tarjeta" aria-label="Lista de invitaciones" [attr.aria-busy]="loading()">
-      <div class="tabla-barra">
-        <div class="segmentado" role="group" aria-label="Filtrar por estado">
-          @for (opcion of vistas; track opcion.valor) {
-            <button type="button" class="segmentado__opcion" [attr.aria-pressed]="vista() === opcion.valor" (click)="setVista(opcion.valor)">
-              {{ opcion.etiqueta }}
-              @if (vista() === opcion.valor && !loading()) {
-                <span class="segmentado__contador">{{ invitaciones().length }}</span>
-              }
-            </button>
-          }
-        </div>
-        <p class="tabla-barra__fin secundario m-0 inline-flex items-center gap-1.5">
-          <i class="pi pi-map-marker" aria-hidden="true"></i>
-          <span>Solo <strong>{{ sucursal()?.nombre || 'la sucursal activa' }}</strong> · cámbiala en el menú superior</span>
-        </p>
-      </div>
-
-      <div class="tabla-desplazable">
-        <table class="tabla min-w-[880px]">
-          <thead>
-            <tr>
-              <th scope="col">Empleado</th>
-              <th scope="col">Sucursal y rol</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Emitida</th>
-              <th scope="col" class="derecha">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (invitacion of paginaItems(); track invitacion.id) {
-              <tr>
-                <td class="min-w-[260px]">
-                  <span class="tabla-persona">
-                    <span
-                      class="avatar"
-                      [class.avatar--salvia]="tonoAvatar(invitacion) === 'salvia'"
-                      [class.avatar--neutro]="tonoAvatar(invitacion) === 'neutro'"
-                      aria-hidden="true"
-                    >{{ iniciales(invitacion) }}</span>
-                    <span class="min-w-0">
-                      <strong class="truncate">{{ invitacion.nombre_empleado || 'Sin nombre' }}</strong>
-                      <span class="secundario truncate">{{ invitacion.correo }}</span>
-                    </span>
-                  </span>
-                </td>
-                <td>
-                  <span class="block">{{ invitacion.nombre_sucursal || 'Sin sucursal' }}</span>
-                  <span class="secundario">{{ invitacion.nombre_rol || 'Sin rol' }}</span>
-                </td>
-                <td>
-                  @switch (invitacion.estado) {
-                    @case ('pendiente') {
-                      <span class="pastilla pastilla--info">Aún no aceptada</span>
-                      <span class="secundario mt-1.5" [class.urgente]="horasRestantes(invitacion) <= 12">
-                        <i class="pi pi-clock" aria-hidden="true"></i>
-                        Vence en {{ horasRestantes(invitacion) }} h · {{ invitacion.expira_en | fechaMexico: 'd MMM, HH:mm' }}
-                      </span>
-                    }
-                    @case ('expirada') {
-                      <span class="pastilla pastilla--atencion">Expirada sin aceptar</span>
-                      <span class="secundario mt-1.5">
-                        <i class="pi pi-clock" aria-hidden="true"></i>
-                        Venció el {{ invitacion.expira_en | fechaMexico: 'd MMM, HH:mm' }}
-                      </span>
-                    }
-                    @case ('aceptada') {
-                      <span class="pastilla pastilla--exito">Aceptada</span>
-                      <span class="secundario mt-1.5">
-                        <i class="pi pi-check" aria-hidden="true"></i>
-                        {{ invitacion.aceptado_en | fechaMexico: 'd MMM, HH:mm' }}
-                      </span>
-                    }
-                    @default {
-                      <span class="pastilla pastilla--neutra">Cancelada</span>
-                    }
-                  }
-                </td>
-                <td class="whitespace-nowrap">{{ invitacion.creado_en | fechaMexico: 'd MMM, HH:mm' }}</td>
-                <td class="derecha">
-                  <span class="acciones-fila">
-                    @if (puedeReemitir(invitacion)) {
-                      <!-- Pendiente: reenvío discreto. Expirada o cancelada: es la acción principal de la fila. -->
-                      <button
-                        type="button"
-                        class="boton boton--compacto"
-                        [class.boton--secundario]="invitacion.estado === 'pendiente'"
-                        [disabled]="processingId() !== null"
-                        (click)="reenviar(invitacion)"
-                      >
-                        <i
-                          class="pi"
-                          [class.pi-send]="processingId() !== invitacion.id"
-                          [class.pi-spinner]="processingId() === invitacion.id"
-                          [class.pi-spin]="processingId() === invitacion.id"
-                          aria-hidden="true"
-                        ></i>
-                        {{ processingId() === invitacion.id ? 'Reenviando…' : 'Reenviar' }}
-                      </button>
-                      @if (puedeCorregir()) {
-                        <a
-                          class="icono-accion"
-                          [routerLink]="[invitacion.id, 'corregir-correo']"
-                          aria-label="Corregir correo y reenviar"
-                          title="Corregir correo y reenviar"
-                        >
-                          <i class="pi pi-pencil" aria-hidden="true"></i>
-                        </a>
-                      }
-                    }
-                    @if (puedeEnviar() && invitacion.estado === 'pendiente') {
-                      <button
-                        type="button"
-                        class="icono-accion icono-accion--peligro"
-                        aria-label="Cancelar invitación"
-                        title="Cancelar invitación"
-                        [disabled]="processingId() !== null"
-                        (click)="cancelar(invitacion)"
-                      >
-                        <i class="pi pi-ban" aria-hidden="true"></i>
-                      </button>
-                    }
-                  </span>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5">
-                  @if (loading()) {
-                    <p class="estado-vacio"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando invitaciones…</p>
-                  } @else {
-                    <p class="estado-vacio estado-vacio--guiado">
-                      <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-send"></i></span>
-                      <strong>Sin invitaciones con este filtro</strong>
-                    </p>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      @if (totalPaginas() > 1) {
-        <nav class="tabla-paginador" aria-label="Paginación de invitaciones">
-          <span>{{ rango() }}</span>
-          <span class="tabla-paginador__botones">
-            <button type="button" class="icono-accion" aria-label="Página anterior" [disabled]="pagina() === 1" (click)="irAPagina(pagina() - 1)">
-              <i class="pi pi-chevron-left" aria-hidden="true"></i>
-            </button>
-            <span aria-live="polite">Página {{ pagina() }} de {{ totalPaginas() }}</span>
-            <button type="button" class="icono-accion" aria-label="Página siguiente" [disabled]="pagina() === totalPaginas()" (click)="irAPagina(pagina() + 1)">
-              <i class="pi pi-chevron-right" aria-hidden="true"></i>
-            </button>
-          </span>
-        </nav>
-      }
-
-      <footer class="tabla-pie">
-        <span>{{ resumenLista() }}</span>
-        <span><i class="pi pi-info-circle" aria-hidden="true"></i>Reenviar reinicia el plazo e invalida el enlace anterior.</span>
-      </footer>
-    </section>
-  }
-
-  <div class="grid gap-3 md:grid-cols-3">
-    <p class="aviso">
-      <i class="pi pi-clock" aria-hidden="true"></i>
-      <span><strong>72 horas por enlace</strong>Cada emisión o reenvío reinicia el plazo.</span>
-    </p>
-    <p class="aviso">
-      <i class="pi pi-send" aria-hidden="true"></i>
-      <span><strong>Reenviar invalida el anterior</strong>El enlace viejo deja de funcionar al instante.</span>
-    </p>
-    <p class="aviso aviso--salvia">
-      <i class="pi pi-check" aria-hidden="true"></i>
-      <span><strong>Aceptada no es enviada</strong>Solo cuenta cuando el empleado confirma su acceso.</span>
-    </p>
+    <span class="st-etiqueta">{{ datos.contexto.sucursal()?.nombre }}</span>
   </div>
+  <div class="st-tabla-desplazable">
+    <table class="st-tabla">
+      <thead>
+        <tr>
+          <th>Persona</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th>Enviada</th>
+          <th aria-label="Acciones"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of visibles(); track i.id) {
+          @let h = espera(i.expira_en, datos.ahora());
+          @let abierta = sinAceptar(i);
+          @let estado = abierta ? (h ? 'pendiente' : 'expirada') : i.estado;
+          <tr>
+            <td>
+              <span class="st-tabla__fuerte">{{ i.nombre_empleado || '—' }}</span
+              ><span class="st-tabla__sub">{{ i.correo }}</span>
+            </td>
+            <td class="equipo-rol">
+              @if (mostrarRol() && i.rol_predeterminado_id) {
+                <button (click)="rol.set(i.rol_predeterminado_id)">{{ i.nombre_rol }}</button>
+              } @else {
+                {{ i.nombre_rol || '—' }}
+              }
+            </td>
+            <td class="equipo-acceso">
+              <span
+                class="st-estado"
+                [class.st-estado--guinda]="estado === 'expirada'"
+                [class.st-estado--verde]="estado === 'aceptada'"
+                [class.st-estado--neutro]="estado === 'pendiente' || estado === 'cancelada'"
+                >{{ etiquetas[estado] }}</span
+              >
+              @if (abierta) {
+                <span class="st-tabla__sub">{{
+                  h ? 'Vence en ' + h + ' h' : 'Venció el ' + fecha(i.expira_en)
+                }}</span>
+              } @else if (i.aceptado_en) {
+                <span class="st-tabla__sub">El {{ fecha(i.aceptado_en) }}</span>
+              }
+            </td>
+            <td class="st-tabla__tenue">{{ fecha(i.creado_en, true) }}</td>
+            <td>
+              @if (abierta && datos.puedeEnviar()) {
+                <div class="equipo-acciones">
+                  @if (h) {
+                    <span class="st-etiqueta equipo-tenue">Reenviar en {{ h }} h</span>
+                  } @else if (i.sucursal_id) {
+                    <button
+                      class="st-boton st-boton--secundario st-boton--compacto"
+                      [disabled]="datos.enviando()"
+                      (click)="datos.reenviar(i)"
+                    >
+                      Reenviar
+                    </button>
+                  }
+                  @if (corregir() && i.sucursal_id) {
+                    <a
+                      class="st-boton st-boton--icono"
+                      [routerLink]="[i.id, 'corregir-correo']"
+                      aria-label="Corregir correo"
+                      title="Corregir correo"
+                      ><i class="pi pi-envelope"></i
+                    ></a>
+                  }
+                  <button
+                    class="st-boton st-boton--secundario st-boton--compacto equipo-cancelar"
+                    [disabled]="datos.enviando()"
+                    (click)="cancelar(i)"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (!filtradas().length) {
+    <p class="st-tabla__vacia">
+      {{
+        datos.invitaciones.error()
+          ? 'No fue posible cargar las invitaciones.'
+          : datos.invitaciones.isLoading()
+            ? 'Cargando…'
+            : 'Sin invitaciones con este filtro'
+      }}
+    </p>
+  }
+  <app-paginador-equipo [total]="filtradas().length" [(pagina)]="pagina" />
 </section>
+@if (rol()) {
+  <app-ventana-rol [id]="rol()" (cerrar)="rol.set('')" />
+}
+<router-outlet />

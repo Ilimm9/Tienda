@@ -18,6 +18,7 @@ import (
 )
 
 var (
+	ErrDireccionVacia      = errors.New("La dirección no puede quedar vacía")
 	ErrNegocioNoEncontrado = errors.New("negocio no encontrado")
 	ErrNegocioProhibido    = errors.New("no tienes permiso para modificar este negocio")
 	// ErrNegocioSoloPropietarios: quien llegó por invitación opera el negocio de otro; no registra negocios propios.
@@ -94,7 +95,16 @@ func (s *NegocioService) Listar(ctx context.Context, usuarioID uuid.UUID, estado
 }
 
 func (s *NegocioService) Obtener(ctx context.Context, usuarioID, negocioID uuid.UUID) (domain.NegocioDetalle, error) {
-	return s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID)
+	detalle, err := s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID)
+	if err != nil {
+		return domain.NegocioDetalle{}, err
+	}
+	if detalle.TipoMiembro != "propietario" {
+		if err := s.autorizar(ctx, usuarioID, negocioID, domain.PermisoNegocioVer); err != nil {
+			return domain.NegocioDetalle{}, err
+		}
+	}
+	return detalle, nil
 }
 
 func (s *NegocioService) Crear(ctx context.Context, usuarioID uuid.UUID, input domain.CrearNegocioInput) (domain.NegocioDetalle, error) {
@@ -132,7 +142,7 @@ func (s *NegocioService) Crear(ctx context.Context, usuarioID uuid.UUID, input d
 }
 
 func (s *NegocioService) Actualizar(ctx context.Context, usuarioID, negocioID uuid.UUID, input domain.ActualizarNegocioInput) (domain.NegocioDetalle, error) {
-	if _, err := s.Obtener(ctx, usuarioID, negocioID); err != nil {
+	if _, err := s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID); err != nil {
 		return domain.NegocioDetalle{}, err
 	}
 	if err := s.autorizar(ctx, usuarioID, negocioID, domain.PermisoNegocioEditar); err != nil {
@@ -148,11 +158,11 @@ func (s *NegocioService) Actualizar(ctx context.Context, usuarioID, negocioID uu
 	if err := s.negocios.Actualizar(ctx, usuarioID, negocioID, input); err != nil {
 		return domain.NegocioDetalle{}, err
 	}
-	return s.Obtener(ctx, usuarioID, negocioID)
+	return s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID)
 }
 
 func (s *NegocioService) Archivar(ctx context.Context, usuarioID, negocioID uuid.UUID) error {
-	detalle, err := s.Obtener(ctx, usuarioID, negocioID)
+	detalle, err := s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID)
 	if err != nil {
 		return err
 	}
@@ -166,7 +176,7 @@ func (s *NegocioService) Archivar(ctx context.Context, usuarioID, negocioID uuid
 }
 
 func (s *NegocioService) Restaurar(ctx context.Context, usuarioID, negocioID uuid.UUID) (domain.NegocioDetalle, error) {
-	detalle, err := s.Obtener(ctx, usuarioID, negocioID)
+	detalle, err := s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID)
 	if err != nil {
 		return domain.NegocioDetalle{}, err
 	}
@@ -179,7 +189,7 @@ func (s *NegocioService) Restaurar(ctx context.Context, usuarioID, negocioID uui
 	if err := s.negocios.Restaurar(ctx, usuarioID, negocioID); err != nil {
 		return domain.NegocioDetalle{}, err
 	}
-	return s.Obtener(ctx, usuarioID, negocioID)
+	return s.negocios.ObtenerAccesible(ctx, usuarioID, negocioID)
 }
 
 func validarCrearNegocio(input *domain.CrearNegocioInput) {
@@ -293,6 +303,9 @@ func normalizarActualizacion(input *domain.ActualizarNegocioInput) {
 	normalizarOptional(&input.ZonaHoraria, false)
 	if input.Direccion.Set && input.Direccion.Value != nil {
 		normalizarActualizacionDireccion(input.Direccion.Value)
+		if !input.Direccion.Value.TieneContenido() {
+			input.Direccion.Value = nil
+		}
 	}
 }
 

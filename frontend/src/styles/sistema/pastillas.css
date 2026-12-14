@@ -1,0 +1,69 @@
+/* Pastillas de estado con punto de color. */
+.st-pastilla {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--st-radio-pildora);
+  color: var(--st-texto-2);
+  background: var(--st-superficie-suave);
+  font-family: var(--st-fuente);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.st-pastilla::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--st-texto-tenue);
+  content: '';
+}
+
+.st-pastilla--sin-punto::before {
+  display: none;
+}
+
+.st-pastilla--verde {
+  color: var(--st-verde-texto);
+  background: var(--st-verde-suave);
+}
+
+.st-pastilla--verde::before {
+  background: var(--st-verde-texto);
+}
+
+.st-pastilla--guinda {
+  color: var(--st-guinda-texto);
+  background: var(--st-guinda-suave);
+}
+
+.st-pastilla--guinda::before {
+  background: var(--st-guinda-texto);
+}
+
+.st-pastilla--neutra {
+  color: var(--st-texto-2);
+  background: var(--st-superficie-suave);
+}
+
+.st-pastilla--contorno {
+  border-color: var(--st-linea-fuerte);
+  color: var(--st-tinta-2);
+  background: var(--st-superficie);
+}
+
+.st-pastilla--contorno::before {
+  border: 1.5px solid currentColor;
+  background: transparent;
+}
+
+.st-pastilla--chica {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}

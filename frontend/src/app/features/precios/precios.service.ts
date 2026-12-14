@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface PriceProposal {
@@ -34,6 +34,8 @@ export interface Autorizacion { costo: number; margen: number; precio_venta: num
 
 @Injectable({ providedIn: 'root' })
 export class PreciosService {
+  private readonly revision = signal(0);
+  readonly revisionPendientes = this.revision.asReadonly();
   private readonly http = inject(HttpClient);
   private base(businessId: string) { return `${environment.apiUrl}/negocios/${businessId}/precios`; }
   pending(businessId: string, branchId: string, filtro: FiltroPendientes = {}): Observable<{ items: PriceProposal[] }> {
@@ -41,10 +43,16 @@ export class PreciosService {
     for (const [key, value] of Object.entries(filtro)) if (value) params = params.set(key, value);
     return this.http.get<{ items: PriceProposal[] }>(`${this.base(businessId)}/propuestas`, { params });
   }
-  authorize(businessId: string, id: string, value: Autorizacion): Observable<unknown> { return this.http.patch(`${this.base(businessId)}/propuestas/${id}/autorizar`, value); }
+  authorize(businessId: string, id: string, value: Autorizacion): Observable<unknown> {
+    return this.http.patch(`${this.base(businessId)}/propuestas/${id}/autorizar`, value).pipe(
+      tap(() => this.revision.update(valor => valor + 1)),
+    );
+  }
   /** Valida varios renglones de un ticket en una sola transacción. */
   authorizePurchase(businessId: string, purchaseId: string, renglones: (Autorizacion & { propuesta_id: string })[]): Observable<unknown> {
-    return this.http.patch(`${this.base(businessId)}/compras/${purchaseId}/autorizar`, { renglones });
+    return this.http.patch(`${this.base(businessId)}/compras/${purchaseId}/autorizar`, { renglones }).pipe(
+      tap(() => this.revision.update(valor => valor + 1)),
+    );
   }
   history(businessId: string, branchId: string, productId: string): Observable<{items: PriceHistoryItem[]}> { return this.http.get<{items: PriceHistoryItem[]}>(`${this.base(businessId)}/historial`, { params: { sucursal_id: branchId, producto_negocio_id: productId } }); }
   adjust(businessId: string, productId: string, value: {sucursal_id: string; precio_venta: number; motivo: string}): Observable<PriceHistoryItem> { return this.http.patch<PriceHistoryItem>(`${this.base(businessId)}/productos/${productId}`, value); }

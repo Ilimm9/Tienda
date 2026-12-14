@@ -30,8 +30,9 @@ let siguienteId = 0;
 @Component({
   selector: 'app-modal',
   imports: [A11yModule],
+  styleUrl: './modal.component.css',
   template: `
-    <div class="modal" [class.modal--completo]="completoEnMovil()" role="presentation">
+    <div class="modal" [class.st-ventana]="variante() === 'st'" [attr.data-tamano]="tamano()" [class.modal--negocio]="variante() === 'negocio'" [class.modal--completo]="completoEnMovil()" role="presentation">
       <div class="modal__fondo" aria-hidden="true" (click)="solicitarCierre()"></div>
       <section
         #panel
@@ -42,11 +43,12 @@ let siguienteId = 0;
         [attr.aria-describedby]="subtitulo() ? idSubtitulo : null"
         [style.--modal-ancho.px]="ancho()"
         [attr.aria-busy]="ocupado() || null"
+        tabindex="-1"
         cdkTrapFocus
       >
         <header class="modal__encabezado">
           <div class="modal__titulos">
-            <h2 [id]="idTitulo">{{ titulo() }}</h2>
+            <ng-content select="[modal-contexto]" /><h2 [id]="idTitulo">{{ titulo() }}</h2>
             @if (subtitulo()) {
               <p [id]="idSubtitulo">{{ subtitulo() }}</p>
             }
@@ -68,6 +70,7 @@ let siguienteId = 0;
 export class ModalComponent implements OnDestroy {
   readonly titulo = input.required<string>();
   readonly subtitulo = input<string | null>(null);
+  readonly variante = input<'normal' | 'negocio' | 'st'>('normal');
   readonly tamano = input<ModalTamano>('chico');
   /** Ventanas grandes (productos): en tablet casi toda la pantalla y en móvil, pantalla completa. */
   readonly completoEnMovil = input(false);
@@ -96,6 +99,7 @@ export class ModalComponent implements OnDestroy {
   @HostListener('document:keydown.escape', ['$event'])
   alPresionarEscape(event: Event): void {
     // Un diálogo de SweetAlert abierto encima atiende su propio Esc.
+    if (this.variante() === 'st' && !this.panel().nativeElement.contains(event.target as Node)) return;
     if (this.confirmando || document.body.classList.contains('swal2-shown')) return;
     event.preventDefault();
     void this.solicitarCierre();
@@ -123,7 +127,10 @@ export class ModalComponent implements OnDestroy {
     const campo = panel.querySelector<HTMLElement>(
       '.modal__cuerpo [autofocus], .modal__cuerpo input:not([type=hidden]):not(:disabled), .modal__cuerpo select:not(:disabled), .modal__cuerpo textarea:not(:disabled)',
     );
-    (campo ?? panel.querySelector<HTMLElement>('.modal__cerrar'))?.focus();
+    // En la variante de negocio, si el formulario aún carga, el foco va al panel y no a la X
+    // (evita el contorno de foco sobre «Cerrar» al abrir).
+    const respaldo = this.variante() !== 'normal' ? panel : panel.querySelector<HTMLElement>('.modal__cerrar');
+    (campo ?? respaldo)?.focus();
   }
 
   ngOnDestroy(): void {

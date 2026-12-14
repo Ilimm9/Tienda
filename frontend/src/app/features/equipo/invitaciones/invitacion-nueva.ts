@@ -1,209 +1,108 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-
-import { ContextoService } from '../../../contexto/contexto.service';
 import { PERMISOS } from '../../../contexto/permisos';
 import { FeedbackService } from '../../../shared/feedback/feedback.service';
+import { ModalComponent } from '../../../shared/ui/modal/modal.component';
 import { RolResumen } from '../../roles-permisos/rol.models';
 import { RolService } from '../../roles-permisos/rol.service';
-import { EmpleadoResumen } from '../empleado.models';
-import { EmpleadoService } from '../empleado.service';
+import { EquipoDatos, VENCIMIENTO, accesoVigente } from '../equipo-datos';
 import { InvitacionService } from '../invitacion.service';
-import { CREAR_NUEVO, iniciales } from '../presentacion';
-import { enfocarPrimerInvalido } from '../../../shared/formularios/formulario';
-
-// El rol propietario nunca se delega por invitación; el servidor también lo rechaza.
-const CODIGO_ROL_PROPIETARIO = 'PROPIETARIO';
-
-interface EnlaceEmitido {
-  enlace: string;
-  correo: string;
-  correoEnviado: boolean;
-}
-
-type CampoInvitacion = 'empleado' | 'sucursal' | 'rol';
-
-const CAMPO_API: Record<CampoInvitacion, string> = {
-  empleado: 'empleado_id',
-  sucursal: 'sucursal_id',
-  rol: 'rol_predeterminado_id',
-};
-
-const MENSAJES: Record<CampoInvitacion, string> = {
-  empleado: 'Elige a quién invitas.',
-  sucursal: 'Elige la sucursal donde trabajará.',
-  rol: 'Elige el rol que tendrá.',
-};
+import { Puesto } from '../puesto.models';
+import { PuestoService } from '../puesto.service';
 
 @Component({
   selector: 'app-invitacion-nueva',
-  imports: [FormsModule, RouterLink],
+  imports: [ModalComponent, FormsModule, RouterLink],
   templateUrl: './invitacion-nueva.html',
+  styles: ['.st-control{min-height:2.75rem;border-radius:.625rem} b{color:var(--st-guinda-texto)}'],
 })
 export class InvitacionNueva {
-  private readonly invitacionService = inject(InvitacionService);
-  private readonly empleadoService = inject(EmpleadoService);
-  private readonly rolService = inject(RolService);
-  private readonly feedback = inject(FeedbackService);
-  private readonly route = inject(ActivatedRoute);
+  readonly datos = inject(EquipoDatos);
+  private readonly servicio = inject(InvitacionService);
   private readonly router = inject(Router);
-  readonly contexto = inject(ContextoService);
-  readonly CREAR_NUEVO = CREAR_NUEVO;
-  readonly puedeCrearRol = computed(() => this.contexto.puede(PERMISOS.rolGestionar));
-
-  readonly invitables = signal<EmpleadoResumen[]>([]);
-  readonly roles = signal<RolResumen[]>([]);
-  readonly loading = signal(true);
-  readonly saving = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly enlaceEmitido = signal<EnlaceEmitido | null>(null);
-  readonly intentado = signal(false);
-  readonly camposServidor = signal<Record<string, string>>({});
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  // Permite llegar con el empleado o la sucursal ya elegidos desde sus pantallas.
-  readonly empleadoId = signal(this.route.snapshot.queryParamMap.get('empleado') ?? '');
-  readonly sucursalId = signal(
-    this.route.snapshot.queryParamMap.get('sucursal') ?? this.contexto.sucursal()?.id ?? '',
-  );
-  readonly rolId = signal('');
-
-  /** «+ Crear nuevo rol…» lleva a Roles y permisos. */
-  elegirRol(valor: string): void {
-    if (valor === CREAR_NUEVO) void this.router.navigate(['/roles-permisos/nuevo']);
-    else this.rolId.set(valor);
-  }
-
-  readonly negocio = computed(() => this.contexto.negocio());
-  readonly sucursales = computed(() => this.negocio()?.sucursales ?? []);
-  readonly empleado = computed(
-    () => this.invitables().find((item) => item.id === this.empleadoId()) ?? null,
-  );
+  private readonly feedback = inject(FeedbackService);
+  private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
   readonly sucursal = computed(
-    () => this.sucursales().find((item) => item.id === this.sucursalId()) ?? null,
+    () =>
+      this.datos.contexto
+        .negocio()
+        ?.sucursales.find((s) => s.id === this.parametros.get('sucursal')) ??
+      this.datos.contexto.sucursal(),
   );
-  readonly rol = computed(() => this.roles().find((item) => item.id === this.rolId()) ?? null);
-  readonly permisosDelRol = computed(() => {
-    const nombres: Record<string, string> = { negocios: 'Negocios', sucursales: 'Sucursales', roles: 'Roles y permisos', equipo: 'Equipo', catalogo: 'Catálogo', compras: 'Compras', precios: 'Costos y precios', inventario: 'Inventario', ventas: 'Ventas' };
-    const grupos = new Map<string, string[]>();
-    for (const permiso of this.rol()?.permisos_detalle ?? []) {
-      const seccion = nombres[permiso.codigo_modulo] ?? permiso.codigo_modulo;
-      grupos.set(seccion, [...(grupos.get(seccion) ?? []), permiso.nombre]);
-    }
-    return [...grupos].map(([seccion, permisos]) => ({ seccion, permisos }));
+  readonly puedeCrearRol = computed(() => this.datos.contexto.puede(PERMISOS.rolGestionar));
+  readonly puestos = signal<Puesto[]>([]);
+  readonly roles = signal<RolResumen[]>([]);
+  readonly error = signal('');
+  readonly saving = signal(false);
+  readonly invitables = computed(() =>
+    this.datos
+      .personas()
+      .filter(
+        (e) =>
+          e.correo &&
+          !e.tiene_cuenta &&
+          !['suspendido', 'terminado'].includes(e.estado) &&
+          !accesoVigente(e, this.datos.ahora()),
+      ),
+  );
+  readonly empleadoId = signal(this.parametros.get('empleado') ?? '');
+  readonly empleado = computed(() => this.invitables().find((e) => e.id === this.empleadoId()));
+  readonly sugerido = computed(() => {
+    const puesto = this.puestos().find((p) => p.id === this.empleado()?.puesto_id);
+    return this.roles().find((r) => r.id === puesto?.rol_sugerido_id);
   });
-  readonly completa = computed(() => Boolean(this.empleado() && this.sucursal() && this.rol()));
-  /** Iniciales del empleado elegido para el resumen; sin elección, un signo neutro. */
-  readonly inicialesEmpleado = computed(() => iniciales(this.empleado()?.nombre_completo));
-
+  readonly rolId = linkedSignal(() => {
+    this.empleadoId();
+    return this.sugerido()?.id ?? '';
+  });
   constructor() {
-    this.load();
+    const id = this.datos.negocioId()!;
+    forkJoin({
+      roles: inject(RolService).listar(id, false, true),
+      puestos: inject(PuestoService).listar(id),
+    }).subscribe({
+      next: (r) => {
+        this.roles.set(
+          r.roles.items.filter((x) => x.activo && x.codigo.toUpperCase() !== 'PROPIETARIO'),
+        );
+        this.puestos.set(r.puestos.items);
+      },
+      error: () => this.error.set('No fue posible cargar los puestos y roles.'),
+    });
   }
-
-  /** Un campo obligatorio muestra su error tras intentar emitir, o cuando el servidor lo rechaza. */
-  falta(campo: CampoInvitacion): boolean {
-    if (this.camposServidor()[CAMPO_API[campo]]) return true;
-    const valor = campo === 'empleado' ? this.empleadoId() : campo === 'sucursal' ? this.sucursalId() : this.rolId();
-    return this.intentado() && !valor;
+  cerrar() {
+    return this.router.navigate(['/equipo/invitaciones'], { replaceUrl: true });
   }
-
-  mensaje(campo: CampoInvitacion): string {
-    return this.camposServidor()[CAMPO_API[campo]] || MENSAJES[campo];
-  }
-
-  emitir(): void {
-    const negocio = this.negocio();
-    this.intentado.set(true);
-    this.camposServidor.set({});
-    if (!negocio || !this.completa()) {
-      enfocarPrimerInvalido(this.host.nativeElement);
-      return;
-    }
-    if (this.saving()) return;
+  emitir() {
+    const e = this.empleado(),
+      s = this.sucursal(),
+      rol = this.rolId();
+    if (!e || !s || !rol || this.saving()) return;
     this.saving.set(true);
-    this.enlaceEmitido.set(null);
-    this.invitacionService
-      .crear(negocio.id, {
-        empleado_id: this.empleadoId(),
-        sucursal_id: this.sucursalId(),
-        rol_predeterminado_id: this.rolId(),
+    this.servicio
+      .crear(this.datos.negocioId()!, {
+        empleado_id: e.id,
+        sucursal_id: s.id,
+        rol_predeterminado_id: rol,
       })
       .subscribe({
-        next: (creada) => {
-          this.saving.set(false);
-          this.intentado.set(false);
-          this.enlaceEmitido.set({
-            enlace: this.invitacionService.enlaceDeToken(creada.token),
-            correo: creada.invitacion.correo,
-            correoEnviado: creada.correo_enviado,
-          });
-          if (creada.correo_enviado) {
-            this.feedback.success('Invitación emitida', `Enviamos el enlace a ${creada.invitacion.correo}.`);
-          } else {
-            this.feedback.warning('No pudimos enviar el correo', 'Copia el enlace y compártelo.');
-          }
+        next: async (r) => {
+          this.datos.recargar();
+          await this.cerrar();
+          if (r.correo_enviado)
+            this.feedback.exito(
+              'Invitación enviada',
+              'Le llegará un correo para crear su acceso.',
+              VENCIMIENTO,
+            );
+          else this.feedback.error('No se pudo enviar el correo de invitación.');
         },
-        error: (response: HttpErrorResponse) => {
+        error: (e) => {
+          this.error.set(e.error?.mensaje || 'No fue posible enviar la invitación.');
           this.saving.set(false);
-          const cuerpo = response.error as { mensaje?: string; campos?: Record<string, string> } | null;
-          this.camposServidor.set(cuerpo?.campos ?? {});
-          enfocarPrimerInvalido(this.host.nativeElement);
-          this.feedback.error('No fue posible emitir la invitación', cuerpo?.mensaje ?? 'Intenta nuevamente.');
         },
       });
-  }
-
-  async copiar(enlace: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(enlace);
-      this.feedback.success('Enlace copiado');
-    } catch {
-      this.feedback.warning('Copia el enlace manualmente');
-    }
-  }
-
-  private load(): void {
-    const negocio = this.negocio();
-    if (!negocio) {
-      this.loading.set(false);
-      this.error.set('Selecciona un negocio para invitar empleados.');
-      return;
-    }
-    forkJoin({
-      empleados: this.empleadoService.listar(negocio.id),
-      roles: this.rolService.listar(negocio.id, false, true),
-    }).subscribe({
-      next: ({ empleados, roles }) => {
-        // Solo tiene sentido invitar a quien ya está registrado, tiene correo y aún no tiene cuenta.
-        this.invitables.set(
-          empleados.items.filter(
-            (empleado) =>
-              !empleado.tiene_cuenta &&
-              Boolean(empleado.correo) &&
-              empleado.estado !== 'suspendido' &&
-              empleado.estado !== 'terminado',
-          ),
-        );
-        this.roles.set(
-          roles.items.filter(
-            (rol) => rol.activo && rol.codigo.toUpperCase() !== CODIGO_ROL_PROPIETARIO,
-          ),
-        );
-        if (!this.empleado()) this.empleadoId.set('');
-        if (!this.sucursal()) this.sucursalId.set('');
-        this.loading.set(false);
-      },
-      error: (response: HttpErrorResponse) => {
-        this.loading.set(false);
-        this.error.set(
-          response.status === 403
-            ? 'No tienes permiso para invitar empleados en este negocio.'
-            : 'No fue posible cargar empleados y roles.',
-        );
-      },
-    });
   }
 }

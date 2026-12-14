@@ -1,6 +1,14 @@
 export type EstadoEmpleado = 'pendiente' | 'activo' | 'suspendido' | 'terminado';
 
+export interface RolEmpleado { id: string; nombre: string }
+
 export interface EmpleadoResumen {
+  readonly roles?: RolEmpleado[];
+  readonly ultima_invitacion?: {
+    estado: import('./invitacion.models').EstadoInvitacion;
+    expira_en: string;
+    aceptada_en: string | null;
+  } | null;
   id: string;
   negocio_id: string;
   numero_empleado: string | null;

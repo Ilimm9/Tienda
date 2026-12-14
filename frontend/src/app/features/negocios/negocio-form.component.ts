@@ -1,9 +1,10 @@
+import { ModalComponent } from '../../shared/ui/modal/modal.component';
+import { DireccionFormComponent } from '../negocios/direccion-form.component';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { FeedbackService } from '../../shared/feedback/feedback.service';
 import {
@@ -16,18 +17,7 @@ import {
 import { NegocioService } from './negocio.service';
 import { ContextoService } from '../../contexto/contexto.service';
 import { enfocarPrimerInvalido } from '../../shared/formularios/formulario';
-
-const CAMPOS_DOMICILIO = [
-  'calle',
-  'numero_exterior',
-  'numero_interior',
-  'colonia',
-  'codigo_postal',
-  'municipio',
-  'ciudad',
-  'estado',
-  'referencias',
-] as const;
+import { PERMISOS } from '../../contexto/permisos';
 
 const MONEDAS: Record<string, string> = {
   MXN: 'MXN · Peso mexicano',
@@ -41,31 +31,11 @@ const ZONAS: Record<string, string> = {
   'America/Tijuana': 'Baja California (UTC−8)',
 };
 
-/** Aproximación del identificador que generará la API; al editar se muestra el real. */
-function slugDe(nombre: string): string {
-  return nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
-function inicialesDe(nombre: string): string {
-  return (
-    nombre
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((palabra) => palabra[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase() || 'N'
-  );
-}
-
 @Component({
   selector: 'app-negocio-form',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, ModalComponent, DireccionFormComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: '../negocios/negocio-form.component.css',
   templateUrl: './negocio-form.component.html',
 })
 export class NegocioFormComponent {
@@ -79,14 +49,16 @@ export class NegocioFormComponent {
 
   readonly negocioId = this.route.snapshot.paramMap.get('negocioId');
   readonly editing = this.negocioId !== null;
+  readonly falloCarga = signal(false);
   readonly loading = signal(this.editing);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly fieldErrors = signal<Record<string, string>>({});
-  readonly slug = signal<string | null>(null);
-  readonly nombreGuardado = signal('');
+  readonly monedas = Object.entries(MONEDAS);
+  readonly zonas = Object.entries(ZONAS);
+  readonly direccion = signal<DireccionNegocio | null>(null);
   readonly domicilioAbierto = signal(false);
-  readonly regionalAbierta = signal(false);
+  readonly negocio = signal<NegocioDetalle | null>(null);
 
   readonly form = this.formBuilder.nonNullable.group({
     nombre_comercial: [
@@ -111,63 +83,29 @@ export class NegocioFormComponent {
     referencias: [''],
   });
 
-  /** Valores vivos para la vista previa y los indicadores de cada sección. */
-  private readonly valores = toSignal(this.form.valueChanges, {
-    initialValue: this.form.getRawValue(),
-  });
-
-  readonly vistaPrevia = computed(() => {
-    const valores = this.valores();
-    const nombre = valores.nombre_comercial?.trim() ?? '';
-    return {
-      nombre: nombre || 'Nombre comercial',
-      razon: valores.razon_social?.trim() || 'Sin razón social',
-      rfc: valores.rfc?.trim().toUpperCase() || '—',
-      slug: this.slug() ?? (slugDe(nombre) || '—'),
-      moneda: valores.codigo_moneda ?? 'MXN',
-      iniciales: inicialesDe(nombre),
-    };
-  });
-
-  readonly nombreListo = computed(
-    () => (this.valores().nombre_comercial?.trim().length ?? 0) >= 2,
-  );
-
-  /** Longitud y tipo de persona que corresponde al RFC capturado. */
-  readonly rfcAyuda = computed(() => {
-    const largo = this.valores().rfc?.trim().length ?? 0;
-    if (!largo) return { largo, valido: false, texto: '12 caracteres para persona moral, 13 para persona física.' };
-    if (largo === 12) return { largo, valido: true, texto: 'Persona moral' };
-    if (largo === 13) return { largo, valido: true, texto: 'Persona física' };
-    return { largo, valido: false, texto: `Faltan ${12 - Math.min(largo, 12)} caracteres para persona moral.` };
-  });
-
-  readonly monedaTexto = computed(() => MONEDAS[this.valores().codigo_moneda ?? ''] ?? this.valores().codigo_moneda);
-  readonly zonaTexto = computed(() => ZONAS[this.valores().zona_horaria ?? ''] ?? this.valores().zona_horaria);
-
   constructor() {
     if (this.negocioId) this.load(this.negocioId);
   }
 
-  irA(id: string): void {
-    this.host.nativeElement.querySelector(`#${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   submit(): void {
+    if (this.loading() || this.falloCarga()) return;
     this.form.markAllAsTouched();
     this.error.set(null);
     this.fieldErrors.set({});
     if (this.form.invalid) {
       // Una sección plegada con errores se abre para que el foco llegue al campo.
-      if (CAMPOS_DOMICILIO.some((campo) => this.form.controls[campo].invalid)) this.domicilioAbierto.set(true);
-      if (this.form.controls.codigo_moneda.invalid || this.form.controls.zona_horaria.invalid) this.regionalAbierta.set(true);
+      this.error.set('Revisa los campos marcados.');
       enfocarPrimerInvalido(this.host.nativeElement);
       return;
     }
     if (this.saving()) return;
 
     const value = this.form.getRawValue();
-    const address = this.addressPayload(value);
+    const address = this.domicilioAbierto() ? this.addressPayload(value) : null;
+    if (this.direccion() && this.domicilioAbierto() && !address) {
+      this.error.set('La dirección no puede quedar vacía');
+      return;
+    }
     this.saving.set(true);
 
     const request = this.negocioId
@@ -179,7 +117,7 @@ export class NegocioFormComponent {
           correo: this.nullable(value.correo)?.toLowerCase() ?? null,
           codigo_moneda: value.codigo_moneda,
           zona_horaria: value.zona_horaria,
-          direccion: address,
+          ...(address ? { direccion: address } : {}),
         } satisfies ActualizarNegocioPayload)
       : this.negocioService.crear({
           nombre_comercial: value.nombre_comercial.trim(),
@@ -206,8 +144,6 @@ export class NegocioFormComponent {
         this.error.set(apiError?.mensaje ?? 'No fue posible guardar el negocio.');
         const campos = apiError?.campos ?? {};
         this.fieldErrors.set(campos);
-        if (CAMPOS_DOMICILIO.some((campo) => campos[campo])) this.domicilioAbierto.set(true);
-        if (campos['codigo_moneda'] || campos['zona_horaria']) this.regionalAbierta.set(true);
       },
     });
   }
@@ -222,16 +158,46 @@ export class NegocioFormComponent {
     return field.invalid && (field.dirty || field.touched);
   }
 
-  cancelLink(): readonly string[] {
-    return this.negocioId ? ['/negocios', this.negocioId] : ['/negocios'];
+  cerrar(): void {
+    void this.router.navigate(this.negocioId ? ['/negocios', this.negocioId] : ['/negocios']);
+  }
+
+  /** Archivar vive en el pie de «Configurar», como en la sucursal (diseño 02 · Negocios). */
+  puedeArchivar(): boolean {
+    const negocio = this.negocio();
+    return !!negocio && negocio.estado === 'activo'
+      && this.contexto.puedeEn(negocio.id, PERMISOS.negocioArchivar, negocio.tipo_miembro === 'propietario');
+  }
+
+  async archivar(): Promise<void> {
+    const negocio = this.negocio();
+    if (!negocio || !this.puedeArchivar() || this.saving()) return;
+    const confirmado = await this.feedback.confirmDanger({
+      titulo: `Archivar ${negocio.nombre_comercial}`,
+      descripcion: 'El negocio dejará de estar disponible para operar, pero sus datos se conservarán.',
+      textoConfirmar: 'Sí, archivar',
+    });
+    if (!confirmado) return;
+    this.saving.set(true);
+    this.negocioService.archivar(negocio.id).subscribe({
+      next: () => {
+        this.feedback.success('Negocio archivado');
+        this.contexto.recargar().subscribe();
+        void this.router.navigate(['/negocios']);
+      },
+      error: (response: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.error.set(response.error?.mensaje ?? 'No fue posible archivar el negocio.');
+      },
+    });
   }
 
   private load(id: string): void {
     this.negocioService.obtener(id).subscribe({
       next: (business) => {
+        this.negocio.set(business);
         const address = business.direccion;
-        this.slug.set(business.slug);
-        this.nombreGuardado.set(business.nombre_comercial);
+        this.direccion.set(address);
         this.form.patchValue({
           nombre_comercial: business.nombre_comercial,
           razon_social: business.razon_social ?? '',
@@ -251,12 +217,12 @@ export class NegocioFormComponent {
           numero_interior: address?.numero_interior ?? '',
           referencias: address?.referencias ?? '',
         });
-        this.domicilioAbierto.set(CAMPOS_DOMICILIO.some((campo) => Boolean(address?.[campo]?.trim())));
         this.loading.set(false);
       },
       error: (response: HttpErrorResponse) => {
         this.loading.set(false);
-        this.error.set(
+        this.falloCarga.set(true);
+    this.error.set(
           (response.error as ApiErrorResponse | null)?.mensaje ??
             'No fue posible cargar el negocio.',
         );
@@ -280,7 +246,7 @@ export class NegocioFormComponent {
     ];
     if (!optionalValues.some((item) => item.trim())) return null;
     return {
-      codigo_pais: value.codigo_pais.trim().toUpperCase() || 'MX',
+      codigo_pais: 'MX',
       estado: this.nullable(value.estado),
       municipio: this.nullable(value.municipio),
       ciudad: this.nullable(value.ciudad),

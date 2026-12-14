@@ -151,6 +151,8 @@ func responderDatosInvalidosSucursal(c *gin.Context) {
 func responderErrorSucursal(c *gin.Context, err error) {
 	var validation *application.ErrorValidacion
 	switch {
+	case errors.Is(err, application.ErrDireccionVacia):
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"codigo": "DATOS_INVALIDOS", "mensaje": err.Error(), "campos": gin.H{"direccion": err.Error()}})
 	case errors.As(err, &validation):
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
 			"codigo": "DATOS_INVALIDOS", "mensaje": validation.Error(), "campos": validation.Campos,

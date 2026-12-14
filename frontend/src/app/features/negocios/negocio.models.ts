@@ -59,7 +59,7 @@ export interface ActualizarNegocioPayload {
   correo: string | null;
   codigo_moneda: string;
   zona_horaria: string;
-  direccion: Omit<DireccionNegocio, 'id'> | null;
+  direccion?: Omit<DireccionNegocio, 'id'> | null;
 }
 
 export interface ApiErrorResponse {

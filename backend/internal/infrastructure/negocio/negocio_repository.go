@@ -141,10 +141,13 @@ func (r *NegocioRepository) Crear(ctx context.Context, usuarioID uuid.UUID, slug
 func (r *NegocioRepository) Actualizar(ctx context.Context, usuarioID, negocioID uuid.UUID, input domain.ActualizarNegocioInput) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var negocio domain.Negocio
+		if err := bloquearAccesoNegocio(tx, negocioID); err != nil {
+			return err
+		}
 		if err := tx.Table("negocios AS n").Select("n.*").
 			Joins("JOIN membresias_negocio m ON m.negocio_id = n.id").
-			Where("n.id = ? AND m.usuario_id = ? AND m.estado = 'activo' AND m.tipo_miembro = 'propietario'", negocioID, usuarioID).
-			Take(&negocio).Error; err != nil {
+			Where("n.id = ? AND m.usuario_id = ? AND m.estado = 'activo'", negocioID, usuarioID).
+			Where(membresiaHabilitada).Take(&negocio).Error; err != nil {
 			return negocioNoEncontrado(err)
 		}
 
@@ -155,7 +158,7 @@ func (r *NegocioRepository) Actualizar(ctx context.Context, usuarioID, negocioID
 			}
 		}
 		if input.Direccion.Set {
-			if err := actualizarDireccion(tx, &negocio, input.Direccion.Value); err != nil {
+			if err := actualizarDireccion(tx, &negocio, negocio.DireccionID, input.Direccion.Value); err != nil {
 				return err
 			}
 		}
@@ -243,47 +246,26 @@ func agregarOptional(values map[string]interface{}, key string, optional domain.
 	}
 }
 
-func actualizarDireccion(tx *gorm.DB, negocio *domain.Negocio, input *domain.ActualizarDireccionInput) error {
-	if input == nil {
-		if negocio.DireccionID == nil {
+func actualizarDireccion(tx *gorm.DB, titular any, direccionID *uuid.UUID, input *domain.ActualizarDireccionInput) error {
+	if input == nil || !input.TieneContenido() {
+		if direccionID == nil {
 			return nil
 		}
-		oldID := *negocio.DireccionID
-		if err := tx.Model(&domain.Negocio{}).Where("id = ?", negocio.ID).Update("direccion_id", nil).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&domain.Direccion{}, "id = ?", oldID).Error
+		return application.ErrDireccionVacia
 	}
 
 	values := direccionUpdates(*input)
-	if negocio.DireccionID == nil {
-		if !direccionUpdateTieneContenido(*input) {
-			return nil
-		}
+	if direccionID == nil {
 		direccion := domain.Direccion{CodigoPais: "MX"}
 		aplicarDireccionUpdates(&direccion, *input)
 		if err := tx.Create(&direccion).Error; err != nil {
 			return err
 		}
-		return tx.Model(&domain.Negocio{}).Where("id = ?", negocio.ID).Update("direccion_id", direccion.ID).Error
+		return tx.Model(titular).Update("direccion_id", direccion.ID).Error
 	}
 
 	values["actualizado_en"] = time.Now().UTC()
-	if err := tx.Model(&domain.Direccion{}).Where("id = ?", *negocio.DireccionID).Updates(values).Error; err != nil {
-		return err
-	}
-	var direccion domain.Direccion
-	if err := tx.First(&direccion, "id = ?", *negocio.DireccionID).Error; err != nil {
-		return err
-	}
-	if direccionTieneContenido(direccion) {
-		return nil
-	}
-	oldID := *negocio.DireccionID
-	if err := tx.Model(&domain.Negocio{}).Where("id = ?", negocio.ID).Update("direccion_id", nil).Error; err != nil {
-		return err
-	}
-	return tx.Delete(&domain.Direccion{}, "id = ?", oldID).Error
+	return tx.Model(&domain.Direccion{}).Where("id = ?", *direccionID).Updates(values).Error
 }
 
 func direccionUpdates(input domain.ActualizarDireccionInput) map[string]interface{} {
@@ -332,18 +314,6 @@ func aplicarDireccionUpdates(direccion *domain.Direccion, input domain.Actualiza
 	if input.Referencias.Set {
 		direccion.Referencias = input.Referencias.Value
 	}
-}
-
-func direccionUpdateTieneContenido(input domain.ActualizarDireccionInput) bool {
-	return input.Estado.Value != nil || input.Municipio.Value != nil || input.Ciudad.Value != nil ||
-		input.Colonia.Value != nil || input.CodigoPostal.Value != nil || input.Calle.Value != nil ||
-		input.NumeroExterior.Value != nil || input.NumeroInterior.Value != nil || input.Referencias.Value != nil
-}
-
-func direccionTieneContenido(input domain.Direccion) bool {
-	return input.Estado != nil || input.Municipio != nil || input.Ciudad != nil || input.Colonia != nil ||
-		input.CodigoPostal != nil || input.Calle != nil || input.NumeroExterior != nil ||
-		input.NumeroInterior != nil || input.Referencias != nil
 }
 
 func normalizarErrorPostgres(err error) error {

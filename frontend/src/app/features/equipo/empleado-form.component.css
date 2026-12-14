@@ -1,0 +1,56 @@
+.empleado-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: none;
+}
+.empleado-codigo {
+  display: flex;
+  gap: 0.5rem;
+}
+.st-control {
+  min-width: 0;
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+}
+.st-casilla {
+  min-height: 2.75rem;
+}
+.st-casilla span {
+  margin-left: auto;
+}
+.empleado-invitar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+  padding-top: 0.75rem;
+}
+.st-enlace {
+  align-self: flex-start;
+  color: var(--st-verde-texto);
+  border: 0;
+  background: none;
+  font-size: 0.8125rem;
+}
+b,
+.empleado-suspender {
+  color: var(--st-guinda-texto);
+}
+.empleado-suspender {
+  margin-right: auto;
+}
+h3 {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+@media (width <= 40rem) {
+  .empleado-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

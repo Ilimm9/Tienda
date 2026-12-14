@@ -1,132 +1,159 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <h1>Empleados</h1>
-      <p class="descripcion">
-        Personas que colaboran en
-        <strong>{{ contexto.negocio()?.nombre_comercial || 'tu negocio' }}</strong>, tengan cuenta o no.
-      </p>
+<section
+  class="st-tarjeta"
+  aria-label="Lista de empleados"
+  [attr.aria-busy]="datos.empleados.isLoading()"
+>
+  <div class="equipo-filtros">
+    <label class="st-buscador"
+      ><i class="pi pi-search"></i
+      ><input
+        type="search"
+        aria-label="Buscar empleados"
+        placeholder="Nombre, código o correo"
+        [value]="buscar()"
+        (input)="buscar.set($any($event.target).value)"
+    /></label>
+    <div class="st-segmentado" role="group" aria-label="Estado">
+      @for (t of estados(); track t.valor) {
+        <button
+          class="st-segmentado__opcion"
+          [attr.aria-pressed]="estado() === t.valor"
+          (click)="estado.set(t.valor)"
+        >
+          {{ t.texto }} <span class="st-segmentado__cuenta">{{ t.total }}</span>
+        </button>
+      }
     </div>
-    @if (puedeGestionar()) {
-      <a class="boton" [routerLink]="['nuevo']"><i class="pi pi-plus" aria-hidden="true"></i>Nuevo empleado</a>
-    }
-  </header>
-
-  @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
-  }
-
-  <section class="tabla-tarjeta" aria-label="Lista de empleados" [attr.aria-busy]="loading()">
-    <div class="tabla-barra">
-      <form class="campo-grupo max-w-[380px]" role="search" (ngSubmit)="search()">
-        <i class="pi pi-search" aria-hidden="true"></i>
-        <label class="sr-only" for="employee-search">Buscar por nombre, número o correo</label>
-        <input
-          id="employee-search"
-          type="search"
-          name="buscar"
-          placeholder="Buscar por nombre, número o correo"
-          [ngModel]="buscar()"
-          (ngModelChange)="updateSearch($event)"
-        />
-        @if (buscar()) {
-          <button type="button" class="campo-grupo__accion" aria-label="Limpiar búsqueda" (click)="clearSearch()">
-            <i class="pi pi-times" aria-hidden="true"></i>
-          </button>
-        }
-      </form>
-
-      <div class="segmentado ml-auto" role="group" aria-label="Filtrar empleados por estado">
-        @for (opcion of estados; track opcion.valor) {
-          <button
-            type="button"
-            class="segmentado__opcion"
-            [attr.aria-pressed]="estado() === opcion.valor"
-            (click)="setEstado(opcion.valor)"
-          >
-            {{ opcion.etiqueta }}
-          </button>
-        }
-      </div>
-    </div>
-
-    @if (loading()) {
-      <p class="estado-vacio" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando empleados…</p>
-    } @else if (!error()) {
-      <p-table
-        [value]="empleados()"
-        [paginator]="empleados().length > 10"
-        [rows]="10"
-        [rowsPerPageOptions]="[10, 25, 50]"
-        [showCurrentPageReport]="true"
-        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} empleados"
-        class="app-table app-table--empleados"
-        responsiveLayout="scroll"
-      >
-        <ng-template #header>
-          <tr>
-            <th>Empleado</th>
-            <th>Puesto</th>
-            <th>Contacto</th>
-            <th>Estado</th>
-            <th>Acceso</th>
-            <th class="text-right!">Acciones</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-empleado>
+    <select
+      class="st-control"
+      aria-label="Filtrar por acceso"
+      [value]="acceso()"
+      (change)="acceso.set($any($event.target).value)"
+    >
+      @for (a of accesos(); track a.valor) {
+        <option [value]="a.valor">{{ a.texto }} ({{ a.total }})</option>
+      }
+    </select>
+  </div>
+  <div class="st-tabla-desplazable">
+    <table class="st-tabla equipo-personal">
+      <thead>
+        <tr>
+          <th>Empleado</th>
+          <th>Puesto</th>
+          <th>Rol</th>
+          <th>Sucursal</th>
+          <th>Contacto</th>
+          <th>Acceso</th>
+          <th>Estado</th>
+          <th aria-label="Acciones"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of visibles(); track f.e.id) {
+          @let e = f.e;
           <tr>
             <td>
-              <span class="tabla-persona">
-                <span class="avatar" [class]="avatarDeEstado(empleado.estado)" aria-hidden="true">{{ iniciales(empleado.nombre_completo) }}</span>
-                <span class="min-w-0">
-                  <a class="enlace-fila block truncate" [routerLink]="[empleado.id]">{{ empleado.nombre_completo }}</a>
-                  @if (empleado.numero_empleado) {
-                    <span class="codigo">{{ empleado.numero_empleado }}</span>
-                  }
-                </span>
-              </span>
+              <span class="equipo-persona"
+                ><span class="equipo-iniciales" aria-hidden="true">{{
+                  iniciales(e.nombre_completo)
+                }}</span
+                ><a [routerLink]="[e.id]" class="st-tabla__fuerte"
+                  >{{ e.nombre_completo
+                  }}<span class="st-tabla__sub st-mono">{{ e.numero_empleado || '—' }}</span></a
+                ></span
+              >
             </td>
-            <td>{{ empleado.puesto || '—' }}</td>
-            <td>
-              <span class="block truncate">{{ empleado.correo || 'Sin correo' }}</span>
-              <span class="secundario">{{ empleado.telefono || 'Sin teléfono' }}</span>
-            </td>
-            <td>
-              <span class="pastilla" [class]="pastillaDeEstado(empleado.estado)">{{ etiquetaEstado(empleado.estado) }}</span>
-            </td>
-            <td>
-              @if (empleado.tiene_cuenta) {
-                <span class="pastilla pastilla--plana pastilla--exito">Cuenta vinculada</span>
+            <td>{{ e.puesto || '—' }}</td>
+            <td class="equipo-rol">
+              @if (f.roles[0]; as primero) {
+                @if (puedeVerRol()) {
+                  <button
+                    [attr.aria-label]="'Ver qué puede hacer el rol ' + primero.nombre"
+                    (click)="rol.set(primero.id)"
+                  >
+                    {{ primero.nombre }}
+                  </button>
+                } @else {
+                  {{ primero.nombre }}
+                }
+                @if (f.roles.length > 1) {
+                  <span class="equipo-tenue"> +{{ f.roles.length - 1 }}</span>
+                }
               } @else {
-                <span class="pastilla pastilla--plana pastilla--neutra">Sin cuenta</span>
+                <span class="equipo-tenue">—</span>
               }
             </td>
-            <td class="text-right!">
-              <span class="acciones-fila">
-                @if (puedeGestionar()) {
-                  <a class="icono-accion" [routerLink]="[empleado.id, 'editar']" [attr.aria-label]="'Editar a ' + empleado.nombre_completo" title="Editar">
-                    <i class="pi pi-pencil" aria-hidden="true"></i>
-                  </a>
+            <td class="equipo-sucursal">{{ sucursales.value()[e.id] || '—' }}</td>
+            <td class="equipo-contacto">
+              {{ e.correo || '—'
+              }}<span class="st-tabla__sub">{{ telefono(e.telefono) || '—' }}</span>
+            </td>
+            <td class="equipo-acceso">
+              <span
+                class="st-estado"
+                [class.st-estado--neutro]="!e.tiene_cuenta && f.acceso.accion !== 'Reenviar'"
+                [class.st-estado--verde]="e.tiene_cuenta"
+                [class.st-estado--guinda]="f.acceso.accion === 'Reenviar'"
+                >{{ f.acceso.texto }}</span
+              >
+              @if (f.acceso.nota) {
+                <span class="st-tabla__sub">{{ f.acceso.nota }}</span>
+              }
+              @if (e.estado !== 'suspendido' && e.estado !== 'terminado') {
+                @if (f.acceso.accion === 'Reenviar' && f.i && datos.puedeEnviar()) {
+                  <button [disabled]="datos.enviando()" (click)="datos.reenviar(f.i)">
+                    Reenviar
+                  </button>
                 }
-                <a class="icono-accion" [routerLink]="[empleado.id]" [attr.aria-label]="'Ver detalle de ' + empleado.nombre_completo" title="Ver detalle">
-                  <i class="pi pi-chevron-right" aria-hidden="true"></i>
-                </a>
-              </span>
+                @if (f.acceso.accion === 'Invitar' && datos.puedeInvitar()) {
+                  <a routerLink="/equipo/invitaciones/nueva" [queryParams]="{ empleado: e.id }"
+                    >Invitar</a
+                  >
+                }
+                @if (f.acceso.accion === 'Agregar correo' && puedeEditar()) {
+                  <a [routerLink]="[e.id, 'editar']">Agregar correo</a>
+                }
+              }
+            </td>
+            <td>
+              <span
+                class="st-estado"
+                [class.st-estado--verde]="e.estado === 'activo'"
+                [class.st-estado--guinda]="e.estado === 'suspendido'"
+                [class.st-estado--neutro]="e.estado === 'pendiente' || e.estado === 'terminado'"
+                >{{ etiquetas[e.estado] }}</span
+              >
+            </td>
+            <td>
+              @if (puedeEditar()) {
+                <a
+                  class="st-boton st-boton--icono"
+                  [routerLink]="[e.id, 'editar']"
+                  [attr.aria-label]="'Editar ' + e.nombre_completo"
+                  ><i class="pi pi-pencil"></i
+                ></a>
+              }
             </td>
           </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="6">
-              <p class="estado-vacio estado-vacio--guiado">
-                <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-users"></i></span>
-                <strong>Sin empleados con este filtro</strong>
-                <span>Cambia el estado o la búsqueda{{ puedeGestionar() ? ', o registra a alguien nuevo' : '' }}.</span>
-              </p>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    }
-  </section>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (!filtrados().length) {
+    <p class="st-tabla__vacia">
+      {{
+        datos.empleados.error()
+          ? 'No fue posible cargar los empleados.'
+          : datos.empleados.isLoading()
+            ? 'Cargando…'
+            : 'Sin empleados con este filtro'
+      }}
+    </p>
+  }
+  <app-paginador-equipo [total]="filtrados().length" [(pagina)]="pagina" />
 </section>
+@if (rol()) {
+  <app-ventana-rol [id]="rol()" (cerrar)="rol.set('')" />
+}
+<router-outlet />

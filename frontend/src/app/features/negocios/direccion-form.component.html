@@ -1,0 +1,22 @@
+@if (abierta()) {
+  <div class="dir-cab"><h3>{{ titulo() }}</h3>
+    @if (!existente()) { <button type="button" class="quitar" (click)="plegar()">Quitar</button> }
+  </div>
+  <div class="rejilla direccion" [formGroup]="grupo()">
+    <label class="dato doble"><span>Calle</span><input formControlName="calle"></label>
+    <label class="dato"><span>Núm. ext.</span><input formControlName="numero_exterior"></label>
+    <label class="dato"><span>Núm. int.</span><input formControlName="numero_interior"></label>
+    <label class="dato doble"><span>Colonia</span><input formControlName="colonia"></label>
+    <label class="dato"><span>Código postal</span><input formControlName="codigo_postal" inputmode="numeric" maxlength="12"></label>
+    <label class="dato"><span>Municipio o alcaldía</span><input formControlName="municipio"></label>
+    <label class="dato doble"><span>Ciudad</span><input formControlName="ciudad"></label>
+    <label class="dato doble"><span>Estado</span><input formControlName="estado"></label>
+    <label class="dato ancho"><span>Referencias</span><textarea rows="2" formControlName="referencias"></textarea></label>
+  </div>
+} @else if (existente(); as d) {
+  <div class="dir-res"><div><span class="dir-etiqueta">{{ titulo() }}</span><span>{{ resumen() }}</span></div>
+    <button type="button" class="st-boton st-boton--secundario st-boton--compacto" (click)="abierta.set(true)">Editar</button>
+  </div>
+} @else {
+  <button type="button" class="agregar" (click)="abrir()"><i class="pi pi-plus" aria-hidden="true"></i>Agregar {{ titulo().toLowerCase() }}</button>
+}

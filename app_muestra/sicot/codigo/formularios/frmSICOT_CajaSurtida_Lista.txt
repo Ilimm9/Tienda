@@ -1,0 +1,314 @@
+Version =21
+VersionRequired =20
+PublishOption =1
+Begin Form
+    AutoResize = NotDefault
+    RecordSelectors = NotDefault
+    NavigationButtons = NotDefault
+    AllowDesignChanges = NotDefault
+    ScrollBars =2
+    TabularFamily =0
+    BorderStyle =0
+    PictureAlignment =2
+    DatasheetGridlinesBehavior =3
+    GridY =10
+    Width =12500
+    DatasheetFontHeight =11
+    ItemSuffix =9
+    Right =20235
+    Bottom =9975
+    DatasheetGridlinesColor =15263976
+    RecordSource ="SELECT * FROM SICOT_TMP_CAJA_SURTIDA ORDER BY EsNuevo, NombreCompleto; "
+    Caption ="Variantes Caja Surtida"
+    DatasheetFontName ="Aptos"
+    FilterOnLoad =0
+    ShowPageMargins =0
+    DisplayOnSharePointSite =1
+    DatasheetAlternateBackColor =15921906
+    DatasheetGridlinesColor12 =0
+    FitToScreen =1
+    DatasheetBackThemeColorIndex =1
+    BorderThemeColorIndex =3
+    ThemeFontIndex =1
+    ForeThemeColorIndex =0
+    AlternateBackThemeColorIndex =1
+    AlternateBackShade =95.0
+    NoSaveCTIWhenDisabled =1
+    Begin
+        Begin TextBox
+            AddColon = NotDefault
+            FELineBreak = NotDefault
+            TextFontFamily =0
+            BorderLineStyle =0
+            Width =1701
+            LabelX =-1701
+            FontSize =11
+            BorderColor =10921638
+            ForeColor =4210752
+            FontName ="Aptos"
+            AsianLineBreak =1
+            GridlineColor =10921638
+            BackThemeColorIndex =1
+            BorderThemeColorIndex =1
+            BorderShade =65.0
+            ThemeFontIndex =1
+            ForeThemeColorIndex =0
+            ForeTint =75.0
+            GridlineThemeColorIndex =1
+            GridlineShade =65.0
+        End
+        Begin Section
+            Height =390
+            Name ="Detalle"
+            AutoHeight =1
+            AlternateBackColor =15921906
+            AlternateBackThemeColorIndex =1
+            AlternateBackShade =95.0
+            Begin
+                Begin TextBox
+                    Visible = NotDefault
+                    OverlapFlags =93
+                    IMESentenceMode =3
+                    Width =100
+                    Height =100
+                    Name ="txtIdTmp"
+                    ControlSource ="IdTmp"
+
+                    LayoutCachedWidth =100
+                    LayoutCachedHeight =100
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =247
+                    TextAlign =1
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Top =20
+                    Width =4100
+                    Height =320
+                    FontSize =8
+                    TabIndex =1
+                    BackColor =16579320
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtNombreVar"
+                    ControlSource ="NombreCompleto"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =4100
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =1
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =4150
+                    Top =20
+                    Width =1750
+                    Height =320
+                    FontSize =8
+                    TabIndex =2
+                    BackColor =16579320
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtCodigoVar"
+                    ControlSource ="CodigoBarras"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =4150
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =5900
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    OverlapFlags =85
+                    TextAlign =2
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =5950
+                    Top =20
+                    Width =900
+                    Height =320
+                    FontSize =8
+                    TabIndex =3
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtPiezasVar"
+                    ControlSource ="Piezas"
+                    Format ="0"
+                    AfterUpdate ="=SICOT_07_GuardarPiezasSurtida()"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =5950
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =6850
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =3
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =6900
+                    Top =20
+                    Width =1200
+                    Height =320
+                    FontSize =8
+                    TabIndex =4
+                    BackColor =16579320
+                    BorderColor =15328737
+                    Name ="txtPrecioVentaVar"
+                    ControlSource ="=IIf([EsNuevo],[PrecioVentaSugerido],[PrecioVentaOdoo])"
+                    Format ="$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =6900
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =8100
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =3
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =8150
+                    Top =20
+                    Width =1250
+                    Height =320
+                    FontSize =8
+                    TabIndex =5
+                    BackColor =16579320
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtCostoOdooVar"
+                    ControlSource ="CosteOdoo"
+                    Format ="$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =8150
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =9400
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =3
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =9450
+                    Top =20
+                    Width =1250
+                    Height =320
+                    FontSize =8
+                    TabIndex =6
+                    BackColor =16579320
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtCostoNuevoVar"
+                    ControlSource ="CostoNuevo"
+                    Format ="$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =9450
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =10700
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =3
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =10750
+                    Top =20
+                    Width =1100
+                    Height =320
+                    FontSize =8
+                    TabIndex =7
+                    BackColor =16579320
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtImporteVar"
+                    ControlSource ="ImporteAsignado"
+                    Format ="$#,##0.00"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =10750
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =11850
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+                Begin TextBox
+                    Locked = NotDefault
+                    TabStop = NotDefault
+                    OverlapFlags =85
+                    TextAlign =2
+                    TextFontFamily =34
+                    IMESentenceMode =3
+                    Left =11900
+                    Top =20
+                    Width =600
+                    Height =320
+                    FontSize =8
+                    TabIndex =8
+                    BackColor =16579320
+                    BorderColor =15328737
+                    ForeColor =2500134
+                    Name ="txtEstadoVar"
+                    ControlSource ="EstadoCosto"
+                    FontName ="Segoe UI"
+
+                    LayoutCachedLeft =11900
+                    LayoutCachedTop =20
+                    LayoutCachedWidth =12500
+                    LayoutCachedHeight =340
+                    BackThemeColorIndex =-1
+                    BorderThemeColorIndex =-1
+                    ThemeFontIndex =-1
+                    ForeThemeColorIndex =-1
+                End
+            End
+        End
+    End
+End

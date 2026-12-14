@@ -16,6 +16,19 @@ describe('rutas principales', () => {
     );
   const visitantes = () => authShell()?.children?.find((route) => route.path === '');
 
+  it('redirige los enlaces anteriores conservando los parámetros', () => {
+    const destinos = routes.find(r => r.canActivateChild)?.children ?? [];
+    for (const [anterior, actual] of [
+      ['equipo/puestos', 'permisos/puestos'],
+      ['roles-permisos', 'permisos/roles'],
+      ['roles-permisos/nuevo', 'permisos/roles/nuevo'],
+      ['roles-permisos/:rolId', 'permisos/roles/:rolId'],
+      ['roles-permisos/miembros/:membresiaId', 'permisos/roles/miembros/:membresiaId'],
+    ]) {
+      expect(destinos.find(r => r.path === anterior)).toMatchObject({redirectTo: actual, pathMatch: 'full'});
+    }
+  });
+
   it('agrupa todas las pantallas de acceso bajo el shell persistente', () => {
     expect(authShell()?.loadComponent).toBeDefined();
     expect(visitantes()?.children?.map((route) => route.path)).toEqual([

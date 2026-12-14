@@ -1,5 +1,13 @@
 /* Topbar índigo: único bloque oscuro de la app (opción G). Los menús desplegables siguen blancos. */
 :host {
+  /* Topbar grafito (ajuste de compras): solo cambian los tonos; las variables se redefinen aquí y no en
+     :root porque sucursales, invitación y plataforma también usan --brand-ink*. */
+  --brand-ink: #1c1c1c;
+  --brand-ink-raised: #262626;
+  --brand-ink-hover: #2e2e2e;
+  --brand-ink-line: #3a3a3a;
+  --brand-ink-muted: #a3a3a3;
+  --brand-ink-text: #d9d9d9;
   position: relative;
   z-index: 30;
   display: block;
@@ -86,87 +94,45 @@
 
 .context-loading { color: var(--brand-ink-muted); font-size: 12px; }
 
-.context-menu { margin-right: 4px; }
-
-.context-button {
+/* Sucursal actual: texto discreto; el clic abre el modal para cambiar sucursal o empresa. */
+.sucursal-button {
   display: flex;
-  min-width: 230px;
-  max-width: 320px;
-  min-height: 46px;
+  max-width: 260px;
+  min-height: 40px;
   align-items: center;
-  gap: 10px;
-  padding: 5px 11px 5px 6px;
-  color: #fff;
-  border: 1px solid var(--brand-ink-line);
-  border-radius: 12px;
-  background: var(--brand-ink-raised);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease;
-}
-
-.context-button:hover,
-.context-button[aria-expanded='true'] {
-  border-color: var(--brand-ink-muted);
-  background: var(--brand-ink-hover);
-}
-
-.context-icon,
-.context-dropdown-icon,
-.option-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  color: var(--primary);
-  background: var(--primary-soft);
-}
-
-/* Toque cálido del mosaico: el contexto de trabajo va sobre salvia. */
-.context-icon { width: 34px; height: 34px; border-radius: 9px; color: var(--tone-sage-text); background: var(--tone-sage); }
-.context-copy { display: grid; min-width: 0; flex: 1; gap: 2px; }
-.context-copy strong,
-.context-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.context-copy strong { font-size: 13px; }
-.context-copy small { color: var(--brand-ink-muted); font-size: 11.5px; }
-.context-chevron { color: var(--brand-ink-muted); font-size: 10px; transition: transform 150ms ease; }
-.context-button[aria-expanded='true'] .context-chevron { transform: rotate(180deg); }
-
-.context-dropdown { width: min(410px, calc(100vw - 24px)); padding: 0; overflow: hidden; }
-.context-dropdown-header { display: flex; gap: 12px; padding: 17px 18px; border-bottom: 1px solid var(--border); background: var(--background); }
-.context-dropdown-icon { width: 38px; height: 38px; border-radius: 10px; font-size: 17px; }
-.context-dropdown-header strong { font-size: 14px; }
-.context-dropdown-header p { margin: 3px 0 0; }
-.context-section { padding: 15px 16px; }
-.context-section + .context-section { border-top: 1px solid var(--border); }
-.context-section-label { display: block; margin: 0 0 8px 4px; color: var(--text-subtle); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.context-options { display: grid; max-height: 210px; gap: 6px; overflow-y: auto; }
-.context-option {
-  display: flex;
-  width: 100%;
-  min-height: 52px;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  color: var(--text);
-  border: 1px solid transparent;
+  gap: 8px;
+  margin-right: 6px;
+  padding: 0 12px;
+  color: var(--brand-ink-text);
+  border: 0;
   border-radius: 10px;
   background: transparent;
   font: inherit;
-  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
 }
-.context-option:hover { background: var(--surface-hover); }
-.context-option.active { border-color: var(--primary-border); background: var(--primary-soft); }
-.option-icon { width: 34px; height: 34px; border-radius: 9px; }
-.option-icon.branch { color: var(--success); background: var(--success-soft); }
-.context-option > span:nth-child(2) { display: grid; min-width: 0; flex: 1; gap: 2px; }
-.context-option strong,
-.context-option small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.context-option strong { font-size: 13px; }
-.context-option small { color: var(--text-muted); font-size: 11px; }
-.option-check { color: var(--primary); }
-.empty-branch { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border: 1px dashed var(--primary-border); border-radius: 10px; background: var(--primary-soft); font-size: 13px; font-weight: 700; }
+
+.sucursal-button:hover {
+  color: #fff;
+  background: var(--brand-ink-hover);
+}
+
+.sucursal-button .pi-map-marker {
+  color: var(--brand-ink-muted);
+  font-size: 13px;
+}
+
+.sucursal-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sucursal-chevron {
+  color: var(--brand-ink-muted);
+  font-size: 10px;
+}
 
 .account-avatar {
   display: grid;
@@ -226,8 +192,12 @@
 }
 
 .account-label {
+  max-width: 180px;
+  overflow: hidden;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-chevron {
@@ -237,7 +207,7 @@
 
 .topbar .icon-button:focus-visible,
 .topbar .account-button:focus-visible,
-.topbar .context-button:focus-visible,
+.topbar .sucursal-button:focus-visible,
 .brand-home:focus-visible {
   outline: 2px solid rgb(255 255 255 / 70%);
   outline-offset: 2px;
@@ -273,27 +243,76 @@
   font-size: 11px;
 }
 
-.account-dropdown strong {
-  display: block;
-  overflow: hidden;
-  font-size: 13px;
-  text-overflow: ellipsis;
+/* Menú de cuenta sobrio: identidad arriba y dos filas simples. */
+.account-dropdown {
+  width: min(260px, calc(100vw - 24px));
+  padding: 6px;
+  border-color: var(--st-linea);
+  border-radius: 14px;
+  font-family: var(--st-fuente);
 }
 
-.account-dropdown button {
+.account-identity {
+  display: grid;
+  gap: 2px;
+  padding: 10px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--st-linea-suave);
+}
+
+.account-identity strong,
+.account-identity span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-identity strong {
+  color: var(--st-tinta);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account-identity span {
+  color: var(--st-texto-sec);
+  font-size: 12px;
+}
+
+.account-options {
+  display: grid;
+}
+
+.account-option {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  min-height: 38px;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   padding: 0 10px;
-  margin-top: 14px;
-  color: var(--danger);
+  color: var(--st-texto-2);
   border: 0;
-  border-radius: 6px;
-  background: var(--danger-soft);
+  border-radius: 8px;
+  background: transparent;
   font: inherit;
+  font-size: 13px;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.account-option i {
+  color: var(--st-texto-tenue);
+  font-size: 13px;
+}
+
+.account-option:hover {
+  color: var(--st-tinta);
+  background: var(--st-superficie-suave);
+  text-decoration: none;
+}
+
+.account-option--salir:hover,
+.account-option--salir:hover i {
+  color: var(--st-guinda-texto);
 }
 
 .dropdown :focus-visible {
@@ -313,9 +332,17 @@
 }
 
 @media (max-width: 899px) {
-  .context-button {
-    min-width: 0;
-    max-width: 220px;
+  .sucursal-button {
+    max-width: 160px;
+  }
+
+  .account-label,
+  .account-chevron {
+    display: none;
+  }
+
+  .account-button {
+    padding: 4px;
   }
 }
 
@@ -334,21 +361,9 @@
     padding-left: 10px;
   }
 
-  .account-label,
-  .account-chevron {
-    display: none;
-  }
-
-  .account-button {
-    padding: 4px;
-  }
-
   .topbar-actions { gap: 2px; }
-  .context-menu { margin-right: 0; }
-  .context-button { width: 46px; padding: 5px; justify-content: center; border-radius: 12px; }
-  .context-copy,
-  .context-chevron { display: none; }
-  .context-dropdown { position: fixed; top: 70px; right: 8px; left: 8px; width: auto; max-height: calc(100dvh - 82px); overflow-y: auto; }
+  .sucursal-button { max-width: 120px; margin-right: 0; padding: 0 8px; }
+  .sucursal-chevron { display: none; }
 }
 
 .context-vacio { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 14px; color: #d6d7ec; border: 1px dashed #6c6eb0; border-radius: 12px; font-weight: 500; text-decoration: none; }

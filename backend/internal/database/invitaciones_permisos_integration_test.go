@@ -82,6 +82,9 @@ func TestInvitacionesPermisosSucursal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := invitaciones.Reenviar(ctx, propietario, negocio.ID, creada.Invitacion.ID, domain.ReenviarInvitacionInput{}); !errors.Is(err, app.ErrInvitacionAunVigente) {
+		t.Fatalf("reenvío prematuro: %v", err)
+	}
 	// Dos aceptaciones simultáneas deben producir un solo vínculo y un solo éxito.
 	var wg sync.WaitGroup
 	resultados := make(chan error, 2)
@@ -101,6 +104,10 @@ func TestInvitacionesPermisosSucursal(t *testing.T) {
 	}
 	if exitos != 1 {
 		t.Fatalf("aceptaciones exitosas=%d", exitos)
+	}
+	listaEquipo, err := empleados.Listar(ctx, propietario, negocio.ID, "", correo)
+	if err != nil || len(listaEquipo) != 1 || len(listaEquipo[0].Roles) != 1 || listaEquipo[0].Roles[0].ID != rol.ID || listaEquipo[0].UltimaInvitacion == nil || listaEquipo[0].UltimaInvitacion.AceptadaEn == nil {
+		t.Fatalf("acceso del empleado incorrecto: %v", err)
 	}
 	contexto := infra.NewContextoRepository(db)
 	opciones, err := contexto.ListarOpcionesContexto(ctx, usuario)
@@ -269,7 +276,7 @@ func TestInvitacionesPermisosSucursal(t *testing.T) {
 	}()
 	go func() {
 		defer wg.Done()
-		_, err := invitaciones.Reenviar(ctx, propietario, negocio.ID, invitacionCarrera.Invitacion.ID, domain.ReenviarInvitacionInput{})
+		_, err := invitaciones.Reenviar(ctx, propietario, negocio.ID, invitacionCarrera.Invitacion.ID, domain.ReenviarInvitacionInput{Correo: &correoCarrera})
 		resultados <- err
 	}()
 	wg.Wait()

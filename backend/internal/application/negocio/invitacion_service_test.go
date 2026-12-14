@@ -58,7 +58,10 @@ func (r *invitacionRepositoryStub) Emitir(_ context.Context, invitacion domain.I
 	r.creada = invitacion
 	return domain.InvitacionResumen{ID: uuid.New(), Correo: invitacion.Correo, ExpiraEn: invitacion.ExpiraEn}, nil
 }
-func (r *invitacionRepositoryStub) Reemitir(_ context.Context, _, _, _ uuid.UUID, correo *string, hash string, expiraEn time.Time) (domain.InvitacionResumen, error) {
+func (r *invitacionRepositoryStub) Reemitir(_ context.Context, _, _, _ uuid.UUID, correo *string, hash string, expiraEn time.Time, validar func(domain.InvitacionNegocio) error) (domain.InvitacionResumen, error) {
+	if err := validar(r.invitacion); err != nil {
+		return domain.InvitacionResumen{}, err
+	}
 	if r.errorReemitir != nil {
 		return domain.InvitacionResumen{}, r.errorReemitir
 	}
@@ -404,6 +407,39 @@ func TestInvitacionServiceCrearNuncaDelegaRolPropietario(t *testing.T) {
 
 	if !errors.Is(err, ErrInvitacionRolNoDisponible) {
 		t.Fatalf("el rol propietario no se delega por invitación: %v", err)
+	}
+}
+
+func TestReenviarVigencia(t *testing.T) {
+	ahora := time.Now().UTC()
+	correo := "corregido@example.test"
+	for _, caso := range []struct {
+		nombre     string
+		diferencia time.Duration
+		correo     *string
+		bloqueada  bool
+	}{
+		{"vigente sin correo", time.Hour, nil, true},
+		{"vigente con correo", time.Hour, &correo, false},
+		{"vencida", -time.Hour, nil, false},
+		{"vence ahora", 0, nil, false},
+	} {
+		t.Run(caso.nombre, func(t *testing.T) {
+			repo := invitacionStub(domain.PermisoInvitacionEnviar, domain.PermisoEmpleadoGestionar)
+			repo.invitacion = domain.InvitacionNegocio{Estado: domain.EstadoInvitacionPendiente, ExpiraEn: ahora.Add(caso.diferencia)}
+			mailer := &invitacionMailerStub{}
+			s := NewInvitacionService(repo, mailer, nil)
+			s.now = func() time.Time { return ahora }
+			_, err := s.Reenviar(context.Background(), uuid.New(), uuid.New(), uuid.New(), domain.ReenviarInvitacionInput{Correo: caso.correo})
+			if caso.bloqueada {
+				var vigente *InvitacionAunVigente
+				if !errors.Is(err, ErrInvitacionAunVigente) || !errors.As(err, &vigente) || !vigente.ReenviarEn.Equal(repo.invitacion.ExpiraEn) || repo.reemitida || mailer.llamadas != 0 {
+					t.Fatalf("bloqueo incorrecto: %v", err)
+				}
+			} else if err != nil || !repo.reemitida || mailer.llamadas != 1 {
+				t.Fatalf("no se reenvió: %v", err)
+			}
+		})
 	}
 }
 

@@ -69,11 +69,11 @@ describe('permisoGuard', () => {
   });
 
   it('evalúa las pantallas de un negocio concreto contra ese negocio', async () => {
-    const route = ruta({ permiso: 'sucursales.crear' }, { negocioId: 'otro' });
+    const route = ruta({ permiso: 'negocios.editar' }, { negocioId: 'otro' });
 
-    expect(await resolver(route, ['sucursales.crear'], 'listo', { otro: [] })).toBeInstanceOf(RedirectCommand);
+    expect(await resolver(route, ['negocios.editar'], 'listo', { otro: [] })).toBeInstanceOf(RedirectCommand);
     TestBed.resetTestingModule();
-    expect(await resolver(route, [], 'listo', { otro: ['sucursales.crear'] })).toBe(true);
+    expect(await resolver(route, [], 'listo', { otro: ['negocios.editar'] })).toBe(true);
   });
 
   it('deja pasar un negocio que el contexto no conoce; la API decide', async () => {

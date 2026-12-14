@@ -23,8 +23,6 @@ func DependenciasPermiso(codigo string) []string {
 	switch codigo {
 	case PermisoNegocioEditar, PermisoNegocioArchivar:
 		return []string{PermisoNegocioVer}
-	case PermisoSucursalCrear, PermisoSucursalEditar, PermisoSucursalArchivar:
-		return []string{PermisoSucursalVer}
 	case PermisoRolGestionar, PermisoRolAsignar:
 		return []string{PermisoRolVer}
 	case PermisoEmpleadoGestionar:
@@ -34,7 +32,7 @@ func DependenciasPermiso(codigo string) []string {
 	case PermisoAsignacionVer:
 		return []string{PermisoEmpleadoVer}
 	case PermisoAsignacionEditar:
-		return []string{PermisoAsignacionVer, PermisoEmpleadoVer, PermisoSucursalVer}
+		return []string{PermisoAsignacionVer, PermisoEmpleadoVer}
 	case PermisoCatalogoGestionar, PermisoInventarioAjustar:
 		return []string{PermisoCatalogoVer}
 	case PermisoCompraRegistrar, PermisoCompraEditar:

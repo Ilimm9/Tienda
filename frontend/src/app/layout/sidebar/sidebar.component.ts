@@ -1,9 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
+import { PERMISOS } from '../../contexto/permisos';
+import { ComprasService } from '../../features/compras/compras.service';
+import { PreciosService } from '../../features/precios/precios.service';
 import { LayoutStateService } from '../layout-state.service';
 import { ContextoService } from '../../contexto/contexto.service';
-import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
 import { VistasService } from '../../contexto/vistas.service';
 import { filtrarNavegacion, NAVIGATION_ITEMS, NavigationItem } from '../navigation.config';
@@ -23,6 +27,18 @@ export class SidebarComponent {
   private readonly contexto = inject(ContextoService);
   private readonly vistas = inject(VistasService);
 
+  private readonly compras = inject(ComprasService);
+  private readonly precios = inject(PreciosService);
+  readonly pendientes = rxResource({
+    params: () => {
+      const negocio = this.contexto.negocio()?.id;
+      const sucursal = this.contexto.sucursal()?.id;
+      if (!negocio || !sucursal || !this.contexto.puede(PERMISOS.precioVer)) return undefined;
+      return { negocio, sucursal, compras: this.compras.revisionPendientes(), precios: this.precios.revisionPendientes() };
+    },
+    stream: ({ params }) => this.precios.pending(params.negocio, params.sucursal).pipe(map(respuesta => respuesta.items.length)),
+  });
+
   /**
    * El menú refleja los permisos y las vistas del negocio activo; cambia al cambiar de negocio,
    * recargar el contexto o guardar Configuración > Vistas.
@@ -32,6 +48,7 @@ export class SidebarComponent {
       NAVIGATION_ITEMS,
       (item) =>
         this.contexto.puede(item.permiso) &&
+        (!item.algunPermiso || item.algunPermiso.some((codigo) => this.contexto.puede(codigo))) &&
         (item.acceso !== 'ver-negocios' || this.contexto.puedeVerNegocios()) &&
         (!item.soloPropietario || this.contexto.negocio()?.tipo_miembro === 'propietario') &&
         this.vistas.visible(item.vista),

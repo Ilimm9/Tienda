@@ -11,12 +11,15 @@ type EditarDetalleInput struct {
 	ID *string `json:"id"`
 	// Quitar cancela el renglón: salen sus piezas y su costo por validar se cancela.
 	Quitar bool `json:"quitar"`
+	// Solo un cambio explícito de modo sustituye el importe exacto por un precio.
+	PorPrecioEmpaque bool `json:"por_precio_empaque"`
 	CrearDetalleInput
 }
 
 // EditarCompraInput cambia el documento y, si ningún costo está validado, los productos.
 // Sin `Detalles` solo cambia el encabezado. El proveedor no se cambia.
 type EditarCompraInput struct {
+	TotalDocumento *float64             `json:"total_documento"`
 	TipoDocumento  string               `json:"tipo_documento"`
 	FolioDocumento string               `json:"folio_documento"`
 	NumeroCuenta   *string              `json:"numero_cuenta"`

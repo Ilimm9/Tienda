@@ -1,188 +1,166 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <h1>Puestos</h1>
-      <p class="descripcion">
-        Catálogo de <strong>{{ contexto.negocio()?.nombre_comercial || 'tu negocio' }}</strong>, igual para todas las sucursales.
-        Un solo nombre por puesto: evita tener «Cajera», «cajero» y «Caja» para lo mismo.
-      </p>
-    </div>
-    @if (puedeGestionar() && !error()) {
-      <button type="button" class="boton" (click)="abrir()">
-        <i class="pi pi-plus" aria-hidden="true"></i> Agregar puesto
-      </button>
-    }
-  </header>
-
-  @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
-  } @else {
-    <section class="tabla-tarjeta" aria-label="Catálogo de puestos" [attr.aria-busy]="loading()">
-      <div class="tabla-desplazable">
-        <table class="tabla min-w-[640px]">
-          <thead>
-            <tr>
-              <th scope="col">Puesto</th>
-              <th scope="col">Rol sugerido al invitar</th>
-              <th scope="col">Estado</th>
-              @if (puedeGestionar()) {
-                <th scope="col" class="derecha">Acciones</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (puesto of puestos(); track puesto.id) {
-              <tr>
-                <td>
-                  @if (puedeGestionar()) {
-                    <label class="sr-only" [for]="'puesto-' + puesto.id">Nombre del puesto</label>
-                    <input
-                      class="campo"
-                      type="text"
-                      maxlength="120"
-                      [id]="'puesto-' + puesto.id"
-                      [value]="puesto.nombre"
-                      (change)="actualizar(puesto, { nombre: $any($event.target).value })"
-                    />
-                  } @else {
-                    <strong>{{ puesto.nombre }}</strong>
-                  }
-                </td>
-                <td>
-                  @if (puedeGestionar() && puedeVerRoles()) {
-                    <label class="sr-only" [for]="'rol-' + puesto.id">Rol sugerido de {{ puesto.nombre }}</label>
-                    <span class="campo-grupo campo-grupo--select">
-                      <select
-                        [id]="'rol-' + puesto.id"
-                        [value]="puesto.rol_sugerido_id ?? ''"
-                        (change)="actualizar(puesto, { rol_sugerido_id: $any($event.target).value || null })"
-                      >
-                        <option value="">Sin rol sugerido</option>
-                        @for (rol of roles(); track rol.id) {
-                          <option [value]="rol.id" [selected]="rol.id === puesto.rol_sugerido_id">{{ rol.nombre }}</option>
-                        }
-                      </select>
-                    </span>
-                  } @else {
-                    {{ nombreRol(puesto.rol_sugerido_id) }}
-                  }
-                </td>
-                <td>
-                  <span class="pastilla" [class.pastilla--exito]="puesto.activo" [class.pastilla--neutra]="!puesto.activo">
-                    {{ puesto.activo ? 'Activo' : 'Inactivo' }}
-                  </span>
-                </td>
-                @if (puedeGestionar()) {
-                  <td class="derecha">
-                    <button type="button" class="boton boton--compacto boton--secundario" (click)="actualizar(puesto, { activo: !puesto.activo })">
-                      {{ puesto.activo ? 'Desactivar' : 'Activar' }}
-                    </button>
-                  </td>
-                }
-              </tr>
-            } @empty {
-              <tr>
-                <td [attr.colspan]="puedeGestionar() ? 4 : 3">
-                  @if (loading()) {
-                    <p class="estado-vacio"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando puestos…</p>
-                  } @else {
-                    <p class="estado-vacio estado-vacio--guiado">
-                      <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-briefcase"></i></span>
-                      <strong>Aún no hay puestos</strong>
-                      <span>Agrega los puestos de tu negocio para elegirlos al dar de alta a alguien.</span>
-                    </p>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+<section class="st-pagina">
+  <div class="st-pagina__contenido">
+    <header class="st-encabezado">
+      <div class="st-encabezado__titulos">
+        <span class="st-encabezado__contexto">Permisos</span>
+        <h1 class="st-encabezado__titulo">Puestos</h1>
       </div>
-      <footer class="tabla-pie">
-        <span><i class="pi pi-info-circle" aria-hidden="true"></i>Un puesto inactivo ya no se ofrece al dar de alta, pero se conserva en quien lo tiene.</span>
-      </footer>
-    </section>
-  }
+      @if (puedeGestionar() && !error()) {
+        <div class="st-encabezado__acciones">
+          <button type="button" class="st-boton st-boton--primario" (click)="abrir()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Nuevo puesto
+          </button>
+        </div>
+      }
+    </header>
+
+    @if (error()) {
+      <span class="st-estado st-estado--guinda" role="alert">{{ error() }}</span>
+    } @else {
+      <section class="st-tarjeta" aria-label="Catálogo de puestos" [attr.aria-busy]="loading()">
+        <div class="puestos-filtros">
+          <label class="st-buscador"
+            ><i class="pi pi-search" aria-hidden="true"></i
+            ><input
+              type="search"
+              aria-label="Buscar puesto"
+              placeholder="Buscar puesto"
+              [value]="buscar()"
+              (input)="buscar.set($any($event.target).value)"
+          /></label>
+          <div class="st-segmentado" role="group" aria-label="Estado">
+            @for (t of vistas(); track t.valor) {
+              <button
+                type="button"
+                class="st-segmentado__opcion"
+                [attr.aria-pressed]="vista() === t.valor"
+                (click)="vista.set(t.valor)"
+              >
+                {{ t.texto }} <span class="st-segmentado__cuenta">{{ t.total }}</span>
+              </button>
+            }
+          </div>
+        </div>
+        <div class="st-tabla-desplazable">
+          <table class="st-tabla puestos-tabla">
+            <thead>
+              <tr>
+                <th>Puesto</th>
+                <th>Rol al invitar</th>
+                <th class="puestos-num">Empleados</th>
+                <th aria-label="Acciones"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of visibles(); track p.id) {
+                <tr>
+                  <td class="st-tabla__fuerte">{{ p.nombre }}</td>
+                  <td [class.puestos-tenue]="!nombreRol(p.rol_sugerido_id)">
+                    {{ nombreRol(p.rol_sugerido_id) || 'Sin rol' }}
+                  </td>
+                  <td class="puestos-num">{{ conteo()[p.id] ?? 0 }}</td>
+                  <td class="puestos-acciones">
+                    @if (puedeGestionar()) {
+                      <button
+                        type="button"
+                        class="st-boton st-boton--icono"
+                        [attr.aria-label]="'Editar ' + p.nombre"
+                        (click)="abrir(p)"
+                      >
+                        <i class="pi pi-pencil" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!visibles().length) {
+          <p class="st-tabla__vacia">{{ loading() ? 'Cargando…' : 'Sin puestos con este filtro' }}</p>
+        }
+      </section>
+    }
+  </div>
 </section>
 
-@if (dialogoAbierto()) {
+@if (edicion(); as e) {
   <app-modal
-    titulo="Nuevo puesto"
-    subtitulo="Catálogo de todo el negocio, igual para todas las sucursales."
-    [sucio]="!!nuevo().trim()"
+    variante="st"
+    [titulo]="e.id ? 'Editar puesto' : 'Nuevo puesto'"
+    [sucio]="sucio()"
     [ocupado]="saving()"
-    (cerrar)="cerrar()"
+    (cerrar)="edicion.set(null)"
   >
-    <form id="form-puesto" class="contents" (ngSubmit)="agregar()" novalidate>
-      <fieldset class="modal-seccion">
-        <legend class="modal-seccion__titulo">Datos del puesto</legend>
-        <div class="campo-bloque">
-          <label class="etiqueta" for="nuevo-puesto">Nombre del puesto <span class="obligatorio" aria-hidden="true">*</span></label>
-          <input
-            id="nuevo-puesto"
-            class="campo"
-            name="nuevo"
-            type="text"
-            maxlength="120"
-            autocomplete="off"
-            placeholder="Ej. Repartidor"
-            aria-required="true"
-            [attr.aria-invalid]="duplicado() || !!errorNuevo()"
-            [ngModel]="nuevo()"
-            (ngModelChange)="nuevo.set($event); errorNuevo.set(null)"
-          />
-          @if (duplicado()) {
-            <p class="modal-alerta" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>Ese puesto ya existe en el catálogo.</p>
-          } @else if (parecido(); as similar) {
-            <p class="modal-alerta modal-alerta--atencion"><i class="pi pi-info-circle" aria-hidden="true"></i>¿Es lo mismo que «{{ similar }}»? Un solo nombre por puesto mantiene limpios los reportes.</p>
-          } @else if (errorNuevo()) {
-            <p class="modal-alerta" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errorNuevo() }}</p>
-          }
-        </div>
-        @if (puedeVerRoles()) {
-          <div class="campo-bloque">
-            <label class="etiqueta" for="nuevo-rol">Rol sugerido al invitar <span class="opcional">(opcional)</span></label>
-            <span class="campo-grupo campo-grupo--select">
-              <i class="pi pi-lock" aria-hidden="true"></i>
-              <select id="nuevo-rol" name="nuevoRol" [ngModel]="nuevoRol()" (ngModelChange)="elegirRol($event)">
-                <option value="">Sin rol sugerido</option>
-                @for (rol of roles(); track rol.id) {
-                  <option [value]="rol.id">{{ rol.nombre }}</option>
-                }
-                @if (puedeCrearRol()) {
-                  <option [value]="CREAR_NUEVO">+ Crear nuevo rol…</option>
-                }
-              </select>
-            </span>
-            <small class="ayuda">Se propone al invitar a alguien con este puesto; se puede cambiar en cada invitación.</small>
-          </div>
+    <form id="form-puesto" class="puesto-form" (submit)="$event.preventDefault(); guardar()" novalidate>
+      <label class="st-campo"
+        ><span>Nombre <b>*</b></span
+        ><input
+          class="st-control"
+          maxlength="120"
+          autocomplete="off"
+          placeholder="Cajero"
+          [attr.aria-invalid]="duplicado() || !!errorModal()"
+          [value]="e.nombre"
+          [disabled]="saving()"
+          (input)="cambiar({ nombre: $any($event.target).value })"
+        />
+        @if (duplicado()) {
+          <span class="st-ayuda puesto-error" role="alert">Ya existe un puesto con ese nombre</span>
+        } @else if (errorModal()) {
+          <span class="st-ayuda puesto-error" role="alert">{{ errorModal() }}</span>
+        } @else if (parecido(); as similar) {
+          <span class="st-ayuda">¿Es lo mismo que «{{ similar }}»?</span>
         }
-      </fieldset>
-
-      @if (puestos().length) {
-        <section class="modal-seccion" aria-label="Puestos que ya tienes">
-          <h3 class="modal-seccion__titulo">Puestos que ya tienes</h3>
-          <span class="flex flex-wrap gap-1.5">
-            @for (puesto of puestos(); track puesto.id) {
-              <span class="pastilla pastilla--plana">{{ puesto.nombre }}</span>
-            }
-          </span>
-        </section>
-      }
-
-      <label class="modal-casilla modal-casilla--caja">
-        <input type="checkbox" class="casilla" name="seguir" [ngModel]="seguirAgregando()" (ngModelChange)="seguirAgregando.set($event)" />
-        <span><strong>Seguir agregando</strong>La ventana queda abierta al guardar.</span>
       </label>
+      @if (puedeVerRoles()) {
+        <label class="st-campo"
+          >Rol al invitar
+          <select
+            class="st-control"
+            [value]="e.rol"
+            [disabled]="saving()"
+            (change)="elegirRol($any($event.target).value); $any($event.target).value = e.rol"
+          >
+            <option value="" [selected]="!e.rol">Sin rol</option>
+            @for (rol of roles(); track rol.id) {
+              <option [value]="rol.id" [selected]="rol.id === e.rol">{{ rol.nombre }}</option>
+            }
+            @if (puedeCrearRol()) {
+              <option [value]="CREAR_NUEVO">+ Crear nuevo rol…</option>
+            }
+          </select>
+          <span class="st-ayuda">Se propone al invitar a alguien con este puesto</span>
+        </label>
+      }
+      @if (e.id) {
+        <label class="st-casilla"
+          ><input
+            type="checkbox"
+            [checked]="e.activo"
+            [disabled]="saving()"
+            (change)="cambiar({ activo: $any($event.target).checked })"
+          />Activo</label
+        >
+      }
     </form>
-
-    <ng-container modal-pie>
-      <p class="leyenda-obligatorios">Los campos con <span class="obligatorio" aria-hidden="true">*</span> son obligatorios.</p>
-      <button type="button" class="boton boton--secundario" [disabled]="saving()" (click)="cancelar()">Cancelar</button>
-      <button type="submit" form="form-puesto" class="boton" [disabled]="saving() || duplicado()" [attr.aria-busy]="saving()">
-        <i class="pi" [class.pi-check]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()" aria-hidden="true"></i>
-        {{ saving() ? 'Guardando…' : 'Guardar puesto' }}
-      </button>
-    </ng-container>
+    <button
+      modal-pie
+      type="button"
+      class="st-boton st-boton--secundario"
+      [disabled]="saving()"
+      (click)="edicion.set(null)"
+    >
+      Cancelar
+    </button>
+    <button
+      modal-pie
+      type="submit"
+      form="form-puesto"
+      class="st-boton st-boton--primario"
+      [disabled]="saving() || duplicado()"
+    >
+      {{ e.id ? 'Guardar cambios' : 'Crear puesto' }}
+    </button>
   </app-modal>
 }

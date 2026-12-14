@@ -88,7 +88,7 @@ func main() {
 			}
 		}
 	}()
-	cuentaHandler := cuentahttp.NewAuthHandler(cuentaapplication.NewAuthService(cuentaRepo), sessionService, verificationService, cfg).WithPlatformRoles(plataformaService)
+	cuentaHandler := cuentahttp.NewAuthHandler(cuentaapplication.NewAuthService(cuentaRepo), sessionService, verificationService, cfg).WithPlatformRoles(plataformaService).WithPerfiles(cuentaapplication.NewPerfilService(cuentaRepo))
 	productRepo := infrastructure.NewProductRepository(db)
 	precioCheckClient := infrastructure.NewPrecioCheckClient(cfg.PrecioCheckBaseURL, cfg.PrecioCheckAPIKey)
 	upcItemDBClient := infrastructure.NewUPCItemDBClient(cfg.UPCItemDBBaseURL)
@@ -114,7 +114,8 @@ func main() {
 	asignacionRepo := negocioinfra.NewAsignacionRepository(db)
 	asignacionHandler := negociohttp.NewAsignacionHandler(negocioapplication.NewAsignacionService(asignacionRepo))
 	productHandler := transporthttp.NewProductHandler(productService, contextoService, rolService)
-	compraHandler := comprahttp.NewHandler(compraapplication.NewService(comprainfra.NewRepository(db)).ConExportador(comprainfra.NewExcel()), contextoService)
+	compraRepo := comprainfra.NewRepository(db).ConAltaVariante(infrastructure.AltaVarianteCompra{Catalogo: productRepo})
+	compraHandler := comprahttp.NewHandler(compraapplication.NewService(compraRepo).ConExportador(comprainfra.NewExcel()), contextoService)
 	precioHandler := preciohttp.NewHandler(precioapplication.NewService(precioinfra.NewRepository(db)), contextoService)
 	ventaHandler := ventahttp.NewHandler(ventaapplication.NewService(ventainfra.NewRepository(db)), contextoService, rolService)
 	plataformaHandler := plataformahttp.NewHandler(plataformaService)
@@ -218,6 +219,8 @@ func main() {
 	comprasLectura.GET("/compras", compraHandler.List)
 	comprasLectura.GET("/compras/:compraId", compraHandler.Get)
 	comprasLectura.GET("/compras/productos", compraHandler.Products)
+	comprasLectura.GET("/compras/familias/:id/variantes", compraHandler.Variantes)
+	comprasLectura.GET("/compras/codigo-ocupado", compraHandler.CodigoOcupado)
 	// El Excel lleva costos y precios: exige también precios.ver.
 	comprasLectura.GET("/compras/exportar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), compraHandler.Export)
 

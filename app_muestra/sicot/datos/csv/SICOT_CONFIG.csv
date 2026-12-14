@@ -1,0 +1,3 @@
+IdConfig,Sucursal,RutaDatos,RutaTickets,EstadoBaseOdoo,FechaUltimaCargaOdoo,IdUltimaCargaOdoo,RequiereActualizarOdoo,MotivoActualizacionOdoo,FechaSolicitudActualizacion,UmbralAlertaCostoPct,VersionSistema,FechaCreacion,RutaReportes,TasaIEPSPredeterminada
+1,JALPAN,,,REQUIERE ACTUALIZACION,2026-11-03 13:30:00,9,true,"Se elaboro un NUEVO PRODUCTO en Odoo.
+- Se elaboro un CAMBIO DE PRECIO en Odoo.",2026-11-10 21:46:32,0.15,1.0.0,2026-08-25 09:37:51,C:\Users\maritzha.antonio\Desktop\T\REPORTES SICOT,0.08

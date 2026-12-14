@@ -10,7 +10,6 @@ describe('NAVIGATION_ITEMS', () => {
     expect(routes).toEqual([
       '/inicio',
       '/negocios',
-      '/sucursales',
       '/ventas',
       '/catalogo/productos',
       '/catalogo/marcas',
@@ -19,11 +18,10 @@ describe('NAVIGATION_ITEMS', () => {
       '/proveedores',
       '/compras',
       '/precios/validaciones',
-      '/equipo/empleados',
-      '/equipo/invitaciones',
-      '/equipo/puestos',
-      '/roles-permisos',
-      '/configuracion/vistas',
+      '/equipo',
+      '/permisos/roles',
+      '/permisos/puestos',
+      '/configuracion',
     ]);
   });
 
@@ -38,13 +36,13 @@ describe('NAVIGATION_ITEMS', () => {
   it('oculta lo que el rol no permite y retira los grupos vacíos', () => {
     const otorgados = ['catalogo.ver', 'equipo.invitaciones.ver'];
     const visibles = filtrarNavegacion(NAVIGATION_ITEMS, (item) =>
-      !item.soloPropietario && [item.permiso ?? []].flat().every((codigo) => otorgados.includes(codigo)),
+      !item.soloPropietario && (!item.algunPermiso || item.algunPermiso.some(c => otorgados.includes(c))) && [item.permiso ?? []].flat().every((codigo) => otorgados.includes(codigo)),
     );
 
     expect(visibles.map((item) => item.label)).toEqual([
       'Inicio', 'Negocios', 'Ventas', 'Catálogo', 'Proveedores', 'Equipo',
     ]);
-    expect(visibles.find((item) => item.label === 'Equipo')?.children?.map((item) => item.label)).toEqual(['Invitaciones']);
+    expect(visibles.find((item) => item.label === 'Equipo')?.route).toBe('/equipo');
   });
 
   it('muestra todo el menú con todos los permisos', () => {
@@ -58,10 +56,11 @@ describe('NAVIGATION_ITEMS', () => {
     expect(visibles.some((item) => item.label === 'Inicio')).toBe(true);
   });
 
-  it('Configuración > Vistas es solo del propietario', () => {
+  it('Configuración es solo del propietario', () => {
     const configuracion = NAVIGATION_ITEMS.find((item) => item.label === 'Configuración');
     expect(configuracion).toMatchObject({ soloPropietario: true });
-    expect(configuracion?.children?.map((item) => [item.label, item.route])).toEqual([['Vistas', '/configuracion/vistas']]);
+    expect(configuracion?.route).toBe('/configuracion');
+    expect(configuracion?.children).toBeUndefined();
     const empleado = filtrarNavegacion(NAVIGATION_ITEMS, (item) => !item.soloPropietario);
     expect(empleado.some((item) => item.label === 'Configuración')).toBe(false);
   });

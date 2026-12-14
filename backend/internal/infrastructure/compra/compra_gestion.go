@@ -62,9 +62,19 @@ func (r *Repository) Edit(businessID, userID, purchaseID uuid.UUID, input compra
 				return err
 			}
 		}
+		documento := input.TotalDocumento
+		if documento == nil {
+			documento = purchase.TotalDocumento
+		}
+		if err := compradomain.ValidarTotalDocumento(documento, purchase.Total, purchase.TotalDocumento != nil); err != nil {
+			return err
+		}
 		now := tx.NowFunc()
 		updates := map[string]any{"tipo_documento": input.TipoDocumento, "folio_documento": folio, "numero_cuenta": trimPtr(input.NumeroCuenta), "fecha_documento": dateDocument,
 			"fecha_recepcion": dateReception, "forma_pago": input.FormaPago, "observaciones": trimPtr(input.Observaciones), "actualizado_en": now, "editado_por_usuario_id": userID}
+		if documento != nil {
+			updates["total_documento"] = purchase.Total
+		}
 		if err := tx.Model(&compradomain.CompraProveedor{}).Where("id = ?", purchase.ID).Updates(updates).Error; err != nil {
 			return err
 		}
@@ -94,16 +104,30 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 	if authorized > 0 {
 		return errors.New("hay costos de esta compra ya validados; los productos no se pueden cambiar, solo el documento")
 	}
+	const avisoCaja = "Para corregir una caja surtida, suspende la compra y regístrala de nuevo"
+	protegidos := map[uuid.UUID]bool{}
+	var cajas []compradomain.CompraProveedorDetalle
 	existing := map[uuid.UUID]*compradomain.CompraProveedorDetalle{}
 	for i := range purchase.Detalles {
+		if purchase.Detalles[i].CajaSurtidaID != nil {
+			protegidos[purchase.Detalles[i].ID] = true
+			cajas = append(cajas, purchase.Detalles[i])
+			continue
+		}
 		existing[purchase.Detalles[i].ID] = &purchase.Detalles[i]
 	}
 	listed := map[uuid.UUID]bool{}
 	cambios := make([]cambioRenglon, 0, len(input.Detalles))
 	for _, row := range input.Detalles {
+		if len(row.Reparto) > 0 {
+			return errors.New(avisoCaja)
+		}
 		cambio := cambioRenglon{fila: row.CrearDetalleInput}
 		if row.ID != nil {
 			id, err := uuid.Parse(*row.ID)
+			if protegidos[id] {
+				return errors.New(avisoCaja)
+			}
 			if err != nil || existing[id] == nil || listed[id] {
 				return errors.New("un producto de la edición no pertenece a la compra")
 			}
@@ -118,6 +142,9 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 				return errors.New("no se puede cambiar el producto de un renglón; quítalo y agrega otro")
 			}
 			row.ProductoNuevo = false
+			if row.ImporteRenglon == nil && !row.PorPrecioEmpaque {
+				row.ImporteRenglon = cambio.anterior.ImporteRenglon
+			}
 		}
 		detail, err := r.buildDetail(tx, businessID, purchase.ProveedorID, row.CrearDetalleInput)
 		if err != nil {
@@ -142,12 +169,23 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 			activos = append(activos, cambio.nuevo)
 		}
 	}
-	if len(activos) == 0 {
+	if len(activos)+len(cajas) == 0 {
 		return errors.New("la compra debe conservar al menos un producto; para anularla, suspéndela")
 	}
-	if err := compradomain.CalcularImpuestosRenglon(activos, input.IEPSAjustado); err != nil {
+	// Las cajas conservan sus impuestos y su stock. El ajuste del documento
+	// solo distribuye la parte que queda entre los renglones editables.
+	ajuste := input.IEPSAjustado
+	if ajuste != nil && len(cajas) > 0 {
+		restante := *ajuste
+		for _, d := range cajas {
+			restante = money(restante - d.IEPS)
+		}
+		ajuste = &restante
+	}
+	if err := compradomain.CalcularImpuestosRenglon(activos, ajuste); err != nil {
 		return err
 	}
+	activos = append(activos, cajas...)
 	subtotal, ieps, iva := 0.0, 0.0, 0.0
 	for _, detail := range activos {
 		subtotal, ieps, iva = subtotal+detail.Subtotal, ieps+detail.IEPS, iva+detail.IVA
@@ -497,6 +535,7 @@ func (r *Repository) View(businessID, purchaseID uuid.UUID) (compraapp.CompraVis
 	if err != nil {
 		return view, err
 	}
+	agruparCajas(purchase.Detalles)
 	purchase.CompletarImpuestosRenglon()
 	view.CompraProveedor = purchase
 	r.db.Table("proveedores").Select("nombre").Where("id = ?", purchase.ProveedorID).Scan(&view.Proveedor)

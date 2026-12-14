@@ -1,0 +1,21 @@
+.st-estado {
+  font-size: var(--st-letra-sm);
+  font-weight: 500;
+}
+
+.st-estado--verde {
+  color: var(--st-verde-texto);
+}
+
+.st-estado--guinda {
+  color: var(--st-guinda-texto);
+}
+
+.st-estado--neutro {
+  color: var(--st-texto-sec);
+}
+
+a.st-estado--guinda {
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}

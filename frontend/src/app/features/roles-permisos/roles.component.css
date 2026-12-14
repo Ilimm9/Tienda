@@ -1,0 +1,36 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--st-tinta);
+}
+.st-tarjeta {
+  overflow: hidden;
+}
+.roles-tabla {
+  min-width: 52rem;
+}
+.roles-tabla :is(td, th):first-child {
+  padding-left: 1.5rem;
+}
+.roles-nombre {
+  min-width: 14rem;
+}
+.roles-descripcion {
+  color: var(--st-texto-2);
+}
+.roles-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.roles-tenue {
+  color: var(--st-texto-tenue);
+}
+.roles-acciones {
+  width: 8rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.roles-acciones .st-estado + .st-boton {
+  margin-left: 0.5rem;
+}

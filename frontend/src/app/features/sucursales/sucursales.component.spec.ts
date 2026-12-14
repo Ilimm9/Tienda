@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { FeedbackService } from '../../shared/feedback/feedback.service';
@@ -49,54 +49,48 @@ describe('SucursalesComponent', () => {
         { provide: SucursalService, useValue: branches },
         { provide: NegocioService, useValue: businesses },
         { provide: FeedbackService, useValue: feedback },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: { get: () => business.id },
-              queryParamMap: { get: () => null },
-            },
-          },
-        },
+        provideRouter([]),
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(SucursalesComponent);
+    fixture.componentRef.setInput('negocio', business);
     fixture.detectChanges();
   });
 
-  it('carga cards activas y muestra estado principal', () => {
-    expect(branches.listar).toHaveBeenCalledWith(business.id, 'activo', '');
+  it('carga sucursales activas y muestra estado principal', () => {
+    expect(branches.listar).toHaveBeenCalledWith(business.id, 'activo');
     expect(fixture.nativeElement.textContent).toContain('Matriz');
     expect(fixture.nativeElement.textContent).toContain('Principal');
   });
 
-  it('envía filtros de búsqueda y archivadas', () => {
-    fixture.componentInstance.updateSearch('centro');
-    fixture.componentInstance.search();
-    fixture.componentInstance.setStatus('archivado');
-
-    expect(branches.listar).toHaveBeenCalledWith(business.id, 'activo', 'centro');
-    expect(branches.listar).toHaveBeenLastCalledWith(business.id, 'archivado', 'centro');
+  it('filtra por código y cambia el estado sin recargar la tabla', () => {
+    const tabla = fixture.componentInstance;
+    tabla.buscar.set('suc-001');
+    expect(tabla.visibles()).toEqual([branch]);
+    tabla.buscar.set('otro');
+    expect(tabla.visibles()).toEqual([]);
+    tabla.estado.set('archivado');
+    expect(branches.listar).toHaveBeenCalledWith(business.id, 'archivado');
   });
 
   it('cancelar confirmación no ejecuta el archivado', async () => {
     feedback.confirmDanger.mockResolvedValueOnce(false);
 
-    await fixture.componentInstance.archive(branch);
+    await fixture.componentInstance.cambiarEstado(branch);
 
     expect(branches.archivar).not.toHaveBeenCalled();
   });
 
   it('archiva una vez, notifica y recarga', async () => {
-    await fixture.componentInstance.archive(branch);
+    await fixture.componentInstance.cambiarEstado(branch);
 
     expect(branches.archivar).toHaveBeenCalledOnce();
     expect(feedback.success).toHaveBeenCalledWith('Sucursal archivada');
-    expect(branches.listar).toHaveBeenCalledTimes(2);
+    expect(branches.listar).toHaveBeenCalledTimes(4);
   });
 
-  it('restaura sin confirmación y notifica', () => {
-    fixture.componentInstance.restore({ ...branch, estado: 'archivado' });
+  it('restaura sin confirmación y notifica', async () => {
+    await fixture.componentInstance.cambiarEstado({ ...branch, estado: 'archivado' });
 
     expect(feedback.confirmDanger).not.toHaveBeenCalled();
     expect(branches.restaurar).toHaveBeenCalledOnce();

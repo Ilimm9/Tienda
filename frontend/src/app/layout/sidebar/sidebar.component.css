@@ -75,17 +75,17 @@
 .navigation-link {
   display: flex;
   width: 100%;
-  min-height: 42px;
+  min-height: 2.625rem;
   align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  color: var(--text-body);
+  gap: 0.75rem;
+  padding: 0 0.75rem;
+  color: var(--st-texto-2);
   border: 0;
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: transparent;
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
   transition:
@@ -94,25 +94,38 @@
 }
 
 .navigation-link:hover {
-  color: var(--brand-ink);
-  background: #f5f4fa;
+  color: #1c1c1c;
+  background: #f2f2f1;
 }
 
 .navigation-link:hover > i:first-child {
-  color: var(--primary);
+  color: #1c1c1c;
 }
 
-/* Activo suave: la topbar ya es el bloque índigo, aquí basta lavanda con barra violeta. */
+/* Activo en grafito, a juego con la topbar; esquina recta como los botones (P1 · Paleta). */
 .navigation-link.active {
-  color: var(--primary-hover);
-  background: var(--primary-soft);
-  box-shadow: inset 3px 0 0 var(--primary);
-  font-weight: 600;
+  color: #f2f2f2;
+  background: #1c1c1c;
+  font-weight: 500;
 }
 
 .navigation-link.active:hover {
-  color: var(--primary-hover);
-  background: var(--primary-border);
+  color: #ffffff;
+  background: #2b2b2b;
+}
+
+.navigation-link.active:hover > i:first-child {
+  color: #ffffff;
+}
+
+/* Tema oscuro (aún apagado): la píldora se invierte para no perderse en el fondo. */
+:host-context([data-theme='dark']) .navigation-link.active,
+:host-context([data-theme='dark']) .navigation-link.active > i:first-child {
+  color: #1c1c1c;
+}
+
+:host-context([data-theme='dark']) .navigation-link.active {
+  background: #f2f2f2;
 }
 
 /* Un grupo con hijo activo solo se resalta en texto: el fondo suave queda en el hijo. */
@@ -124,7 +137,11 @@
 
 .group-button.active:hover {
   color: var(--text);
-  background: #f5f4fa;
+  background: #f2f2f1;
+}
+
+.group-button.active:hover > i:first-child {
+  color: #1c1c1c;
 }
 
 .navigation-link:focus-visible {
@@ -142,6 +159,18 @@
 .navigation-label {
   flex: 1;
   white-space: nowrap;
+}
+
+.navigation-count {
+  margin-left: auto;
+  color: var(--st-guinda-texto);
+  font-size: var(--st-letra-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.navigation-link.active .navigation-count {
+  color: var(--st-sobre-oscuro);
 }
 
 .group-chevron {
@@ -174,6 +203,7 @@
 
 :host-context(.sidebar-collapsed) .section-label,
 :host-context(.sidebar-collapsed) .navigation-label,
+:host-context(.sidebar-collapsed) .navigation-count,
 :host-context(.sidebar-collapsed) .group-chevron,
 :host-context(.sidebar-collapsed) .subnavigation-list {
   display: none;

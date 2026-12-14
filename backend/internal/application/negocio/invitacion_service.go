@@ -19,6 +19,7 @@ import (
 var (
 	ErrInvitacionNoEncontrada         = errors.New("invitación no encontrada")
 	ErrInvitacionProhibida            = errors.New("no tienes permiso para realizar esta acción")
+	ErrInvitacionAunVigente           = errors.New("la invitación sigue vigente; podrás reenviarla cuando venza")
 	ErrInvitacionNoVigente            = errors.New("la invitación ya no está vigente")
 	ErrInvitacionYaAceptada           = errors.New("la invitación ya fue aceptada")
 	ErrInvitacionReemplazada          = errors.New("la invitación ya fue reemplazada por una más reciente")
@@ -45,7 +46,7 @@ type InvitacionRepository interface {
 	SucursalActivaDelNegocio(ctx context.Context, negocioID, sucursalID uuid.UUID) (bool, error)
 	Listar(ctx context.Context, negocioID uuid.UUID, filtro domain.FiltroInvitaciones) ([]domain.InvitacionResumen, error)
 	Emitir(ctx context.Context, invitacion domain.InvitacionNegocio) (domain.InvitacionResumen, error)
-	Reemitir(ctx context.Context, negocioID, invitacionID, usuarioID uuid.UUID, correo *string, hash string, expiraEn time.Time) (domain.InvitacionResumen, error)
+	Reemitir(ctx context.Context, negocioID, invitacionID, usuarioID uuid.UUID, correo *string, hash string, expiraEn time.Time, validar func(domain.InvitacionNegocio) error) (domain.InvitacionResumen, error)
 	Cancelar(ctx context.Context, negocioID, invitacionID uuid.UUID) error
 	ObtenerPorHash(ctx context.Context, hash string) (domain.InvitacionNegocio, error)
 	DatosPublicos(ctx context.Context, invitacionID uuid.UUID) (domain.InvitacionPublica, error)
@@ -167,6 +168,11 @@ func (s *InvitacionService) Crear(ctx context.Context, usuarioID, negocioID uuid
 	return domain.InvitacionCreada{Invitacion: resumen, Token: token, CorreoEnviado: s.enviarCorreo(ctx, resumen, token)}, nil
 }
 
+type InvitacionAunVigente struct{ ReenviarEn time.Time }
+
+func (e *InvitacionAunVigente) Error() string { return ErrInvitacionAunVigente.Error() }
+func (e *InvitacionAunVigente) Unwrap() error { return ErrInvitacionAunVigente }
+
 // Reenviar invalida el enlace anterior y emite otro con 72 horas nuevas, conservando sucursal y rol.
 //
 // Con `Correo` presente también corrige el correo del empleado; exige además permiso de gestión.
@@ -189,7 +195,15 @@ func (s *InvitacionService) Reenviar(ctx context.Context, usuarioID, negocioID, 
 	if err != nil {
 		return domain.InvitacionCreada{}, err
 	}
-	resumen, err := s.invitaciones.Reemitir(ctx, negocioID, invitacionID, usuarioID, correo, hash, s.now().UTC().Add(domain.DuracionInvitacion))
+	// El repositorio evalúa esta regla sobre la fila bloqueada, antes de retirar el enlace.
+	ahora := s.now().UTC()
+	validar := func(anterior domain.InvitacionNegocio) error {
+		if correo == nil && anterior.Estado == domain.EstadoInvitacionPendiente && anterior.ExpiraEn.After(ahora) {
+			return &InvitacionAunVigente{ReenviarEn: anterior.ExpiraEn}
+		}
+		return nil
+	}
+	resumen, err := s.invitaciones.Reemitir(ctx, negocioID, invitacionID, usuarioID, correo, hash, ahora.Add(domain.DuracionInvitacion), validar)
 	if err != nil {
 		return domain.InvitacionCreada{}, err
 	}

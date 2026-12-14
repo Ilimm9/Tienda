@@ -2,11 +2,14 @@
    El reset de Preflight rompería PrimeNG, SweetAlert2 y los estilos base. Ver capability 05. */
 @import 'tailwindcss/theme.css' layer(theme);
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import 'sweetalert2/dist/sweetalert2.min.css';
 @import 'primeicons/primeicons.css';
 @import './styles/tables.css';
 @import './styles/uploads.css';
 @import './styles/componentes.css';
+@import './styles/sistema/index.css';
 @import './styles/compras.css';
 
 :root {
@@ -65,7 +68,7 @@
   --shadow-drawer: 12px 0 36px rgb(23 37 84 / 16%);
   --shadow-dialog: 0 24px 60px rgb(23 37 84 / 22%);
   --focus-ring: 0 0 0 3px var(--primary-border);
-  --section-max-width: 1440px;
+  --section-max-width: 1600px;
   --section-padding-inline: clamp(1rem, 2vw, 2rem);
   --font-sans: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -213,39 +216,55 @@ a:focus-visible {
   opacity: 0.82;
 }
 
+/* Alertas (SweetAlert2) con el sistema st-: fondo gris, ventana blanca, guinda para peligro y verde para lo demás. */
 .tienda-alerta-container.swal2-container {
   padding: 1rem;
-  background: rgb(23 37 84 / 42%);
-  backdrop-filter: blur(2px);
+  background: rgb(20 20 20 / 45%) !important;
 }
 
 .tienda-alerta.swal2-popup {
-  width: min(30rem, calc(100vw - 2rem));
-  padding: 1.75rem;
-  color: var(--text);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-menu);
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 2rem 2rem 1.75rem;
+  color: var(--st-tinta);
+  background: #ffffff;
+  border: 0;
+  border-radius: var(--st-radio-tarjeta);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 18%);
+  font-family: var(--st-fuente);
 }
 
 .tienda-alerta__icono.swal2-icon {
+  width: 3.5rem;
+  height: 3.5rem;
   margin: 0 auto 1.25rem;
-  border-color: var(--warning);
-  color: var(--warning);
+  border: 0;
+  border-radius: 50%;
+  color: var(--st-guinda);
+  background: var(--st-guinda-suave);
+}
+.tienda-alerta__icono.swal2-icon .swal2-icon-content,
+.tienda-alerta__icono.swal2-icon .pi {
+  font-size: 1.375rem;
+}
+.tienda-alerta.swal2-icon-question .tienda-alerta__icono,
+.tienda-alerta.swal2-icon-success .tienda-alerta__icono {
+  color: var(--st-verde);
+  background: var(--st-verde-suave);
 }
 
 .tienda-alerta__titulo.swal2-title {
   padding: 0;
-  color: var(--text);
-  font-size: clamp(1.25rem, 4vw, 1.5rem);
+  color: var(--st-tinta);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.25;
 }
 
 .tienda-alerta__descripcion.swal2-html-container {
-  margin: 0.75rem 0 0;
+  margin: 0.625rem 0 0;
   padding: 0;
-  color: var(--text-muted);
+  color: var(--st-texto-sec);
   font-size: 0.9375rem;
   line-height: 1.55;
 }
@@ -253,49 +272,55 @@ a:focus-visible {
 .tienda-alerta__acciones.swal2-actions {
   width: 100%;
   margin: 1.75rem 0 0;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .tienda-alerta__confirmar,
 .tienda-alerta__cancelar {
-  min-height: 44px;
+  min-height: 2.75rem;
   margin: 0;
-  padding: 0.7rem 1.1rem;
+  padding: 0 1.25rem;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--st-radio-control);
   font: inherit;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
   transition:
     background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+    border-color 150ms ease;
 }
 
 .tienda-alerta__confirmar {
   color: #ffffff;
-  background: var(--danger);
+  background: var(--st-guinda);
 }
-
 .tienda-alerta__confirmar:hover {
-  background: color-mix(in srgb, var(--danger) 82%, #000);
+  background: var(--st-guinda-hover);
+}
+.swal2-icon-question .tienda-alerta__confirmar,
+.swal2-icon-success .tienda-alerta__confirmar {
+  background: var(--st-verde);
+}
+.swal2-icon-question .tienda-alerta__confirmar:hover,
+.swal2-icon-success .tienda-alerta__confirmar:hover {
+  background: var(--st-verde-hover);
 }
 
 .tienda-alerta__cancelar {
-  color: var(--text);
-  background: var(--surface-raised);
-  border-color: var(--border-strong);
+  color: var(--st-tinta);
+  background: #ffffff;
+  border-color: var(--st-linea);
 }
-
 .tienda-alerta__cancelar:hover {
-  background: var(--surface-hover);
+  background: var(--st-hover);
+  border-color: var(--st-linea-fuerte);
 }
 
 .tienda-alerta__confirmar:focus-visible,
 .tienda-alerta__cancelar:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(23 77 56 / 28%);
 }
 
 .tienda-alerta__confirmar:disabled,
@@ -304,9 +329,16 @@ a:focus-visible {
   opacity: 0.55;
 }
 
+.tienda-alerta__nota {
+  display: block;
+  margin-top: 0.625rem;
+  color: var(--st-texto-tenue);
+  font-size: 0.8125rem;
+}
+
 @media (max-width: 480px) {
   .tienda-alerta.swal2-popup {
-    padding: 1.5rem 1.25rem;
+    padding: 1.75rem 1.25rem 1.5rem;
   }
 
   .tienda-alerta__acciones.swal2-actions {
@@ -519,3 +551,5 @@ a:focus-visible {
     left: 0;
   }
 }
+
+.swal2-icon-success .tienda-alerta__confirmar { min-width: 8rem; }

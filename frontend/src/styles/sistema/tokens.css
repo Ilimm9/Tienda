@@ -1,0 +1,101 @@
+/* Tokens del sistema st-. Paleta neutra: grises cálidos, verde para la acción y guinda para alertas. */
+:root {
+  --st-fuente: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --st-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --st-fondo: #f2f2f1;
+  --st-superficie: #ffffff;
+  --st-superficie-suave: #f2f2f1;
+  --st-hover: #fafaf9;
+  --st-tinta: #1e1e1e;
+  --st-tinta-2: #2b2b2b;
+  --st-texto-2: #4a4a4a;
+  --st-texto-sec: #6b6b6b;
+  --st-texto-tenue: #8a8a8a;
+  --st-linea: #e2e2e1;
+  --st-linea-suave: #ededec;
+  --st-linea-fuerte: #d4d4d4;
+
+  /* Bloque oscuro: marco, tarjeta de dato oscura y panel de resumen. */
+  --st-marco: #1c1c1c;
+  --st-oscura: #2b2b2b;
+  --st-oscura-campo: #262626;
+  --st-oscura-linea: #3a3a3a;
+  --st-sobre-oscuro: #f2f2f2;
+  --st-sobre-oscuro-sec: #c9c9c9;
+
+  --st-verde: #174d38;
+  --st-verde-hover: #2a6b50;
+  --st-verde-texto: #174d38;
+  --st-verde-suave: #e5eeea;
+  --st-verde-claro: #a9d8bf;
+  --st-sobre-verde: #ffffff;
+  --st-guinda: #4d1717;
+  --st-guinda-hover: #7a2a2a;
+  --st-guinda-texto: #4d1717;
+  --st-guinda-suave: #f3e9e9;
+
+  --st-radio-hoja: 1.75rem;
+  --st-radio-tarjeta: 1.5rem;
+  --st-radio-cifra: 1.25rem;
+  --st-radio-campo: 0.875rem;
+  --st-radio-control: 0.75rem;
+  --st-radio-pildora: 999px;
+
+  --st-espacio-1: 0.25rem;
+  --st-espacio-2: 0.5rem;
+  --st-espacio-3: 0.75rem;
+  --st-espacio-4: 1rem;
+  --st-espacio-5: 1.375rem;
+  --st-espacio-6: 1.75rem;
+  /* Ancho máximo de la hoja: en pantallas anchas el contenido se centra y no crece más. */
+  --st-ancho-max: 90rem;
+
+  --st-espacio-7: 2.75rem;
+
+  --st-letra-xs: 0.75rem;
+  --st-letra-sm: 0.8125rem;
+  --st-letra-base: 0.875rem;
+  --st-letra-md: 1rem;
+  --st-letra-lg: 1.25rem;
+  --st-letra-xl: 1.75rem;
+  --st-letra-titulo: 2.5rem;
+
+  --st-foco: 0 0 0 3px rgb(23 77 56 / 28%);
+  --st-sombra-ventana: 0 24px 60px rgb(0 0 0 / 22%);
+  --st-velo: rgb(20 20 20 / 55%);
+}
+
+/* El tema oscuro sigue apagado en ThemeService; estos valores quedan listos para cuando se active. */
+:root[data-theme='dark'] {
+  --st-fondo: #141414;
+  --st-superficie: #1e1e1e;
+  --st-superficie-suave: #262626;
+  --st-hover: #242424;
+  --st-tinta: #ededec;
+  --st-tinta-2: #e2e2e1;
+  --st-texto-2: #c4c4c4;
+  --st-texto-sec: #a3a3a3;
+  --st-texto-tenue: #8a8a8a;
+  --st-linea: #343434;
+  --st-linea-suave: #2a2a2a;
+  --st-linea-fuerte: #4a4a4a;
+
+  --st-marco: #0e0e0e;
+  --st-oscura: #0e0e0e;
+  --st-oscura-campo: #1a1a1a;
+  --st-oscura-linea: #333333;
+
+  --st-verde: #1d6b4c;
+  --st-verde-hover: #24805b;
+  --st-verde-texto: #8fd1b0;
+  --st-verde-suave: #183428;
+  --st-guinda-texto: #eaa9a9;
+  --st-guinda-suave: #3a2121;
+  --st-guinda: #8f3030;
+  --st-guinda-hover: #a33838;
+
+  --st-foco: 0 0 0 3px rgb(143 209 176 / 35%);
+  --st-sombra-ventana: 0 24px 60px rgb(0 0 0 / 55%);
+  --st-velo: rgb(0 0 0 / 65%);
+}

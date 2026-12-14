@@ -10,15 +10,17 @@ describe('rutas de sucursales', () => {
     expect(SUCURSALES_ROUTES[0].loadComponent).toBeDefined();
   });
 
-  it('declara lista, alta, detalle y edición dentro del negocio', () => {
-    const branches = NEGOCIOS_ROUTES[0].children?.find(
-      (route) => route.path === ':negocioId/sucursales',
-    );
-    expect(branches?.children?.map((route) => route.path)).toEqual([
-      '',
-      'nueva',
-      ':sucursalId/editar',
-      ':sucursalId',
-    ]);
+  it('abre los cuatro formularios sobre la misma vista y conserva enlaces antiguos', () => {
+    const rutas = NEGOCIOS_ROUTES[0].children!;
+    const vista = rutas.find(r => r.path === '')!.loadComponent;
+    for (const [path, modal] of [
+      ['nuevo', 'negocio'], [':negocioId/editar', 'negocio'],
+      [':negocioId/sucursales/nueva', 'sucursal'], [':negocioId/sucursales/:sucursalId/editar', 'sucursal'],
+    ]) {
+      const ruta = rutas.find(r => r.path === path);
+      expect(ruta?.data?.['modal']).toBe(modal);
+      expect(ruta?.loadComponent).toBe(vista);
+    }
+    expect(rutas.find(r => r.path === ':negocioId/sucursales')?.redirectTo).toBe(':negocioId');
   });
 });

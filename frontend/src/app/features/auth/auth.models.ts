@@ -8,6 +8,11 @@ export interface AuthenticatedUser {
   id: string;
   correo: string;
   roles_plataforma: string[];
+  /** Ausentes cuando el usuario no tiene perfil personal registrado. */
+  nombres?: string;
+  primer_apellido?: string;
+  segundo_apellido?: string | null;
+  telefono?: string | null;
 }
 
 export interface LoginResponse {

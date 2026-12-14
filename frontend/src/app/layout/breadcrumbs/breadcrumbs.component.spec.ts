@@ -14,7 +14,6 @@ const ROUTES: Routes = [
     children: [
       {
         path: 'invitaciones',
-        data: { breadcrumb: 'Invitaciones' },
         children: [
           { path: '', component: EmptyPageComponent },
           { path: 'nueva', data: { breadcrumb: 'Nueva invitación' }, component: EmptyPageComponent },
@@ -23,10 +22,10 @@ const ROUTES: Routes = [
     ],
   },
   {
-    path: 'roles-permisos',
-    data: { breadcrumb: 'Roles y permisos' },
+    path: 'permisos/roles',
+    data: { breadcrumb: 'Roles' },
     children: [
-      { path: '', data: { breadcrumb: 'Roles y permisos' }, component: EmptyPageComponent },
+      { path: '', data: { breadcrumb: 'Roles' }, component: EmptyPageComponent },
       { path: 'nuevo', data: { breadcrumb: 'Nuevo rol' }, component: EmptyPageComponent },
     ],
   },
@@ -66,32 +65,32 @@ async function render(url: string) {
 }
 
 describe('BreadcrumbsComponent', () => {
-  it('shows the menu group as text and links the section', async () => {
+  it('links Equipo directly', async () => {
     const { element, crumbs } = await render('/equipo/invitaciones/nueva');
 
-    expect(crumbs).toEqual(['Equipo', 'Invitaciones', 'Nueva invitación']);
-    expect(element.querySelector('.group')?.textContent).toContain('Equipo');
-    expect(element.querySelector('a[href="/equipo/invitaciones"]')).not.toBeNull();
+    expect(crumbs).toEqual(['Equipo', 'Nueva invitación']);
+    expect(element.querySelector('.group')).toBeNull();
+    expect(element.querySelector('a[href="/equipo"]')).not.toBeNull();
     expect(element.querySelector('[aria-current="page"]')?.textContent).toContain('Nueva invitación');
   });
 
   it('marks the section itself as the current page', async () => {
     const { element, crumbs } = await render('/equipo/invitaciones');
 
-    expect(crumbs).toEqual(['Equipo', 'Invitaciones']);
-    expect(element.querySelector('[aria-current="page"]')?.textContent).toContain('Invitaciones');
+    expect(crumbs).toEqual(['Equipo']);
+    expect(element.querySelector('[aria-current="page"]')?.textContent).toContain('Equipo');
   });
 
   it('collapses a parent and its empty child that share the same URL', async () => {
-    const { crumbs } = await render('/roles-permisos');
+    const { crumbs } = await render('/permisos/roles');
 
-    expect(crumbs).toEqual(['Roles y permisos']);
+    expect(crumbs).toEqual(['Permisos', 'Roles']);
   });
 
   it('keeps a single level for the section list and adds child pages after it', async () => {
-    const { crumbs } = await render('/roles-permisos/nuevo');
+    const { crumbs } = await render('/permisos/roles/nuevo');
 
-    expect(crumbs).toEqual(['Roles y permisos', 'Nuevo rol']);
+    expect(crumbs).toEqual(['Permisos', 'Roles', 'Nuevo rol']);
   });
 
   it('adds the menu group and section for flat routes', async () => {

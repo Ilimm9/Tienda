@@ -1,16 +1,22 @@
-.sucursal-icono {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  color: var(--primary-hover);
-  border-radius: 10px;
-  background: var(--primary-soft);
-  font-size: 15px;
-  place-items: center;
-}
-
-.sucursal-icono--principal {
-  color: var(--warning);
-  background: var(--warning-soft);
-}
+:host { display:block; color:var(--st-tinta); }
+.filtros { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding:1rem 1rem .75rem; }
+label { display:flex; align-items:center; gap:.5rem; flex:1 1 16rem; max-width:26rem; min-height:2.75rem; margin:0; padding:0 .875rem; border:1px solid var(--st-linea); border-radius:.625rem; background:var(--st-superficie); color:var(--st-texto-tenue); }
+label:focus-within { border-color:var(--st-verde); box-shadow:var(--st-foco); }
+label .pi { font-size:.875rem; }
+input { flex:1; min-width:0; height:2.5rem; padding:0; border:0; outline:0; background:transparent; color:var(--st-tinta); font-family:var(--st-fuente); font-size:.875rem; }
+.desplazable { overflow-x:auto; }
+table { width:100%; border-collapse:separate; border-spacing:0; font-size:.875rem; }
+th, td { text-align:left; vertical-align:middle; border-bottom:1px solid var(--st-linea-suave); }
+th { padding:.75rem 1rem; background:transparent; color:var(--st-texto-sec); font-size:.75rem; font-weight:500; letter-spacing:0; text-transform:none; white-space:nowrap; }
+td { padding:1rem; color:var(--st-tinta); }
+td:first-child { min-width:12rem; }
+td:nth-child(2) { min-width:15rem; }
+.nombre { font-weight:500; }
+.tenue { color:var(--st-texto-tenue); }
+.cifra { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.num, td:last-child { text-align:right; }
+td:last-child { white-space:nowrap; }
+tbody tr:last-child td { border-bottom:0; }
+tbody tr:hover td { background:var(--st-hover); }
+small { display:block; margin-top:.125rem; color:var(--st-texto-sec); font-family:var(--st-mono); font-size:.75rem; }
+p { margin:0; padding:2.5rem 1.5rem 3rem; text-align:center; color:var(--st-texto-sec); }
