@@ -1,0 +1,54 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+@Component({
+  selector: 'app-tendencia',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        [attr.d]="trazo().linea + ' L300 64 L0 64 Z'"
+        [attr.fill]="tono() === 'verde' ? '#e5eeea' : '#f3e9e9'"
+      />
+      <path
+        [attr.d]="trazo().linea"
+        fill="none"
+        [attr.stroke]="color()"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"
+      />
+      <circle
+        cx="300"
+        [attr.cy]="trazo().fin"
+        r="4"
+        fill="#fff"
+        [attr.stroke]="color()"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+  `,
+  styles: `
+    svg {
+      display: block;
+      width: 100%;
+      height: 64px;
+      margin-top: 8px;
+      overflow: visible;
+    }
+  `,
+})
+export class TendenciaComponent {
+  readonly valores = input.required<number[]>();
+  readonly tono = input.required<'verde' | 'guinda'>();
+  readonly color = computed(() => (this.tono() === 'verde' ? '#174d38' : '#4d1717'));
+  readonly trazo = computed(() => {
+    const valores = this.valores().length > 1 ? this.valores() : [0, 0];
+    const minimo = Math.min(...valores);
+    const rango = Math.max(...valores) - minimo || 1;
+    const alturas = valores.map((v) => 56 - ((v - minimo) / rango) * 48);
+    const linea = alturas
+      .map((y, i) => (i ? 'L' : 'M') + (300 * i) / (alturas.length - 1) + ' ' + y)
+      .join(' ');
+    return { linea, fin: alturas[alturas.length - 1] };
+  });
+}

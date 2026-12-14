@@ -1,107 +1,52 @@
-<section class="home-page">
-  @if (alta() === 'listo') {
-    <header class="saludo">
-      <div class="saludo__texto">
-        <p class="saludo__fecha"><i class="pi pi-sun" aria-hidden="true"></i>{{ hoy }}</p>
-        @if (contexto.negocio(); as negocio) {
-          <h1>{{ saludo }}, <span class="saludo__acento">{{ negocio.nombre_comercial }}</span></h1>
-        } @else {
-          <h1>{{ saludo }}.</h1>
-        }
-        @if (!mostrarPasos()) {
-          @if (contexto.sucursal(); as sucursal) {
-            <p class="saludo__nota">Hoy estás en <strong>{{ sucursal.nombre }}</strong>.</p>
-          } @else {
-            <p class="saludo__nota">Registra una sucursal para operar módulos que la requieren.</p>
-          }
-        }
-      </div>
-      @if (contexto.sucursal(); as sucursal) {
-        <p class="etiquetas">
-          <span class="etiqueta etiqueta--lavanda"><i class="pi pi-map-marker" aria-hidden="true"></i>{{ sucursal.nombre }}</span>
-          <span class="etiqueta etiqueta--mantequilla"><i class="pi" [class]="esPropietario() ? 'pi-crown' : 'pi-user'" aria-hidden="true"></i>{{ esPropietario() ? 'Propietario' : 'Miembro' }}</span>
-        </p>
-      }
-    </header>
-
-    @if (mostrarPasos()) {
-      <section class="tarjeta guia" aria-labelledby="titulo-pasos">
-        <div class="guia__arriba">
-          <div class="guia__cabecera">
-            <div class="guia__titulo">
-              <h2 id="titulo-pasos">Tu tienda, paso a paso</h2>
-              <span>Te faltan <strong>{{ 5 - hechos() }} {{ 5 - hechos() === 1 ? 'paso' : 'pasos' }}</strong> para dejarla lista. Vas muy bien.</span>
-            </div>
-            <span class="guia__conteo" role="progressbar" aria-label="Avance de configuración" aria-valuemin="0" aria-valuemax="5" [attr.aria-valuenow]="hechos()">
-              <span class="guia__barra" aria-hidden="true"><span [style.width.%]="hechos() * 20"></span></span>
-              <span><strong>{{ hechos() }}</strong> de 5 listos</span>
-            </span>
-          </div>
-          <div class="guia__ruta">
-            <span class="guia__linea" aria-hidden="true"><span [style.width.%]="pasoSiguiente() * 25"></span></span>
-            <ol class="guia__lista">
-              @for (p of pasos(); track p.titulo; let i = $index) {
-                <li>
-                  <button
-                    type="button"
-                    class="etapa"
-                    [class.etapa--hecho]="p.hecho"
-                    [class.etapa--siguiente]="i === pasoSiguiente()"
-                    [class.etapa--elegido]="p === pasoActivo()"
-                    [attr.aria-pressed]="p === pasoActivo()"
-                    (click)="elegirPaso(i)"
-                  >
-                    <span class="etapa__icono">
-                      <i class="pi" [class]="p.hecho ? 'pi-check' : p.icono" aria-hidden="true"></i>
-                    </span>
-                    <span class="etapa__texto">
-                      <strong>{{ p.titulo }}</strong>
-                      <span>{{ estadoPaso(i) }}</span>
-                    </span>
-                  </button>
-                </li>
-              }
-            </ol>
-          </div>
+@if (alta() === 'listo') {
+  <section class="st-pagina">
+    <div class="st-pagina__contenido">
+      <header class="st-encabezado">
+        <div class="st-encabezado__titulos">
+          <span class="st-encabezado__contexto">{{ fechaSaludo }}</span>
+          <h1 class="st-encabezado__titulo">Buenos días{{ nombre() ? ', ' + nombre() : '' }}</h1>
         </div>
-        @if (pasoActivo(); as activo) {
-          <div class="guia__detalle" aria-live="polite">
-            <div class="guia__explica">
-              <span
-                class="guia__rotulo"
-                [class.guia__rotulo--hecho]="activo.hecho"
-                [class.guia__rotulo--siguiente]="indiceActivo() === pasoSiguiente()"
-              >Paso {{ indiceActivo() + 1 }} de 5 · {{ estadoPaso(indiceActivo()) }}</span>
-              <span class="guia__encabezado">
-                <span class="guia__detalle-icono" aria-hidden="true"><i class="pi" [class]="activo.icono"></i></span>
-                <h3>{{ activo.encabezado }}</h3>
-              </span>
-              <p>{{ activo.nota }}</p>
-              <span class="guia__acciones">
-                <a class="boton" [class.boton--secundario]="activo.hecho" [routerLink]="activo.ruta">{{ activo.accion }}<i class="pi pi-arrow-right" aria-hidden="true"></i></a>
-                @if (indiceActivo() < pasos().length - 1) {
-                  <button type="button" class="boton boton--fantasma" (click)="elegirPaso(indiceActivo() + 1)">Ver siguiente paso</button>
-                }
-              </span>
+      </header>
+      <div class="graficas">
+        <section class="st-tarjeta st-tarjeta--oscura semana" aria-labelledby="titulo-semana">
+          <div class="cabecera">
+            <div class="resumen">
+              <h2 id="titulo-semana">{{ serie() }} · últimos 7 días</h2>
+              <strong class="importe">{{ moneda(total()) }}</strong>
+              @let cambio = variacion();
+              @if (cambio !== null) {
+                <span class="variacion" [class.negativa]="cambio < 0">{{ cambio >= 0 ? '+' : '−' }}{{ (cambio >= 0 ? cambio : -cambio).toFixed(1) }} % contra la semana pasada</span>
+              }
             </div>
-            <div class="guia__puntos">
-              <span class="guia__puntos-titulo">{{ activo.hecho ? 'Para tener en cuenta' : 'Qué vas a hacer' }}</span>
-              <ul>
-                @for (punto of activo.puntos; track punto.titulo) {
-                  <li>
-                    <span class="guia__check" aria-hidden="true"><i class="pi pi-check"></i></span>
-                    <span><strong>{{ punto.titulo }}</strong><span>{{ punto.texto }}</span></span>
-                  </li>
-                }
-              </ul>
+            <div class="st-segmentado" role="group" aria-label="Serie">
+              @for (s of series; track s) {
+                <button class="st-segmentado__opcion" type="button" [attr.aria-pressed]="s === serie()" (click)="serie.set(s)">{{ s }}</button>
+              }
             </div>
           </div>
+          <app-barras-3d [dias]="dias()" [tono]="serie() === 'Ventas' ? 'verde' : 'guinda'" [vacio]="serie() === 'Ventas' || !resumen().cantidad"/>
+        </section>
+        <section class="st-tarjeta categorias" aria-labelledby="titulo-categorias">
+          <h2 id="titulo-categorias">Productos por categoría</h2>
+          <app-dona-3d [rebanadas]="porCategoria()"/>
+        </section>
+      </div>
+      <section class="indicadores" aria-label="Indicadores">
+        @for (indicador of indicadores(); track indicador.clave) {
+          <article class="st-cifra">
+            <h2 class="st-cifra__rotulo">{{ indicador.titulo }}</h2>
+            <span class="st-cifra__valor">{{ indicador.cifra }}</span>
+            <app-tendencia [valores]="indicador.valores" [tono]="indicador.tono"/>
+            @if (indicador.clave === 'costos') {
+              <a *appPuede="P.precioVer" class="st-cifra__enlace" routerLink="/precios/validaciones">Validar costos</a>
+            }
+          </article>
         }
       </section>
-    }
-
-    <app-mascota [consejos]="consejos" />
-  } @else {
+    </div>
+  </section>
+} @else {
+  <section class="home-page">
     <header class="encabezado-pagina">
       <h1>Inicio</h1>
       <span class="tenue">{{ hoy }}</span>
@@ -181,5 +126,5 @@
         </div>
       </section>
     }
-  }
-</section>
+  </section>
+}
