@@ -1,148 +1,78 @@
-import { CommonModule } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Observable, forkJoin } from 'rxjs';
 import { ContextoService } from '../../contexto/contexto.service';
-import { FeedbackService } from '../../shared/feedback/feedback.service';
-import { NegocioDetalle } from '../negocios/negocio.models';
-import { NegocioService } from '../negocios/negocio.service';
-import { SucursalApiError, SucursalResumen } from './sucursal.models';
-import { SucursalService } from './sucursal.service';
 import { CodigoPermiso, PERMISOS } from '../../contexto/permisos';
+import { FeedbackService } from '../../shared/feedback/feedback.service';
+import { NegocioResumen } from '../negocios/negocio.models';
+import { SucursalResumen } from './sucursal.models';
+import { SucursalService } from './sucursal.service';
 
 @Component({
   selector: 'app-sucursales',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sucursales.component.html',
   styleUrl: './sucursales.component.css',
 })
-export class SucursalesComponent {
-  private readonly sucursalService = inject(SucursalService);
-  private readonly negocioService = inject(NegocioService);
-  private readonly feedback = inject(FeedbackService);
+export class SucursalesComponent implements OnInit {
+  readonly negocio = input.required<NegocioResumen>();
+  private readonly servicio = inject(SucursalService);
   private readonly contexto = inject(ContextoService);
-  private readonly route = inject(ActivatedRoute);
-
-  readonly negocioId = this.route.snapshot.paramMap.get('negocioId') ?? '';
-  readonly business = signal<NegocioDetalle | null>(null);
-  readonly sucursales = signal<SucursalResumen[]>([]);
-  readonly estado = signal<'activo' | 'archivado'>(
-    this.route.snapshot.queryParamMap.get('estado') === 'archivado' ? 'archivado' : 'activo',
-  );
-  readonly buscar = signal('');
-  readonly estados = [
-    { valor: 'activo', etiqueta: 'Activas' },
-    { valor: 'archivado', etiqueta: 'Archivadas' },
-  ] as const;
-  readonly loading = signal(true);
-  readonly processingId = signal<string | null>(null);
-  readonly error = signal<string | null>(null);
-
+  private readonly feedback = inject(FeedbackService);
   readonly P = PERMISOS;
+  readonly estado = signal<'activo' | 'archivado'>('activo');
+  readonly buscar = signal('');
+  readonly estados = [{ valor: 'activo', etiqueta: 'Activas' }, { valor: 'archivado', etiqueta: 'Archivadas' }] as const;
+  readonly grupos = signal<{ activo: SucursalResumen[]; archivado: SucursalResumen[] }>({ activo: [], archivado: [] });
+  readonly visibles = computed(() => {
+    const texto = this.buscar().trim().toLocaleLowerCase();
+    return this.grupos()[this.estado()].filter(s => [s.nombre, s.codigo].some(v => v.toLocaleLowerCase().includes(texto)));
+  });
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly procesando = signal(false);
 
-  /** Permiso sobre el negocio de esta pantalla; si el contexto no lo conoce (archivado), decide ser propietario. */
-  puede(codigo: CodigoPermiso): boolean {
-    return this.contexto.puedeEn(this.negocioId, codigo, this.business()?.tipo_miembro === 'propietario');
+  ngOnInit(): void { this.cargar(); }
+
+  puede(permiso: CodigoPermiso): boolean {
+    const n = this.negocio();
+    return n.estado === 'activo' && this.contexto.puedeEn(n.id, permiso, n.tipo_miembro === 'propietario');
   }
 
-  constructor() {
-    this.load();
-  }
-
-  /** Sucursal que el contexto tiene abierta para operar. */
-  esActual(branch: SucursalResumen): boolean {
-    return this.contexto.sucursal()?.id === branch.id;
-  }
-
-  setStatus(status: 'activo' | 'archivado'): void {
-    if (status === this.estado()) return;
-    this.estado.set(status);
-    this.load();
-  }
-
-  updateSearch(value: string): void {
-    this.buscar.set(value);
-  }
-
-  search(): void {
-    this.load();
-  }
-
-  clearSearch(): void {
-    if (!this.buscar()) return;
-    this.buscar.set('');
-    this.load();
-  }
-
-  async archive(branch: SucursalResumen): Promise<void> {
-    const confirmed = await this.feedback.confirmDanger({
-      titulo: `Archivar ${branch.nombre}`,
-      descripcion:
-        'La sucursal dejará de estar disponible para operar, pero sus datos se conservarán.',
-      textoConfirmar: 'Sí, archivar',
-    });
-    if (!confirmed) return;
-
-    this.processingId.set(branch.id);
-    this.sucursalService.archivar(this.negocioId, branch.id).subscribe({
+  async cambiarEstado(s: SucursalResumen): Promise<void> {
+    if (this.procesando() || !this.puede(PERMISOS.negocioArchivar)) return;
+    const activa = s.estado === 'activo';
+    if (activa && !await this.feedback.confirmDanger({ titulo: 'Archivar ' + s.nombre, descripcion: 'Se conservarán sus datos.', textoConfirmar: 'Sí, archivar' })) return;
+    this.procesando.set(true);
+    const id = this.negocio().id;
+    const peticion: Observable<unknown> = activa ? this.servicio.archivar(id, s.id) : this.servicio.restaurar(id, s.id);
+    peticion.subscribe({
       next: () => {
-        this.processingId.set(null);
-        this.feedback.success('Sucursal archivada');
+        this.procesando.set(false);
+        this.feedback.success(activa ? 'Sucursal archivada' : 'Sucursal restaurada');
         this.contexto.recargar().subscribe();
-        this.load();
+        this.cargar();
       },
-      error: (response: HttpErrorResponse) => {
-        this.processingId.set(null);
-        this.feedback.error(
-          'No fue posible archivar la sucursal',
-          this.errorMessage(response, 'Intenta nuevamente.'),
-        );
+      error: e => {
+        this.procesando.set(false);
+        this.feedback.error(e.error?.mensaje ?? 'No fue posible cambiar el estado de la sucursal.');
       },
     });
   }
 
-  restore(branch: SucursalResumen): void {
-    this.processingId.set(branch.id);
-    this.sucursalService.restaurar(this.negocioId, branch.id).subscribe({
-      next: () => {
-        this.processingId.set(null);
-        this.feedback.success('Sucursal restaurada');
-        this.contexto.recargar().subscribe();
-        this.load();
-      },
-      error: (response: HttpErrorResponse) => {
-        this.processingId.set(null);
-        this.feedback.error(
-          'No fue posible restaurar la sucursal',
-          this.errorMessage(response, 'Intenta nuevamente.'),
-        );
-      },
-    });
-  }
-
-  private load(): void {
+  private cargar(): void {
+    const id = this.negocio().id;
     this.loading.set(true);
-    this.error.set(null);
-    forkJoin({
-      business: this.negocioService.obtener(this.negocioId),
-      branches: this.sucursalService.listar(this.negocioId, this.estado(), this.buscar()),
-    }).subscribe({
-      next: ({ business, branches }) => {
-        this.business.set(business);
-        this.sucursales.set(branches.items ?? []);
+    forkJoin({ activo: this.servicio.listar(id, 'activo'), archivado: this.servicio.listar(id, 'archivado') }).subscribe({
+      next: ({ activo, archivado }) => {
+        this.grupos.set({ activo: activo.items, archivado: archivado.items });
         this.loading.set(false);
       },
-      error: (response: HttpErrorResponse) => {
+      error: e => {
+        this.error.set(e.error?.mensaje ?? 'No fue posible cargar las sucursales.');
         this.loading.set(false);
-        this.error.set(this.errorMessage(response, 'No fue posible cargar las sucursales.'));
       },
     });
-  }
-
-  private errorMessage(response: HttpErrorResponse, fallback: string): string {
-    return (response.error as SucursalApiError | null)?.mensaje ?? fallback;
   }
 }

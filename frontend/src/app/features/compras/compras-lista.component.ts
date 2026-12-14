@@ -50,6 +50,7 @@ export class ComprasListaComponent {
   readonly cambio = output<void>();
   /** Ver, editar, suspender o reactivar: las ventanas las abre el contenedor. */
   readonly accion = output<{ tipo: 'ver' | 'editar' | 'suspender' | 'reactivar'; compra: PurchaseRow }>();
+  readonly puedeVerPrecios = computed(() => this.context.puede(PERMISOS.precioVer));
   readonly puedeGestionar = computed(() => this.context.puede(PERMISOS.compraEditar) && this.context.puede(PERMISOS.compraSuspender));
   /** Búsqueda: el buscador vive en el encabezado de la vista, por eso es un model. */
   readonly q = model('');
@@ -161,10 +162,8 @@ export class ComprasListaComponent {
   tieneIeps(compra: PurchaseRow): boolean {
     return Number(compra.ieps ?? 0) > 0;
   }
-  /** «N por validar», «Validados» o «Cancelados». */
-  /** Una sola pastilla: Suspendida, luego costos por validar, luego Recibida. */
-  pastilla(compra: PurchaseRow): { texto: string; tono: 'neutra' | 'guinda' | 'verde' } {
-    if (this.suspendida(compra)) return { texto: 'Suspendida', tono: 'neutra' };
+  estadoDeCompra(compra: PurchaseRow): { texto: string; tono: 'neutro' | 'guinda' | 'verde' } {
+    if (this.suspendida(compra)) return { texto: 'Suspendida', tono: 'neutro' };
     const pendientes = compra.costos_pendientes ?? 0;
     if (pendientes > 0) return { texto: `${pendientes} ${pendientes === 1 ? 'costo' : 'costos'} por validar`, tono: 'guinda' };
     return { texto: 'Recibida', tono: 'verde' };

@@ -13,6 +13,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { forkJoin } from 'rxjs';
+import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { ContextoService } from '../../contexto/contexto.service';
 import { CatalogOption, PackagingUnit, PurchaseProduct, PurchaseProductGroup, PurchaseRow } from './compras.models';
 import { ComprasService } from './compras.service';
@@ -26,7 +27,7 @@ import { calcularImpuestos, desglosar, money, TASAS_IEPS, TASAS_IVA } from './im
 @Component({
   selector: 'app-compras',
   standalone: true,
-  imports: [PuedeDirective, VentanaCompraComponent, ComprasListaComponent, CompraVentanasComponent,
+  imports: [EncabezadoComponent, PuedeDirective, VentanaCompraComponent, ComprasListaComponent, CompraVentanasComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

@@ -52,6 +52,9 @@
           >
             <i [class]="item.icon" aria-hidden="true"></i>
             <span class="navigation-label">{{ item.label }}</span>
+            @if (item.route === '/precios/validaciones' && pendientes.hasValue() && pendientes.value()) {
+              <span class="navigation-count">{{ pendientes.value() }}</span>
+            }
           </a>
         }
       </li>

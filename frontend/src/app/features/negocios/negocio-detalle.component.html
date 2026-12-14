@@ -12,7 +12,7 @@
         <p>{{ current.razon_social || 'Sin razón social registrada' }}</p>
       </div>
       <div class="heading-actions">
-        @if (puede(P.sucursalVer)) {
+        @if (puede(P.negocioVer)) {
           <a class="secondary-button" [routerLink]="['/negocios', current.id, 'sucursales']">
             <i class="pi pi-map-marker" aria-hidden="true"></i>
             Administrar sucursales
@@ -140,7 +140,7 @@
               <h2>Crea tu sucursal principal</h2>
               <p>Registra la primera ubicación operativa de este negocio.</p>
             </div>
-            @if (puede(P.sucursalCrear)) {
+            @if (puede(P.negocioEditar)) {
               <a
                 class="secondary-button"
                 [routerLink]="['/negocios', current.id, 'sucursales', 'nueva']"

@@ -31,7 +31,7 @@ let siguienteId = 0;
   selector: 'app-modal',
   imports: [A11yModule],
   template: `
-    <div class="modal" [class.modal--completo]="completoEnMovil()" role="presentation">
+    <div class="modal" [class.modal--negocio]="variante() === 'negocio'" [class.modal--completo]="completoEnMovil()" role="presentation">
       <div class="modal__fondo" aria-hidden="true" (click)="solicitarCierre()"></div>
       <section
         #panel
@@ -42,6 +42,7 @@ let siguienteId = 0;
         [attr.aria-describedby]="subtitulo() ? idSubtitulo : null"
         [style.--modal-ancho.px]="ancho()"
         [attr.aria-busy]="ocupado() || null"
+        tabindex="-1"
         cdkTrapFocus
       >
         <header class="modal__encabezado">
@@ -68,6 +69,7 @@ let siguienteId = 0;
 export class ModalComponent implements OnDestroy {
   readonly titulo = input.required<string>();
   readonly subtitulo = input<string | null>(null);
+  readonly variante = input<'normal' | 'negocio'>('normal');
   readonly tamano = input<ModalTamano>('chico');
   /** Ventanas grandes (productos): en tablet casi toda la pantalla y en móvil, pantalla completa. */
   readonly completoEnMovil = input(false);
@@ -123,7 +125,10 @@ export class ModalComponent implements OnDestroy {
     const campo = panel.querySelector<HTMLElement>(
       '.modal__cuerpo [autofocus], .modal__cuerpo input:not([type=hidden]):not(:disabled), .modal__cuerpo select:not(:disabled), .modal__cuerpo textarea:not(:disabled)',
     );
-    (campo ?? panel.querySelector<HTMLElement>('.modal__cerrar'))?.focus();
+    // En la variante de negocio, si el formulario aún carga, el foco va al panel y no a la X
+    // (evita el contorno de foco sobre «Cerrar» al abrir).
+    const respaldo = this.variante() === 'negocio' ? panel : panel.querySelector<HTMLElement>('.modal__cerrar');
+    (campo ?? respaldo)?.focus();
   }
 
   ngOnDestroy(): void {

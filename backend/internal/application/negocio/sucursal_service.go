@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 
 	domain "tienda/backend/internal/domain/negocio"
@@ -42,7 +43,7 @@ func NewSucursalService(sucursales SucursalRepository) *SucursalService {
 }
 
 func (s *SucursalService) Listar(ctx context.Context, usuarioID, negocioID uuid.UUID, estado, buscar string) ([]domain.SucursalResumen, error) {
-	access, err := s.acceso(ctx, usuarioID, negocioID, "")
+	access, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoNegocioVer, domain.PermisoAsignacionEditar)
 	if err != nil {
 		return nil, err
 	}
@@ -63,20 +64,25 @@ func (s *SucursalService) Listar(ctx context.Context, usuarioID, negocioID uuid.
 }
 
 func (s *SucursalService) Obtener(ctx context.Context, usuarioID, negocioID, sucursalID uuid.UUID) (domain.SucursalDetalle, error) {
-	access, err := s.acceso(ctx, usuarioID, negocioID, "")
+	access, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoNegocioVer)
 	if err != nil {
 		return domain.SucursalDetalle{}, err
 	}
+	return s.detalle(ctx, negocioID, sucursalID, access.TipoMiembro)
+}
+
+func (s *SucursalService) detalle(ctx context.Context, negocioID, sucursalID uuid.UUID, tipoMiembro string) (domain.SucursalDetalle, error) {
 	detalle, err := s.sucursales.Obtener(ctx, negocioID, sucursalID)
 	if err != nil {
 		return domain.SucursalDetalle{}, err
 	}
-	detalle.TipoMiembro = access.TipoMiembro
+	detalle.TipoMiembro = tipoMiembro
 	return detalle, nil
 }
 
 func (s *SucursalService) Crear(ctx context.Context, usuarioID, negocioID uuid.UUID, input domain.CrearSucursalInput) (domain.SucursalDetalle, error) {
-	if _, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoSucursalCrear); err != nil {
+	access, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoNegocioEditar)
+	if err != nil {
 		return domain.SucursalDetalle{}, err
 	}
 	normalizarCrearSucursal(&input)
@@ -87,11 +93,12 @@ func (s *SucursalService) Crear(ctx context.Context, usuarioID, negocioID uuid.U
 	if err != nil {
 		return domain.SucursalDetalle{}, err
 	}
-	return s.Obtener(ctx, usuarioID, negocioID, id)
+	return s.detalle(ctx, negocioID, id, access.TipoMiembro)
 }
 
 func (s *SucursalService) Actualizar(ctx context.Context, usuarioID, negocioID, sucursalID uuid.UUID, input domain.ActualizarSucursalInput) (domain.SucursalDetalle, error) {
-	if _, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoSucursalEditar); err != nil {
+	access, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoNegocioEditar)
+	if err != nil {
 		return domain.SucursalDetalle{}, err
 	}
 	if !actualizacionSucursalTieneCampos(input) {
@@ -104,47 +111,45 @@ func (s *SucursalService) Actualizar(ctx context.Context, usuarioID, negocioID, 
 	if err := s.sucursales.Actualizar(ctx, negocioID, sucursalID, input); err != nil {
 		return domain.SucursalDetalle{}, err
 	}
-	return s.Obtener(ctx, usuarioID, negocioID, sucursalID)
+	return s.detalle(ctx, negocioID, sucursalID, access.TipoMiembro)
 }
 
 func (s *SucursalService) Archivar(ctx context.Context, usuarioID, negocioID, sucursalID uuid.UUID) error {
-	if _, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoSucursalArchivar); err != nil {
+	if _, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoNegocioArchivar); err != nil {
 		return err
 	}
 	return s.sucursales.Archivar(ctx, negocioID, sucursalID)
 }
 
 func (s *SucursalService) Restaurar(ctx context.Context, usuarioID, negocioID, sucursalID uuid.UUID) (domain.SucursalDetalle, error) {
-	if _, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoSucursalArchivar); err != nil {
+	access, err := s.acceso(ctx, usuarioID, negocioID, domain.PermisoNegocioArchivar)
+	if err != nil {
 		return domain.SucursalDetalle{}, err
 	}
 	if err := s.sucursales.Restaurar(ctx, negocioID, sucursalID); err != nil {
 		return domain.SucursalDetalle{}, err
 	}
-	return s.Obtener(ctx, usuarioID, negocioID, sucursalID)
+	return s.detalle(ctx, negocioID, sucursalID, access.TipoMiembro)
 }
 
-// acceso exige membresía activa para leer y, para escribir, negocio activo más el permiso indicado.
-//
-// Desde fase 4 la autorización ya no depende de `tipo_miembro`: el rol de sistema del propietario
-// concentra todos los permisos, y un miembro puede recibirlos mediante roles del negocio.
-func (s *SucursalService) acceso(ctx context.Context, usuarioID, negocioID uuid.UUID, permiso string) (domain.ContextoNegocioSucursal, error) {
+// Solo el listado admite el permiso alternativo de asignación de empleados.
+func (s *SucursalService) acceso(ctx context.Context, usuarioID, negocioID uuid.UUID, permiso string, alternativos ...string) (domain.ContextoNegocioSucursal, error) {
 	access, err := s.sucursales.ObtenerContextoNegocio(ctx, usuarioID, negocioID)
 	if err != nil {
 		return domain.ContextoNegocioSucursal{}, err
 	}
-	if permiso == "" {
-		return access, nil
-	}
-	if access.EstadoNegocio != "activo" {
+	if permiso != domain.PermisoNegocioVer && access.EstadoNegocio != "activo" {
 		return domain.ContextoNegocioSucursal{}, ErrEstadoNegocio
+	}
+	if access.TipoMiembro == "propietario" {
+		return access, nil
 	}
 	permisos, err := s.sucursales.PermisosEfectivos(ctx, usuarioID, negocioID)
 	if err != nil {
 		return domain.ContextoNegocioSucursal{}, err
 	}
 	for _, actual := range permisos {
-		if actual == permiso {
+		if actual == permiso || slices.Contains(alternativos, actual) {
 			return access, nil
 		}
 	}
@@ -185,6 +190,9 @@ func normalizarActualizacionSucursal(input *domain.ActualizarSucursalInput) {
 	normalizarOptional(&input.Telefono, false)
 	if input.Direccion.Set && input.Direccion.Value != nil {
 		normalizarActualizacionDireccion(input.Direccion.Value)
+		if !input.Direccion.Value.TieneContenido() {
+			input.Direccion.Value = nil
+		}
 	}
 }
 

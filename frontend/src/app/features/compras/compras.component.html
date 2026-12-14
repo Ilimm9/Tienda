@@ -1,15 +1,9 @@
 <main class="st-pagina st-compras">
   <div class="st-pagina__contenido">
   @if (!createMode) {
-    <header class="st-encabezado">
-      <div class="st-encabezado__titulos">
-        @if (sucursalEtiqueta()) {
-          <span class="st-encabezado__contexto">{{ sucursalEtiqueta() }}</span>
-        }
-        <h1 class="st-encabezado__titulo">Compras</h1>
-      </div>
+    <app-encabezado titulo="Compras" [contexto]="sucursalEtiqueta()">
       @if (purchases().length > 0) {
-        <div class="st-encabezado__acciones">
+        <ng-container acciones>
           <label class="st-buscador st-compras-buscador">
             <i class="pi pi-search" aria-hidden="true"></i>
             <span class="st-oculto">Buscar compras</span>
@@ -21,9 +15,9 @@
           <a *appPuede="P.compraRegistrar" class="st-boton st-boton--primario" routerLink="/compras/nueva">
             <i class="pi pi-plus" aria-hidden="true"></i> Nueva compra
           </a>
-        </div>
+        </ng-container>
       }
-    </header>
+    </app-encabezado>
     @if (loading()) {
       <section class="st-tarjeta st-compras-estado">Cargando compras…</section>
     } @else if (error()) {
@@ -59,15 +53,12 @@
       <app-compra-ventanas [accion]="accion()" (cerrar)="accion.set(null)" (cambio)="recargar($event)" />
     }
   } @else {
-    <header class="st-encabezado">
-      <div class="st-encabezado__titulos">
-        <a class="st-encabezado__regreso" routerLink="/compras"><i class="pi pi-chevron-left" aria-hidden="true"></i>Compras</a>
-        <h1 class="st-encabezado__titulo st-encabezado__titulo--chico">Nueva compra</h1>
-      </div>
-      @if (sucursalEtiqueta()) {
-        <span class="st-encabezado__contexto">Entra al stock de {{ sucursalEtiqueta() }}</span>
-      }
-    </header>
+    <app-encabezado
+      titulo="Nueva compra"
+      tamano="chico"
+      [regreso]="{ ruta: '/compras', texto: 'Compras' }"
+      [contexto]="sucursalEtiqueta() ? 'Entra al stock de ' + sucursalEtiqueta() : null"
+    />
     @if (loading()) {
       <section class="st-tarjeta st-compras-estado">Cargando catálogos…</section>
     } @else {
@@ -151,12 +142,12 @@
                       <span class="st-compras-renglon__nombre">
                         <strong>{{ $index + 1 }}. {{ productSummaryName($index) }}</strong>
                         @if (detail.invalid && detail.touched) {
-                          <span class="st-pastilla st-pastilla--guinda st-pastilla--chica">Incompleto</span>
+                          <span class="st-estado st-estado--guinda">Incompleto</span>
                         }
                       </span>
                       <span class="st-compras-renglon__dato">{{ selectedUnit($index)?.nombre ?? 'Sin empaque' }} · {{ detail.get('cantidad_empaques')?.value || 0 }} empaques</span>
                       <span class="st-compras-renglon__dato st-compras-renglon__num">{{ Number(detail.get('costo_empaque')?.value || 0) | currency: 'MXN' }}</span>
-                      <span class="st-pastilla st-pastilla--neutra st-pastilla--sin-punto st-compras-renglon__impuestos">{{ impuestosEtiqueta($index) }}</span>
+                      <span class="st-estado st-estado--neutro st-compras-renglon__impuestos">{{ impuestosEtiqueta($index) }}</span>
                       <span class="st-compras-renglon__importe st-compras-renglon__num">{{ detailSubtotal($index) | currency: 'MXN' }}</span>
                     </button>
                     <button
@@ -176,7 +167,7 @@
                       <div class="st-compras-rejilla__ancho st-compras-con-accion">
                         @if (isNewProduct($index)) {
                           <div class="producto-nuevo st-compras-producto-nuevo">
-                            <span class="st-pastilla st-pastilla--contorno st-pastilla--chica">Producto nuevo</span>
+                            <span class="st-estado st-estado--neutro">Producto nuevo</span>
                             <strong>{{ detail.get('nombre_producto_nuevo')?.value }}</strong>
                             <small class="st-ayuda">Se crea sin precio de venta al guardar la compra.</small>
                           </div>

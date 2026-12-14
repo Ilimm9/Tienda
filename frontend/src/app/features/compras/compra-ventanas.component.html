@@ -47,7 +47,7 @@
                   <td class="st-tabla__num">{{ r.ieps | currency: 'MXN' }}</td>
                   <td class="st-tabla__num">{{ r.iva | currency: 'MXN' }}</td>
                   <td class="st-tabla__num">{{ r.costo_final | currency: 'MXN' : 'symbol' : '1.2-4' }}</td>
-                  <td><span class="st-pastilla" [class]="'st-pastilla--' + tonoCosto(r.estado_costo)">{{ etiquetaCosto(r.estado_costo) }}</span></td>
+                  <td><span class="st-estado" [class]="'st-estado--' + tonoCosto(r.estado_costo)">{{ etiquetaCosto(r.estado_costo) }}</span></td>
                 </tr>
               }
             </tbody>

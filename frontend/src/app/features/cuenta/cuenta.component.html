@@ -1,11 +1,6 @@
 <main class="st-pagina">
   <div class="st-pagina__contenido">
-    <header class="st-encabezado">
-      <div class="st-encabezado__titulos">
-        <span class="st-encabezado__contexto">Cuenta personal</span>
-        <h1 class="st-encabezado__titulo">Mi cuenta</h1>
-      </div>
-    </header>
+    <app-encabezado titulo="Mi cuenta" contexto="Cuenta personal" />
 
     @if (usuario(); as usuario) {
       <div class="cuenta">

@@ -63,6 +63,12 @@ describe('ComprasComponent', () => {
     const fixture = TestBed.createComponent(ComprasComponent);
     fixture.detectChanges();
 
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('h1')).toHaveLength(1);
+    expect(el.querySelector('h1')?.textContent).toBe('Compras');
+    expect(el.querySelector('.st-encabezado__acciones input[type=search]')).toBeTruthy();
+    expect(el.querySelector('.st-encabezado__acciones')?.textContent).toContain('Descargar Excel');
+
     const celda = fixture.nativeElement.querySelector('.compras-tabla td.compras-num') as HTMLElement;
     expect(celda.textContent?.trim()).toBe('21 oct 2026');
   });

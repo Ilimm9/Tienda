@@ -35,20 +35,31 @@
   --st-guinda-texto: #4d1717;
   --st-guinda-suave: #f3e9e9;
 
-  --st-radio-hoja: 28px;
-  --st-radio-tarjeta: 24px;
-  --st-radio-cifra: 20px;
-  --st-radio-campo: 14px;
-  --st-radio-control: 12px;
+  --st-radio-hoja: 1.75rem;
+  --st-radio-tarjeta: 1.5rem;
+  --st-radio-cifra: 1.25rem;
+  --st-radio-campo: 0.875rem;
+  --st-radio-control: 0.75rem;
   --st-radio-pildora: 999px;
 
-  --st-espacio-1: 4px;
-  --st-espacio-2: 8px;
-  --st-espacio-3: 12px;
-  --st-espacio-4: 16px;
-  --st-espacio-5: 22px;
-  --st-espacio-6: 28px;
-  --st-espacio-7: 44px;
+  --st-espacio-1: 0.25rem;
+  --st-espacio-2: 0.5rem;
+  --st-espacio-3: 0.75rem;
+  --st-espacio-4: 1rem;
+  --st-espacio-5: 1.375rem;
+  --st-espacio-6: 1.75rem;
+  /* Ancho máximo de la hoja: en pantallas anchas el contenido se centra y no crece más. */
+  --st-ancho-max: 90rem;
+
+  --st-espacio-7: 2.75rem;
+
+  --st-letra-xs: 0.75rem;
+  --st-letra-sm: 0.8125rem;
+  --st-letra-base: 0.875rem;
+  --st-letra-md: 1rem;
+  --st-letra-lg: 1.25rem;
+  --st-letra-xl: 1.75rem;
+  --st-letra-titulo: 2.5rem;
 
   --st-foco: 0 0 0 3px rgb(23 77 56 / 28%);
   --st-sombra-ventana: 0 24px 60px rgb(0 0 0 / 22%);

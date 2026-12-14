@@ -282,12 +282,8 @@
   flex: 1 1 200px;
 }
 
-.st-compras-con-accion > .st-boton {
-  min-height: 46px;
-}
-
 .st-compras-boton-cuadro {
-  width: 46px;
+  width: 2.75rem;
   padding: 0;
 }
 
@@ -723,9 +719,11 @@ dialog.ventana.ventana--st::backdrop {
   display: none;
 }
 
-.ventana.ventana--st .ventana__titulos h1 {
+.ventana.ventana--st .ventana__titulos h2 {
+  margin: 0;
+  line-height: 1.2;
   color: var(--st-tinta);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.015em;
 }

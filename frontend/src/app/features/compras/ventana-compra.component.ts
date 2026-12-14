@@ -14,7 +14,11 @@ let siguienteId = 0;
         <header class="dialogo__encabezado ventana__encabezado">
           <span class="ventana__icono" aria-hidden="true"><i class="pi" [class]="icono()"></i></span>
           <div class="ventana__titulos">
-            <h1 [id]="tituloId">{{ titulo() }}</h1>
+            @if (sistema()) {
+              <h2 [id]="tituloId">{{ titulo() }}</h2>
+            } @else {
+              <h1 [id]="tituloId">{{ titulo() }}</h1>
+            }
             @if (subtitulo()) {
               <p>{{ subtitulo() }}</p>
             }

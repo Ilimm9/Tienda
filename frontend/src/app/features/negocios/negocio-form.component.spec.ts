@@ -35,7 +35,7 @@ describe('NegocioFormComponent', () => {
   };
   const feedback = { success: vi.fn() };
   const router = { navigate: vi.fn(() => Promise.resolve(true)) };
-  const contexto = { recargar: vi.fn(() => of('listo')) };
+  const contexto = { recargar: vi.fn(() => of('listo')), puedeEn: vi.fn(() => true) };
 
   async function configure(negocioId: string | null): Promise<void> {
     await TestBed.configureTestingModule({
@@ -80,5 +80,35 @@ describe('NegocioFormComponent', () => {
       expect.objectContaining({ nombre_comercial: business.nombre_comercial }),
     );
     expect(feedback.success).toHaveBeenCalledWith('Cambios guardados');
+  });
+  it('muestra el resumen, permite editar y bloquea una dirección guardada vacía', async () => {
+    await configure(business.id);
+    service.obtener.mockReturnValueOnce(of({ ...business, direccion: { codigo_pais: 'MX', calle: 'Reforma' } }));
+    const fixture = TestBed.createComponent(NegocioFormComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=dialog]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Reforma');
+    const editar = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(b => b.textContent.trim() === 'Editar')!;
+    editar.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Quitar');
+    const c = fixture.componentInstance;
+    c.form.controls.calle.setValue('  ');
+    c.submit();
+    expect(c.error()).toBe('La dirección no puede quedar vacía');
+    expect(service.actualizar).not.toHaveBeenCalled();
+  });
+
+  it('muestra «Archivar» en el pie solo al configurar un negocio activo con permiso', async () => {
+    await configure(business.id);
+    const fixture = TestBed.createComponent(NegocioFormComponent);
+    fixture.detectChanges();
+    const textos = () => Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map(b => b.textContent.trim());
+    expect(textos()).toContain('Archivar');
+    contexto.puedeEn.mockReturnValue(false);
+    fixture.componentInstance.negocio.set({ ...business });
+    fixture.detectChanges();
+    expect(textos()).not.toContain('Archivar');
+    contexto.puedeEn.mockReturnValue(true);
   });
 });

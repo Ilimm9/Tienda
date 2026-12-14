@@ -55,3 +55,9 @@ type ActualizarDireccionInput struct {
 	NumeroInterior Optional[string] `json:"numero_interior"`
 	Referencias    Optional[string] `json:"referencias"`
 }
+
+func (input ActualizarDireccionInput) TieneContenido() bool {
+	return input.Estado.Value != nil || input.Municipio.Value != nil || input.Ciudad.Value != nil ||
+		input.Colonia.Value != nil || input.CodigoPostal.Value != nil || input.Calle.Value != nil ||
+		input.NumeroExterior.Value != nil || input.NumeroInterior.Value != nil || input.Referencias.Value != nil
+}

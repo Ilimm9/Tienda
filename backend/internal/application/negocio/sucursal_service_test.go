@@ -130,8 +130,9 @@ func TestSucursalServiceRechazaCodigoInvalido(t *testing.T) {
 
 func TestSucursalServiceListaParaMiembro(t *testing.T) {
 	repository := &sucursalRepositoryStub{
-		access: domain.ContextoNegocioSucursal{EstadoNegocio: "activo", TipoMiembro: "miembro"},
-		items:  []domain.SucursalResumen{{ID: uuid.New()}},
+		access:   domain.ContextoNegocioSucursal{EstadoNegocio: "activo", TipoMiembro: "miembro"},
+		permisos: []string{domain.PermisoAsignacionEditar},
+		items:    []domain.SucursalResumen{{ID: uuid.New()}},
 	}
 	items, err := NewSucursalService(repository).Listar(context.Background(), uuid.New(), uuid.New(), "activo", "")
 	if err != nil {
@@ -191,5 +192,36 @@ func TestSucursalServiceRechazaPrincipalNull(t *testing.T) {
 	var validation *ErrorValidacion
 	if !errors.As(err, &validation) || validation.Campos["es_principal"] == "" {
 		t.Fatalf("error = %#v, se esperaba validación de es_principal", err)
+	}
+}
+
+func TestPermisosDeSucursal(t *testing.T) {
+	for _, caso := range []struct {
+		nombre, tipo, permiso string
+		ver, listar, crear    bool
+	}{
+		{"propietario", "propietario", "", true, true, true},
+		{"lectura", "miembro", domain.PermisoNegocioVer, true, true, false},
+		{"edición", "miembro", domain.PermisoNegocioEditar, false, false, true},
+		{"rol anterior", "miembro", domain.PermisoSucursalCrear, false, false, false},
+		{"asignaciones", "miembro", domain.PermisoAsignacionEditar, false, true, false},
+	} {
+		t.Run(caso.nombre, func(t *testing.T) {
+			repo := &sucursalRepositoryStub{access: domain.ContextoNegocioSucursal{EstadoNegocio: "activo", TipoMiembro: caso.tipo}, permisos: []string{caso.permiso}, detail: domain.SucursalDetalle{ID: uuid.New()}}
+			service := NewSucursalService(repo)
+			ctx, usuario, negocio := context.Background(), uuid.New(), uuid.New()
+			_, err := service.Obtener(ctx, usuario, negocio, repo.detail.ID)
+			if (err == nil) != caso.ver {
+				t.Fatalf("Obtener: %v", err)
+			}
+			_, err = service.Listar(ctx, usuario, negocio, "activo", "")
+			if (err == nil) != caso.listar {
+				t.Fatalf("Listar: %v", err)
+			}
+			_, err = service.Crear(ctx, usuario, negocio, domain.CrearSucursalInput{Codigo: "SUC-001", Nombre: "Centro"})
+			if (err == nil) != caso.crear || repo.createCalled != caso.crear || repo.createdInput.Direccion != nil {
+				t.Fatalf("Crear sin dirección: %v", err)
+			}
+		})
 	}
 }

@@ -83,7 +83,7 @@
               <span class="st-tabla__sub">
                 {{ tipoDocumento(compra) }} · {{ pago(compra) }}
                 @if (tieneIeps(compra)) {
-                  <span class="st-pastilla st-pastilla--neutra st-pastilla--chica st-pastilla--sin-punto">IEPS</span>
+                  <span class="st-estado st-estado--neutro">IEPS</span>
                 }
               </span>
             </td>
@@ -94,7 +94,12 @@
             <td class="compras-num st-tabla__tenue">{{ compra.fecha_recepcion | date: 'dd MMM yyyy' : 'UTC' : 'es-MX' }}</td>
             <td class="st-tabla__num st-tabla__fuerte st-compras-total">{{ compra.total | currency: 'MXN' }}</td>
             <td>
-              <span class="st-pastilla" [class]="'st-pastilla--' + pastilla(compra).tono">{{ pastilla(compra).texto }}</span>
+              @let estadoCompra = estadoDeCompra(compra);
+              @if (estadoCompra.tono === 'guinda' && puedeVerPrecios()) {
+                <a class="st-estado st-estado--guinda" routerLink="/precios/validaciones">{{ estadoCompra.texto }}</a>
+              } @else {
+                <span class="st-estado" [class]="'st-estado--' + estadoCompra.tono">{{ estadoCompra.texto }}</span>
+              }
             </td>
             <td class="st-tabla__num">
               <span class="st-compras-acciones">

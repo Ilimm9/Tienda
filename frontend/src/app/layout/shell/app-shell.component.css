@@ -7,13 +7,13 @@
 .app-shell {
   display: grid;
   height: 100%;
-  grid-template: 64px minmax(0, 1fr) / 264px minmax(0, 1fr);
+  grid-template: 4rem minmax(0, 1fr) / 16.5rem minmax(0, 1fr);
   background: var(--background);
   transition: grid-template-columns 180ms ease;
 }
 
 .app-shell.sidebar-collapsed {
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 4.5rem minmax(0, 1fr);
 }
 
 .sidebar-container {
@@ -39,13 +39,14 @@ app-sidebar {
 .page-content {
   min-width: 0;
   overflow: auto;
+  background: var(--st-fondo);
 }
 
 .sidebar-backdrop {
   display: none;
 }
 
-@media (max-width: 1023px) {
+@media (width < 64rem) {
   .app-shell,
   .app-shell.sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr);
@@ -53,10 +54,10 @@ app-sidebar {
 
   .sidebar-container {
     position: fixed;
-    top: 64px;
+    top: 4rem;
     bottom: 0;
     left: 0;
-    width: min(82vw, 280px);
+    width: min(82vw, 17.5rem);
     z-index: 50;
     grid-column: auto;
     grid-row: auto;
@@ -78,7 +79,7 @@ app-sidebar {
 
   .sidebar-backdrop {
     position: fixed;
-    inset: 64px 0 0;
+    inset: 4rem 0 0;
     z-index: 40;
     display: block;
     padding: 0;

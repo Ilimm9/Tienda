@@ -110,4 +110,21 @@ describe('SucursalFormComponent', () => {
       expect.not.objectContaining({ codigo: expect.anything() }),
     );
   });
+  it('muestra el resumen, permite editar y bloquea una dirección guardada vacía', async () => {
+    await createComponent(branch.id);
+    branches.obtener.mockReturnValueOnce(of({ ...branch, direccion: { codigo_pais: 'MX', calle: 'Reforma' } }));
+    const fixture = TestBed.createComponent(SucursalFormComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=dialog]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Reforma');
+    const editar = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(b => b.textContent.trim() === 'Editar')!;
+    editar.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Quitar');
+    const c = fixture.componentInstance;
+    c.form.controls.calle.setValue('  ');
+    c.submit();
+    expect(c.error()).toBe('La dirección no puede quedar vacía');
+    expect(branches.actualizar).not.toHaveBeenCalled();
+  });
 });

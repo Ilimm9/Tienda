@@ -1,9 +1,11 @@
+import { ModalComponent } from '../../shared/ui/modal/modal.component';
+import { DireccionFormComponent } from '../negocios/direccion-form.component';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 
 import { CambiosPendientesService } from '../../contexto/cambios-pendientes.service';
@@ -24,9 +26,10 @@ import { enfocarPrimerInvalido } from '../../shared/formularios/formulario';
 
 @Component({
   selector: 'app-sucursal-form',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, ModalComponent, DireccionFormComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: '../negocios/negocio-form.component.css',
   templateUrl: './sucursal-form.component.html',
-  styleUrl: './sucursal-form.component.css',
 })
 export class SucursalFormComponent {
   private readonly formBuilder = inject(FormBuilder);
@@ -44,6 +47,7 @@ export class SucursalFormComponent {
   readonly editing = this.sucursalId !== null;
   readonly business = signal<NegocioDetalle | null>(null);
   readonly branch = signal<SucursalDetalle | null>(null);
+  readonly falloCarga = signal(false);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -101,37 +105,31 @@ export class SucursalFormComponent {
     return `SUC-${String(siguiente).padStart(3, '0')}`;
   });
 
-  readonly vistaPrevia = computed(() => {
-    const valores = this.valores();
-    const ubicacion = [
-      [valores.calle.trim(), valores.numero_exterior.trim()].filter(Boolean).join(' '),
-      valores.colonia.trim(),
-      valores.ciudad.trim() || valores.municipio.trim(),
-    ].filter(Boolean);
-    return {
-      codigo: valores.codigo.trim().toUpperCase() || 'SUC-XXX',
-      nombre: valores.nombre.trim() || 'Nombre de sucursal',
-      tipo: valores.es_principal ? 'Principal' : 'Secundaria',
-      telefono: valores.telefono.trim() || '—',
-      ubicacion: ubicacion.join(', ') || 'Sin dirección',
-    };
-  });
+  readonly domicilioAbierto = signal(false);
+  readonly direccion = computed(() => this.branch()?.direccion ?? null);
+  readonly mensajePrincipal = computed(() => this.valores().es_principal && this.principalActual()
+    ? this.principalActual() + ' dejará de ser la principal' : '');
 
-  readonly mensajePrincipal = computed(() => {
-    const marcada = this.valores().es_principal;
-    const actual = this.principalActual();
-    if (this.branch()?.es_principal) {
-      return 'Es la principal del negocio; para cambiarla, marca otra sucursal como principal.';
-    }
-    if (!actual) {
-      return marcada && !this.editing
-        ? 'Es la primera sucursal del negocio: será la principal.'
-        : 'La principal recibe productos y personas sin sucursal asignada.';
-    }
-    return marcada
-      ? `${actual} dejará de ser la principal al guardar.`
-      : `La principal recibe productos y personas sin sucursal asignada. Hoy es ${actual}.`;
-  });
+  puedeArchivar(): boolean {
+    return this.branch()?.estado === 'activo' && this.contexto.puedeEn(this.negocioId, PERMISOS.negocioArchivar, this.business()?.tipo_miembro === 'propietario');
+  }
+
+  async archivar(): Promise<void> {
+    if (!this.sucursalId || !this.puedeArchivar() || this.saving()) return;
+    if (!await this.feedback.confirmDanger({ titulo: 'Archivar ' + this.branch()?.nombre, descripcion: 'Se conservarán sus datos.', textoConfirmar: 'Sí, archivar' })) return;
+    this.saving.set(true);
+    this.sucursalService.archivar(this.negocioId, this.sucursalId).subscribe({
+      next: () => {
+        this.feedback.success('Sucursal archivada');
+        this.contexto.recargar().subscribe();
+        this.cerrar();
+      },
+      error: (response: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.error.set(response.error?.mensaje ?? 'No fue posible archivar la sucursal.');
+      },
+    });
+  }
 
   constructor() {
     this.load();
@@ -141,28 +139,34 @@ export class SucursalFormComponent {
   }
 
   submit(): void {
+    if (this.loading() || this.falloCarga()) return;
     this.form.markAllAsTouched();
     this.error.set(null);
     this.fieldErrors.set({});
     if (this.form.invalid) {
+      this.error.set('Revisa los campos marcados.');
       enfocarPrimerInvalido(this.host.nativeElement);
       return;
     }
     if (this.saving()) return;
-    if (!this.contexto.puedeEn(this.negocioId, this.editing ? PERMISOS.sucursalEditar : PERMISOS.sucursalCrear, true)) {
+    if (!this.contexto.puedeEn(this.negocioId, PERMISOS.negocioEditar, true)) {
       this.error.set('No tienes permiso para modificar sucursales.');
       return;
     }
 
     const value = this.form.getRawValue();
-    const address = this.addressPayload(value);
+    const address = this.domicilioAbierto() ? this.addressPayload(value) : null;
+    if (this.direccion() && this.domicilioAbierto() && !address) {
+      this.error.set('La dirección no puede quedar vacía');
+      return;
+    }
     this.saving.set(true);
     const request = this.sucursalId
       ? this.sucursalService.actualizar(this.negocioId, this.sucursalId, {
           nombre: value.nombre.trim(),
           telefono: this.nullable(value.telefono),
           es_principal: value.es_principal,
-          direccion: address,
+          ...(address ? { direccion: address } : {}),
         } satisfies ActualizarSucursalPayload)
       : this.sucursalService.crear(this.negocioId, {
           codigo: value.codigo.trim().toUpperCase(),
@@ -184,7 +188,7 @@ export class SucursalFormComponent {
               : 'Sucursal registrada',
         );
         this.contexto.recargar().subscribe();
-        void this.router.navigate(['/negocios', this.negocioId, 'sucursales', branch.id]);
+        void this.router.navigate(['/negocios', this.negocioId]);
       },
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
@@ -217,10 +221,8 @@ export class SucursalFormComponent {
     control.markAsDirty();
   }
 
-  cancelLink(): readonly string[] {
-    return this.sucursalId
-      ? ['/negocios', this.negocioId, 'sucursales', this.sucursalId]
-      : ['/negocios', this.negocioId, 'sucursales'];
+  cerrar(): void {
+    void this.router.navigate(this.negocioId ? ['/negocios', this.negocioId] : ['/negocios']);
   }
 
   private load(): void {
@@ -244,6 +246,7 @@ export class SucursalFormComponent {
     businessRequest.subscribe({
       next: (business) => {
         this.business.set(business);
+        this.form.controls.codigo.setValue(this.codigoSugerido());
         if (!business.tiene_sucursales) {
           this.form.controls.es_principal.setValue(true);
           this.form.controls.es_principal.disable({ emitEvent: false });
@@ -256,6 +259,7 @@ export class SucursalFormComponent {
 
   private handleLoadError(response: HttpErrorResponse): void {
     this.loading.set(false);
+    this.falloCarga.set(true);
     this.error.set(
       (response.error as SucursalApiError | null)?.mensaje ??
         'No fue posible cargar la información.',
@@ -301,7 +305,7 @@ export class SucursalFormComponent {
     ];
     if (!optionalValues.some((item) => item.trim())) return null;
     return {
-      codigo_pais: value.codigo_pais.trim().toUpperCase() || 'MX',
+      codigo_pais: 'MX',
       estado: this.nullable(value.estado),
       municipio: this.nullable(value.municipio),
       ciudad: this.nullable(value.ciudad),

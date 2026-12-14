@@ -1,153 +1,55 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <span class="antetitulo">Configuración global</span>
-      <h1>Mis negocios</h1>
-      <p class="descripcion">Negocios asociados a tu cuenta. Entra a uno para trabajar con sus sucursales y su equipo.</p>
-    </div>
+<section class="st-pagina"><div class="st-pagina__contenido">
+  <app-encabezado titulo="Negocios" contexto="Tu cuenta">
     @if (puedeCrear()) {
-      <a class="boton" routerLink="/negocios/nuevo">
-        <i class="pi pi-plus" aria-hidden="true"></i>
-        Registrar negocio
-      </a>
+      <a acciones routerLink="/negocios/nuevo" class="st-boton st-boton--secundario">+ Nuevo negocio</a>
     }
-  </header>
-
-  <div class="flex flex-wrap items-center gap-3">
-    <label class="campo-grupo min-w-0 flex-[1_1_280px] sm:max-w-[420px]">
-      <i class="pi pi-search" aria-hidden="true"></i>
-      <span class="sr-only">Buscar por nombre o RFC</span>
-      <input
-        type="search"
-        placeholder="Buscar por nombre o RFC"
-        [value]="search()"
-        (input)="updateSearch($any($event.target).value)"
-      />
-      @if (search()) {
-        <button type="button" class="campo-grupo__accion" aria-label="Limpiar búsqueda" (click)="updateSearch('')">
-          <i class="pi pi-times" aria-hidden="true"></i>
-        </button>
-      }
-    </label>
-    <div class="segmentado" role="group" aria-label="Filtrar por estado">
-      @for (opcion of estados; track opcion.valor) {
-        <button
-          type="button"
-          class="segmentado__opcion"
-          [attr.aria-pressed]="estado() === opcion.valor"
-          (click)="setStatus(opcion.valor)"
-        >
-          {{ opcion.etiqueta }}
-          @if (estado() === opcion.valor && !loading()) {
-            <span class="segmentado__contador">{{ negocios().length }}</span>
-          }
-        </button>
-      }
-    </div>
-  </div>
-
-  @if (error()) {
-    <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
-  }
-
-  @if (loading()) {
-    <p class="tarjeta estado-vacio" role="status"><i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando negocios…</p>
-  } @else if (filteredBusinesses().length === 0 && !(estado() === 'activo' && !search() && puedeCrear())) {
-    <div class="tarjeta estado-vacio estado-vacio--guiado">
-      <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-briefcase"></i></span>
-      <strong>
-        {{ search() ? 'Sin coincidencias' : estado() === 'activo' ? 'Aún no tienes negocios' : 'No tienes negocios archivados' }}
-      </strong>
-      <span>
-        {{ search() ? 'Prueba con otro nombre o RFC.' : estado() === 'activo' ? 'Pide a un propietario que te invite a su negocio.' : 'Los negocios archivados aparecerán aquí.' }}
-      </span>
-    </div>
-  } @else {
-    <div class="negocios-grid">
-      @for (business of filteredBusinesses(); track business.id) {
-        @let actual = esActual(business);
-        @let archivado = business.estado === 'archivado';
-        <article class="negocio-card" [class.negocio-card--actual]="actual">
-          <div class="flex items-start gap-3">
-            <span class="avatar avatar--grande negocio-card__avatar" [class.avatar--neutro]="archivado" aria-hidden="true">
-              {{ iniciales(business.nombre_comercial) }}
-            </span>
-            <div class="min-w-0 grow">
-              <h2 class="m-0 text-[17px]">
-                <a class="enlace-fila block truncate" [routerLink]="['/negocios', business.id]">{{ business.nombre_comercial }}</a>
-              </h2>
-              <span class="codigo">{{ business.rfc || 'RFC no registrado' }}</span>
-            </div>
-            @if (actual) {
-              <span class="pastilla pastilla--exito">Trabajando aquí</span>
-            } @else if (archivado) {
-              <span class="pastilla pastilla--neutra">Archivado</span>
+  </app-encabezado>
+  @if (loading()) { <p>Cargando negocios…</p> } @else if (error()) { <p role="alert">{{ error() }}</p> } @else {
+    <div class="rejilla" [class.varios]="negocios().length > 1">
+      @if (negocios().length > 1) {
+        <nav aria-label="Tus negocios">
+          <div class="st-segmentado" role="group" aria-label="Estado de los negocios">
+            @for (t of estados; track t.valor) {
+              <button class="st-segmentado__opcion" [attr.aria-pressed]="estado() === t.valor" (click)="setStatus(t.valor)">{{ t.etiqueta }} <span class="st-segmentado__cuenta">{{ cantidad(t.valor) }}</span></button>
             }
           </div>
-
-          <dl class="negocio-card__datos">
-            <div>
-              <dt>Sucursales</dt>
-              <dd class="text-lg font-bold tabular-nums">{{ business.total_sucursales }}</dd>
-            </div>
-            <div class="min-w-0">
-              <dt>Principal</dt>
-              <dd class="truncate font-semibold" [title]="principal(business)">{{ principal(business) }}</dd>
-            </div>
-            <div>
-              <dt>Alta</dt>
-              <dd class="font-semibold tabular-nums">{{ business.creado_en | fechaMexico: 'dd MMM yyyy' }}</dd>
-            </div>
-          </dl>
-
-          <div class="mt-auto flex items-center gap-2">
-            <span class="secundario">{{ business.tipo_miembro === 'propietario' ? 'Propietario' : 'Miembro' }}</span>
-            <span class="ml-auto flex items-center gap-1.5">
-              @if (puedeEn(business, P.negocioArchivar)) {
-                @if (archivado) {
-                  <button
-                    type="button"
-                    class="boton boton--secundario boton--compacto"
-                    [disabled]="processingId() === business.id"
-                    (click)="restore(business)"
-                  >
-                    <i class="pi pi-replay" aria-hidden="true"></i>Restaurar
-                  </button>
-                } @else {
-                  <button
-                    type="button"
-                    class="icono-accion icono-accion--peligro"
-                    title="Archivar"
-                    [attr.aria-label]="'Archivar ' + business.nombre_comercial"
-                    [disabled]="processingId() === business.id"
-                    (click)="archive(business)"
-                  >
-                    <i class="pi pi-inbox" aria-hidden="true"></i>
-                  </button>
-                }
-              }
-              @if (!archivado) {
-                @if (actual) {
-                  <a class="boton boton--secundario boton--compacto" [routerLink]="['/negocios', business.id]">Configurar</a>
-                } @else {
-                  <button type="button" class="boton boton--compacto" (click)="entrar(business)">
-                    Entrar<i class="pi pi-arrow-right" aria-hidden="true"></i>
-                  </button>
-                }
-              }
-            </span>
+          <div class="lista">
+            @for (n of visibles(); track n.id) {
+              <a class="neg" [routerLink]="['/negocios', n.id]" [attr.aria-current]="elegido()?.id === n.id ? 'page' : null">
+                <span class="inicial">{{ iniciales(n.nombre_comercial) }}</span>
+                <span>{{ n.nombre_comercial }}<small>{{ n.total_sucursales }} {{ n.total_sucursales === 1 ? 'sucursal' : 'sucursales' }}</small></span>
+              </a>
+            }
           </div>
-        </article>
+        </nav>
       }
-      @if (estado() === 'activo' && !search() && puedeCrear()) {
-        <a class="negocio-nuevo" routerLink="/negocios/nuevo">
-          <span class="seccion-icono seccion-icono--redondo" aria-hidden="true"><i class="pi pi-plus"></i></span>
-          <strong>Registrar nuevo negocio</strong>
-          <span class="secundario">
-            {{ negocios().length ? 'Otra razón social, con sus propias sucursales.' : 'Aún no tienes negocios. Registra el primero para comenzar.' }}
-          </span>
-        </a>
+      @if (elegido(); as n) {
+        <section class="st-tarjeta">
+          <header><div class="identidad"><span class="inicial">{{ iniciales(n.nombre_comercial) }}</span>
+            <div><h2>{{ n.nombre_comercial }}</h2><small><span class="mono">{{ n.rfc || 'Sin RFC' }}</span> {{ n.tipo_miembro | titlecase }}</small></div>
+          </div>
+          <div class="acciones">
+            @if (n.estado === 'activo') {
+              @if (puedeEn(n, P.negocioEditar)) {
+                <a class="st-boton st-boton--secundario st-boton--compacto" [routerLink]="['/negocios', n.id, 'editar']">Configurar</a>
+                <a class="st-boton st-boton--primario st-boton--compacto" [routerLink]="['/negocios', n.id, 'sucursales', 'nueva']">+ Nueva sucursal</a>
+              } @else if (puedeEn(n, P.negocioArchivar)) {
+                <!-- Sin permiso de editar no hay «Configurar»: archivar queda aquí. -->
+                <button class="st-boton st-boton--secundario st-boton--texto-peligro st-boton--compacto" [disabled]="processingId() === n.id" (click)="archive(n)">Archivar</button>
+              }
+            } @else if (puedeEn(n, P.negocioArchivar)) {
+              <button class="st-boton st-boton--primario st-boton--compacto" [disabled]="processingId() === n.id" (click)="restore(n)">Restaurar negocio</button>
+            }
+          </div></header>
+          @for (negocio of [n]; track negocio.id) { <app-sucursales [negocio]="negocio" /> }
+        </section>
+      } @else {
+        <p>{{ solicitado() ? 'Negocio no disponible' : estado() === 'archivado' ? 'No tienes negocios archivados' : 'Aún no tienes negocios activos' }}</p>
       }
     </div>
   }
-</section>
+</div></section>
+@for (clave of [parametros().get('sucursalId') || solicitado() || 'nuevo']; track clave) {
+  @if (modal === 'negocio') { <app-negocio-form /> }
+  @if (modal === 'sucursal') { <app-sucursal-form /> }
+}

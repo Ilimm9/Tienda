@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 
+import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
@@ -67,7 +68,7 @@ export function contarCategorias(productos: Pick<ProductRow, 'categoria'>[]) {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PuedeDirective, Barras3dComponent, Dona3dComponent, TendenciaComponent],
+  imports: [EncabezadoComponent, RouterLink, PuedeDirective, Barras3dComponent, Dona3dComponent, TendenciaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
@@ -90,12 +91,13 @@ export class HomeComponent {
     year: 'numeric',
     timeZone: ZONA,
   });
-  readonly fechaSaludo = this.fecha.toLocaleDateString('es-MX', {
+  private readonly fechaCorta = this.fecha.toLocaleDateString('es-MX', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: ZONA,
   });
+  readonly fechaSaludo = this.fechaCorta.charAt(0).toUpperCase() + this.fechaCorta.slice(1);
   readonly series = ['Ventas', 'Compras'] as const;
   readonly serie = signal<'Ventas' | 'Compras'>('Compras');
   readonly resumen = signal(agruparCompras([], this.fecha));

@@ -21,7 +21,7 @@
         @if (
           current.estado === 'activo' &&
           business()?.estado === 'activo' &&
-          puede(P.sucursalEditar)
+          puede(P.negocioEditar)
         ) {
           <a class="primary-button" [routerLink]="['editar']">
             <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -114,7 +114,7 @@
           }
         </section>
 
-        @if (puede(P.sucursalArchivar) && business()?.estado === 'activo') {
+        @if (puede(P.negocioArchivar) && business()?.estado === 'activo') {
           <section class="danger-zone surface-card">
             <div>
               <h2>

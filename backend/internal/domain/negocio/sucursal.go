@@ -45,6 +45,7 @@ type ActualizarSucursalInput struct {
 }
 
 type SucursalResumen struct {
+	TotalEquipo       int       `json:"total_equipo"`
 	ID                uuid.UUID `json:"id"`
 	NegocioID         uuid.UUID `json:"negocio_id"`
 	Codigo            string    `json:"codigo"`

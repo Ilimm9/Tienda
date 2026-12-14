@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CatalogOption,
@@ -15,6 +15,8 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class ComprasService {
+  private readonly revision = signal(0);
+  readonly revisionPendientes = this.revision.asReadonly();
   private readonly http = inject(HttpClient);
   private base(id: string): string {
     return `${environment.apiUrl}/negocios/${id}`;
@@ -42,7 +44,9 @@ export class ComprasService {
     });
   }
   create(id: string, request: CreatePurchaseRequest): Observable<unknown> {
-    return this.http.post(`${this.base(id)}/compras`, request);
+    return this.http.post(`${this.base(id)}/compras`, request).pipe(
+      tap(() => this.revision.update(valor => valor + 1)),
+    );
   }
   createUnit(
     id: string,
@@ -60,13 +64,19 @@ export class ComprasService {
     return this.http.get<PurchaseView>(`${this.base(id)}/compras/${purchaseId}`);
   }
   edit(id: string, purchaseId: string, request: EditPurchaseRequest): Observable<unknown> {
-    return this.http.patch(`${this.base(id)}/compras/${purchaseId}`, request);
+    return this.http.patch(`${this.base(id)}/compras/${purchaseId}`, request).pipe(
+      tap(() => this.revision.update(valor => valor + 1)),
+    );
   }
   suspend(id: string, purchaseId: string, motivo: string): Observable<unknown> {
-    return this.http.post(`${this.base(id)}/compras/${purchaseId}/suspender`, { motivo });
+    return this.http.post(`${this.base(id)}/compras/${purchaseId}/suspender`, { motivo }).pipe(
+      tap(() => this.revision.update(valor => valor + 1)),
+    );
   }
   reactivate(id: string, purchaseId: string, motivo: string): Observable<unknown> {
-    return this.http.post(`${this.base(id)}/compras/${purchaseId}/reactivar`, { motivo });
+    return this.http.post(`${this.base(id)}/compras/${purchaseId}/reactivar`, { motivo }).pipe(
+      tap(() => this.revision.update(valor => valor + 1)),
+    );
   }
   /** Descarga el .xlsx de compras (hoja 1 y COMPROBACIÓN). */
   exportar(id: string, filtro: ExportFilter): Observable<Blob> {

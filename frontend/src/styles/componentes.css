@@ -2852,3 +2852,28 @@ p-select.campo-select.ng-invalid.ng-touched {
     animation: none;
   }
 }
+
+/* Variante del diseño 02 · Negocios: modal centrado, sin líneas en la cabecera, aire de 2.5rem
+   a los lados y, en celular, pantalla completa. No cambia los demás modales. */
+.modal--negocio { place-items: center; padding: 1rem; color: var(--st-tinta); font-family: var(--st-fuente); }
+.modal--negocio .modal__fondo { background: var(--st-velo); }
+.modal--negocio .modal__panel { width: min(46rem, 100%); height: auto; max-height: calc(100dvh - 2rem); border-radius: 1.5rem; background: var(--st-superficie); box-shadow: var(--st-sombra-ventana); }
+.modal--negocio .modal__encabezado { align-items: flex-start; gap: 1rem; padding: 2.25rem 2.5rem 1.25rem; border-bottom: 0; }
+.modal--negocio .modal__titulos { display: flex; flex-direction: column; gap: .125rem; padding-top: 0; }
+.modal--negocio .modal__titulos h2 { color: var(--st-tinta); font-size: 1.375rem; font-weight: 600; letter-spacing: -.015em; }
+.modal--negocio .modal__titulos p { order: -1; margin: 0; color: var(--st-texto-sec); font-size: .8125rem; }
+.modal--negocio .modal__panel:focus { outline: none; }
+.modal--negocio .modal__cerrar { width: 2.25rem; height: 2.25rem; margin: 0; border-radius: .5rem; color: var(--st-texto-sec); font-size: .875rem; }
+.modal--negocio .modal__cerrar:hover:not(:disabled) { color: var(--st-tinta); background: var(--st-fondo); }
+.modal--negocio .modal__cerrar:focus-visible { box-shadow: var(--st-foco); }
+.modal--negocio .modal__cuerpo { gap: 1.25rem; padding: .5rem 2.5rem 1.75rem; }
+.modal--negocio .modal__pie { gap: .625rem; padding: 1.25rem 2.5rem 2.25rem; border-top: 1px solid var(--st-linea-suave); }
+@media (max-width: 40rem) {
+  .modal--negocio { place-items: stretch; padding: 0; }
+  .modal--negocio .modal__panel { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .modal--negocio :is(.modal__encabezado, .modal__cuerpo, .modal__pie) { padding-inline: 1.25rem; }
+  .modal--negocio .modal__pie { flex-direction: row; flex-wrap: wrap; padding-block: 1rem 1.25rem; }
+  .modal--negocio .modal__pie .st-boton { flex: 1 1 0; }
+  .modal--negocio .modal__pie .st-boton--primario { flex-basis: 100%; order: -1; }
+  .modal--negocio .modal__pie .archivar { margin-right: 0; }
+}

@@ -21,7 +21,6 @@ export interface NavigationItem {
 export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { label: 'Inicio', icon: 'pi pi-home', route: '/inicio', grupo: 'General' },
   { label: 'Negocios', icon: 'pi pi-briefcase', route: '/negocios', acceso: 'ver-negocios' },
-  { label: 'Sucursales', icon: 'pi pi-map-marker', route: '/sucursales', permiso: PERMISOS.sucursalVer },
   { label: 'Ventas', icon: 'pi pi-shopping-cart', route: '/ventas', grupo: 'Operación' },
   {
     label: 'Catálogo',

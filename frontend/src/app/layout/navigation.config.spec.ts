@@ -10,7 +10,6 @@ describe('NAVIGATION_ITEMS', () => {
     expect(routes).toEqual([
       '/inicio',
       '/negocios',
-      '/sucursales',
       '/ventas',
       '/catalogo/productos',
       '/catalogo/marcas',

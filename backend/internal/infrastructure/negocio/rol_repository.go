@@ -50,6 +50,7 @@ func permisosEfectivos(ctx context.Context, db *gorm.DB, usuarioID, negocioID uu
 		Joins("JOIN permisos p ON p.id = pr.permiso_id").
 		Where("m.usuario_id = ? AND m.negocio_id = ? AND m.estado = 'activo'", usuarioID, negocioID).
 		Where(membresiaHabilitada).
+		Where("p.codigo_modulo <> 'sucursales'").
 		Pluck("p.codigo", &codigos).Error
 	return codigos, err
 }
@@ -67,6 +68,7 @@ func rolesDelegables(ctx context.Context, db *gorm.DB, usuarioID, negocioID uuid
 	query := db.WithContext(ctx).Table("permisos_rol AS pr").
 		Joins("JOIN roles r ON r.id = pr.rol_id AND r.negocio_id = ?", negocioID).
 		Where("pr.rol_id IN ?", roles).
+		Where("pr.permiso_id IN (SELECT id FROM permisos WHERE codigo_modulo <> 'sucursales')").
 		Where(`pr.permiso_id NOT IN (
 			SELECT pr2.permiso_id FROM membresias_negocio m
 			JOIN roles_membresia rm ON rm.membresia_negocio_id = m.id
@@ -101,7 +103,7 @@ func (r *RolRepository) PermisosOtorgables(ctx context.Context, usuarioID, negoc
 
 func (r *RolRepository) ListarPermisos(ctx context.Context) ([]domain.Permiso, error) {
 	permisos := make([]domain.Permiso, 0)
-	err := r.db.WithContext(ctx).Order("codigo_modulo ASC, codigo ASC").Find(&permisos).Error
+	err := r.db.WithContext(ctx).Where("codigo_modulo <> 'sucursales'").Order("codigo_modulo ASC, codigo ASC").Find(&permisos).Error
 	for i := range permisos {
 		permisos[i].Requiere = domain.DependenciasPermiso(permisos[i].Codigo)
 	}
@@ -113,7 +115,7 @@ func (r *RolRepository) ListarRoles(ctx context.Context, negocioID uuid.UUID, in
 	query := r.db.WithContext(ctx).Table("roles AS r").
 		Select(`r.id, r.negocio_id, r.codigo, r.nombre, r.descripcion, r.es_rol_sistema, r.activo,
 			r.creado_en, r.actualizado_en,
-			(SELECT count(*) FROM permisos_rol pr WHERE pr.rol_id = r.id) AS total_permisos,
+			(SELECT count(*) FROM permisos_rol pr JOIN permisos p ON p.id = pr.permiso_id WHERE pr.rol_id = r.id AND p.codigo_modulo <> 'sucursales') AS total_permisos,
 			(SELECT count(*) FROM roles_membresia rm WHERE rm.rol_id = r.id) AS total_miembros`).
 		Where("r.negocio_id = ?", negocioID)
 	if !incluirInactivos {
@@ -129,7 +131,7 @@ func (r *RolRepository) ListarRoles(ctx context.Context, negocioID uuid.UUID, in
 	}
 	if err := r.db.WithContext(ctx).Table("permisos_rol AS pr").Select("pr.rol_id, p.id, p.codigo, p.codigo_modulo, p.nombre").
 		Joins("JOIN permisos p ON p.id = pr.permiso_id").Joins("JOIN roles r ON r.id = pr.rol_id AND r.negocio_id = ?", negocioID).
-		Order("p.codigo").Scan(&codigos).Error; err != nil {
+		Where("p.codigo_modulo <> 'sucursales'").Order("p.codigo").Scan(&codigos).Error; err != nil {
 		return nil, err
 	}
 	porRol := make(map[uuid.UUID][]string)
@@ -181,7 +183,7 @@ func (r *RolRepository) ObtenerRol(ctx context.Context, negocioID, rolID uuid.UU
 	}
 	permisos := make([]uuid.UUID, 0)
 	err = r.db.WithContext(ctx).Table("permisos_rol").
-		Where("rol_id = ?", rolID).Pluck("permiso_id", &permisos).Error
+		Where("permiso_id IN (SELECT id FROM permisos WHERE codigo_modulo <> 'sucursales')").Where("rol_id = ?", rolID).Pluck("permiso_id", &permisos).Error
 	detalle.Permisos = permisos
 	return detalle, err
 }
@@ -367,13 +369,13 @@ func (r *RolRepository) ReemplazarRolesDeMembresia(ctx context.Context, negocioI
 }
 
 func reemplazarPermisosDeRol(tx *gorm.DB, rolID uuid.UUID, permisos []uuid.UUID) error {
-	if err := tx.Exec(`DELETE FROM permisos_rol WHERE rol_id = ?`, rolID).Error; err != nil {
+	if err := tx.Exec(`DELETE FROM permisos_rol WHERE rol_id = ? AND permiso_id IN (SELECT id FROM permisos WHERE codigo_modulo <> 'sucursales')`, rolID).Error; err != nil {
 		return err
 	}
 	for _, permisoID := range permisos {
 		creadoEn := time.Now().UTC()
 		err := tx.Exec(`INSERT INTO permisos_rol (id, rol_id, permiso_id, creado_en)
-			SELECT gen_random_uuid(), ?, p.id, ? FROM permisos p WHERE p.id = ?
+			SELECT gen_random_uuid(), ?, p.id, ? FROM permisos p WHERE p.id = ? AND p.codigo_modulo <> 'sucursales'
 			ON CONFLICT (rol_id, permiso_id) DO NOTHING`, rolID, creadoEn, permisoID).Error
 		if err != nil {
 			return err

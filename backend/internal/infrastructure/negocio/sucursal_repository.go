@@ -48,7 +48,8 @@ func (r *SucursalRepository) Listar(ctx context.Context, negocioID uuid.UUID, es
 		Select(`s.id, s.negocio_id, s.codigo, s.nombre, s.telefono, s.es_principal,
 			CASE WHEN s.activo THEN 'activo' ELSE 'archivado' END AS estado,
 			s.creado_en, s.actualizado_en,
-			NULLIF(COALESCE(NULLIF(concat_ws(', ', d.ciudad, d.estado), ''), d.referencias), '') AS direccion_resumida`).
+ (SELECT count(*) FROM asignaciones_empleado_sucursal a WHERE a.negocio_id = s.negocio_id AND a.sucursal_id = s.id AND a.activo) AS total_equipo,
+			NULLIF(COALESCE(NULLIF(concat_ws(', ', nullif(concat_ws(' ', d.calle, d.numero_exterior), ''), d.colonia, d.codigo_postal, d.ciudad, d.estado), ''), d.referencias), '') AS direccion_resumida`).
 		Joins("LEFT JOIN direcciones d ON d.id = s.direccion_id").
 		Where("s.negocio_id = ? AND s.activo = ?", negocioID, estado == "activo")
 	if buscar != "" {
@@ -151,7 +152,7 @@ func (r *SucursalRepository) Actualizar(ctx context.Context, negocioID, sucursal
 			return normalizarErrorSucursal(err)
 		}
 		if input.Direccion.Set {
-			return actualizarDireccionSucursal(tx, &branch, input.Direccion.Value)
+			return actualizarDireccion(tx, &branch, branch.DireccionID, input.Direccion.Value)
 		}
 		return nil
 	})
@@ -210,49 +211,6 @@ func (r *SucursalRepository) Restaurar(ctx context.Context, negocioID, sucursalI
 				"activo": true, "es_principal": !hasPrincipal, "eliminado_en": nil, "actualizado_en": time.Now().UTC(),
 			}).Error
 	})
-}
-
-func actualizarDireccionSucursal(tx *gorm.DB, branch *domain.Sucursal, input *domain.ActualizarDireccionInput) error {
-	if input == nil {
-		if branch.DireccionID == nil {
-			return nil
-		}
-		oldID := *branch.DireccionID
-		if err := tx.Model(&domain.Sucursal{}).Where("id = ?", branch.ID).Update("direccion_id", nil).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&domain.Direccion{}, "id = ?", oldID).Error
-	}
-
-	if branch.DireccionID == nil {
-		if !direccionUpdateTieneContenido(*input) {
-			return nil
-		}
-		direccion := domain.Direccion{CodigoPais: "MX"}
-		aplicarDireccionUpdates(&direccion, *input)
-		if err := tx.Create(&direccion).Error; err != nil {
-			return err
-		}
-		return tx.Model(&domain.Sucursal{}).Where("id = ?", branch.ID).Update("direccion_id", direccion.ID).Error
-	}
-
-	values := direccionUpdates(*input)
-	values["actualizado_en"] = time.Now().UTC()
-	if err := tx.Model(&domain.Direccion{}).Where("id = ?", *branch.DireccionID).Updates(values).Error; err != nil {
-		return err
-	}
-	var address domain.Direccion
-	if err := tx.First(&address, "id = ?", *branch.DireccionID).Error; err != nil {
-		return err
-	}
-	if direccionTieneContenido(address) {
-		return nil
-	}
-	oldID := *branch.DireccionID
-	if err := tx.Model(&domain.Sucursal{}).Where("id = ?", branch.ID).Update("direccion_id", nil).Error; err != nil {
-		return err
-	}
-	return tx.Delete(&domain.Direccion{}, "id = ?", oldID).Error
 }
 
 func detalleSucursal(branch domain.Sucursal) domain.SucursalDetalle {

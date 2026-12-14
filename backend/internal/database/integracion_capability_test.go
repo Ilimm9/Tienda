@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -70,8 +71,14 @@ func TestCapabilidadCompletaAislamiento(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(permisos) != len(domain.CatalogoPermisos) {
-		t.Fatalf("el propietario recibió %d permisos, se esperaban %d", len(permisos), len(domain.CatalogoPermisos))
+	vigentes := 0
+	for _, permiso := range domain.CatalogoPermisos {
+		if permiso.CodigoModulo != "sucursales" {
+			vigentes++
+		}
+	}
+	if len(permisos) != vigentes {
+		t.Fatalf("el propietario recibió %d permisos, se esperaban %d", len(permisos), vigentes)
 	}
 
 	// Ana opera su negocio con normalidad.
@@ -81,6 +88,45 @@ func TestCapabilidadCompletaAislamiento(t *testing.T) {
 	if err != nil {
 		t.Fatalf("crear sucursal: %v", err)
 	}
+	t.Run("conservar dirección de negocio y sucursal", func(t *testing.T) {
+		if negocioAna.Direccion != nil || sucursalAna.Direccion != nil {
+			t.Fatal("el alta sin dirección debe conservar NULL")
+		}
+		for nombre, actualizar := range map[string]func(domain.Optional[domain.ActualizarDireccionInput]) (*domain.Direccion, error){
+			"negocio": func(d domain.Optional[domain.ActualizarDireccionInput]) (*domain.Direccion, error) {
+				n, err := negocioService.Actualizar(ctx, ana, negocioAna.ID, domain.ActualizarNegocioInput{Direccion: d})
+				return n.Direccion, err
+			},
+			"sucursal": func(d domain.Optional[domain.ActualizarDireccionInput]) (*domain.Direccion, error) {
+				s, err := sucursalService.Actualizar(ctx, ana, negocioAna.ID, sucursalAna.ID, domain.ActualizarSucursalInput{Direccion: d})
+				return s.Direccion, err
+			},
+		} {
+			t.Run(nombre, func(t *testing.T) {
+				calle := "Reforma"
+				d := domain.Optional[domain.ActualizarDireccionInput]{Set: true, Value: &domain.ActualizarDireccionInput{Calle: domain.Optional[string]{Set: true, Value: &calle}}}
+				inicial, err := actualizar(d)
+				if err != nil || inicial == nil {
+					t.Fatalf("agregar dirección: %v", err)
+				}
+				calle = "Juárez"
+				editada, err := actualizar(d)
+				if err != nil || editada == nil || editada.ID != inicial.ID || editada.Calle == nil || *editada.Calle != calle {
+					t.Fatalf("editar dirección: %v", err)
+				}
+				for _, vacia := range []*domain.ActualizarDireccionInput{nil, {}, {Calle: domain.Optional[string]{Set: true}}} {
+					_, err := actualizar(domain.Optional[domain.ActualizarDireccionInput]{Set: true, Value: vacia})
+					if !errors.Is(err, negocioapplication.ErrDireccionVacia) {
+						t.Fatalf("dirección vacía: %v", err)
+					}
+					var guardada domain.Direccion
+					if err := db.First(&guardada, "id = ?", inicial.ID).Error; err != nil || guardada.Calle == nil || *guardada.Calle != calle {
+						t.Fatalf("dirección perdida: %v", err)
+					}
+				}
+			})
+		}
+	})
 	correo := "empleada-" + sufijo + "@tienda.mx"
 	empleadaAna, err := empleadoService.Crear(ctx, ana, negocioAna.ID, domain.CrearEmpleadoInput{
 		Nombre: "Carla", PrimerApellido: "Ruiz", Correo: &correo,
@@ -141,9 +187,9 @@ func TestCapabilidadCompletaAislamiento(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// Ahora sí puede leer, porque la lectura solo exige membresía activa.
-		if _, err := sucursalService.Listar(ctx, beto, negocioAna.ID, "activo", ""); err != nil {
-			t.Fatalf("un miembro activo debe poder leer: %v", err)
+		// La membresía por sí sola no habilita la administración de sucursales.
+		if _, err := sucursalService.Listar(ctx, beto, negocioAna.ID, "activo", ""); !errors.Is(err, negocioapplication.ErrSucursalProhibida) {
+			t.Fatalf("lectura sin permiso: %v", err)
 		}
 		// Pero no puede escribir en ningún módulo de la capability.
 		if _, err := sucursalService.Crear(ctx, beto, negocioAna.ID, domain.CrearSucursalInput{
@@ -163,7 +209,7 @@ func TestCapabilidadCompletaAislamiento(t *testing.T) {
 		// Con un rol que concede el permiso, la misma operación sí procede.
 		rol, err := rolService.Crear(ctx, ana, negocioAna.ID, domain.CrearRolInput{
 			Codigo: "SUPERVISOR", Nombre: "Supervisor",
-			Permisos: idsDePermisos(t, db, domain.PermisoSucursalCrear, domain.PermisoSucursalVer),
+			Permisos: idsDePermisos(t, db, domain.PermisoNegocioEditar, domain.PermisoNegocioVer),
 		})
 		if err != nil {
 			t.Fatalf("crear rol: %v", err)

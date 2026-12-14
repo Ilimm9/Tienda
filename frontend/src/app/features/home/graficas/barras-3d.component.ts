@@ -63,7 +63,7 @@ function poligono(...vertices: Punto[]) {
       }
     </div>
     @if (vacio()) {
-      <span class="st-pastilla st-pastilla--sin-punto">{{
+      <span class="st-estado st-estado--neutro">{{
         tono() === 'verde' ? 'Sin ventas todavía' : 'Sin compras esta semana'
       }}</span>
     }
@@ -73,10 +73,13 @@ function poligono(...vertices: Punto[]) {
       display: block;
       min-width: 0;
     }
+    /* Escala con la tarjeta (el alto sigue la proporción del viewBox) hasta 30rem de alto,
+       para que en pantallas anchas no crezcan de más las letras ni la tarjeta. */
     svg {
       display: block;
       width: 100%;
-      height: 330px;
+      height: auto;
+      max-height: 30rem;
     }
     .barra {
       cursor: pointer;
@@ -133,13 +136,10 @@ function poligono(...vertices: Punto[]) {
     strong {
       font-weight: 500;
     }
-    .st-pastilla {
-      margin-top: 8px;
-    }
-    @media (max-width: 819px) {
-      svg {
-        height: auto;
-      }
+    .st-estado {
+      display: block;
+      margin-top: 0.5rem;
+      color: var(--st-sobre-oscuro-sec);
     }
   `,
 })

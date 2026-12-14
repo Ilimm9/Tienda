@@ -282,7 +282,7 @@ describe('ContextoService', () => {
     expect(service.estadoAlta()).toBe('requiere_empresa');
 
     service.recargar().subscribe();
-    responder([negocio(negocioA, [], ['sucursales.crear'])]);
+    responder([{ ...negocio(negocioA, [], ['negocios.editar']), tipo_miembro: 'miembro' as const }]);
     expect(service.estadoAlta()).toBe('requiere_sucursal');
 
     service.recargar().subscribe();

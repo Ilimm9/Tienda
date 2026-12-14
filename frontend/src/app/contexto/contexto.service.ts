@@ -115,7 +115,7 @@ export class ContextoService {
     if (!this.negocios().length) return 'requiere_empresa';
     const negocio = this.negocio();
     if (!negocio || negocio.sucursales.length) return 'listo';
-    return this.puede(PERMISOS.sucursalCrear) ? 'requiere_sucursal' : 'sin_asignacion';
+    return negocio.tipo_miembro === 'propietario' || this.puede(PERMISOS.negocioEditar) ? 'requiere_sucursal' : 'sin_asignacion';
   });
   /** «Hacerlo después» vale para esta sesión del navegador: en el siguiente inicio vuelve a ofrecerse. */
   readonly altaPospuesta = signal(this.leerAltaPospuesta());
