@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CatalogOption,
+  FamiliaCompra,
   CreatePurchaseRequest,
   EditPurchaseRequest,
   ExportFilter,
@@ -38,15 +39,23 @@ export class ComprasService {
   units(id: string): Observable<PackagingUnit[]> {
     return this.http.get<PackagingUnit[]>(`${this.base(id)}/catalogo/unidades-medida`);
   }
-  products(id: string, providerId: string): Observable<PurchaseProduct[]> {
+  products(id: string, providerId: string, sucursal_id: string): Observable<PurchaseProduct[]> {
     return this.http.get<PurchaseProduct[]>(`${this.base(id)}/compras/productos`, {
-      params: { proveedor_id: providerId },
+      params: { proveedor_id: providerId, sucursal_id },
     });
   }
+  variantes(id: string, familia: string, sucursal_id: string) {
+    return this.http.get<FamiliaCompra>(this.base(id) + '/compras/familias/' + familia + '/variantes', {
+      params: { sucursal_id },
+    });
+  }
+  codigoOcupado(id: string, codigo: string) {
+    return this.http.get<{ ocupado: boolean }>(this.base(id) + '/compras/codigo-ocupado', { params: { codigo } });
+  }
   create(id: string, request: CreatePurchaseRequest): Observable<unknown> {
-    return this.http.post(`${this.base(id)}/compras`, request).pipe(
-      tap(() => this.revision.update(valor => valor + 1)),
-    );
+    return this.http
+      .post(`${this.base(id)}/compras`, request)
+      .pipe(tap(() => this.revision.update((valor) => valor + 1)));
   }
   createUnit(
     id: string,
@@ -64,23 +73,26 @@ export class ComprasService {
     return this.http.get<PurchaseView>(`${this.base(id)}/compras/${purchaseId}`);
   }
   edit(id: string, purchaseId: string, request: EditPurchaseRequest): Observable<unknown> {
-    return this.http.patch(`${this.base(id)}/compras/${purchaseId}`, request).pipe(
-      tap(() => this.revision.update(valor => valor + 1)),
-    );
+    return this.http
+      .patch(`${this.base(id)}/compras/${purchaseId}`, request)
+      .pipe(tap(() => this.revision.update((valor) => valor + 1)));
   }
   suspend(id: string, purchaseId: string, motivo: string): Observable<unknown> {
-    return this.http.post(`${this.base(id)}/compras/${purchaseId}/suspender`, { motivo }).pipe(
-      tap(() => this.revision.update(valor => valor + 1)),
-    );
+    return this.http
+      .post(`${this.base(id)}/compras/${purchaseId}/suspender`, { motivo })
+      .pipe(tap(() => this.revision.update((valor) => valor + 1)));
   }
   reactivate(id: string, purchaseId: string, motivo: string): Observable<unknown> {
-    return this.http.post(`${this.base(id)}/compras/${purchaseId}/reactivar`, { motivo }).pipe(
-      tap(() => this.revision.update(valor => valor + 1)),
-    );
+    return this.http
+      .post(`${this.base(id)}/compras/${purchaseId}/reactivar`, { motivo })
+      .pipe(tap(() => this.revision.update((valor) => valor + 1)));
   }
   /** Descarga el .xlsx de compras (hoja 1 y COMPROBACIÓN). */
   exportar(id: string, filtro: ExportFilter): Observable<Blob> {
-    let params = new HttpParams().set('sucursal_id', filtro.sucursal_id).set('comprobacion', filtro.comprobacion).set('incluir_suspendidas', filtro.incluir_suspendidas);
+    let params = new HttpParams()
+      .set('sucursal_id', filtro.sucursal_id)
+      .set('comprobacion', filtro.comprobacion)
+      .set('incluir_suspendidas', filtro.incluir_suspendidas);
     for (const compra of filtro.compra_id ?? []) params = params.append('compra_id', compra);
     for (const key of ['proveedor_id', 'desde', 'hasta'] as const) {
       const value = filtro[key];

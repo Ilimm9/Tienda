@@ -92,7 +92,12 @@
               <span class="st-tabla__sub">{{ compra.piezas ?? 0 }} pz · {{ compra.productos ?? 0 }} {{ compra.productos === 1 ? 'producto' : 'productos' }}</span>
             </td>
             <td class="compras-num st-tabla__tenue">{{ compra.fecha_recepcion | date: 'dd MMM yyyy' : 'UTC' : 'es-MX' }}</td>
-            <td class="st-tabla__num st-tabla__fuerte st-compras-total">{{ compra.total | currency: 'MXN' }}</td>
+            <td class="st-tabla__num st-tabla__fuerte st-compras-total">
+              {{ compra.total | currency: 'MXN' }}
+              @if (compra.total_documento != null) {
+                <span class="st-tabla__sub">Total del ticket {{ compra.total_documento | currency: 'MXN' }}</span>
+              }
+            </td>
             <td>
               @let estadoCompra = estadoDeCompra(compra);
               @if (estadoCompra.tono === 'guinda' && puedeVerPrecios()) {

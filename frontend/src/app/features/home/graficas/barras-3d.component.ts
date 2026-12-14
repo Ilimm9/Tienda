@@ -73,13 +73,13 @@ function poligono(...vertices: Punto[]) {
       display: block;
       min-width: 0;
     }
-    /* Escala con la tarjeta (el alto sigue la proporción del viewBox) hasta 30rem de alto,
+    /* Escala con la tarjeta (el alto sigue la proporción del viewBox) hasta 24rem de alto,
        para que en pantallas anchas no crezcan de más las letras ni la tarjeta. */
     svg {
       display: block;
       width: 100%;
       height: auto;
-      max-height: 30rem;
+      max-height: 24rem;
     }
     .barra {
       cursor: pointer;

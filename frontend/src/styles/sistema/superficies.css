@@ -1,6 +1,6 @@
 /* Hoja de la vista, tarjetas y cifras. */
 .st-pagina {
-  padding: var(--st-espacio-7) clamp(1rem, 3vw, 3.5rem) 3rem;
+  padding: 2rem clamp(1rem, 3vw, 3.5rem) 3rem;
   color: var(--st-tinta);
   background: var(--st-fondo);
   font-family: var(--st-fuente);

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
-import { TASAS_IEPS, TASAS_IVA } from './impuestos';
+import { money, TASAS_IEPS, TASAS_IVA } from './impuestos';
 import { EditPurchaseRequest, PurchaseRow, PurchaseView, PurchaseViewRow } from './compras.models';
 import { ComprasService, guardarArchivo } from './compras.service';
 import { VentanaCompraComponent } from './ventana-compra.component';
@@ -20,11 +20,16 @@ interface RenglonEditable {
   fila: PurchaseViewRow;
   empaques: number;
   costo: number;
+  porPrecio: boolean;
   ieps: number;
   iva: number;
 }
 
-const ETIQUETAS_COSTO: Record<string, string> = { PENDIENTE: 'Por validar', AUTORIZADA: 'Validado', CANCELADA: 'Cancelado' };
+const ETIQUETAS_COSTO: Record<string, string> = {
+  PENDIENTE: 'Por validar',
+  AUTORIZADA: 'Validado',
+  CANCELADA: 'Cancelado',
+};
 
 /** Ventanas Detalle, Editar, Suspender y Reactivar de una compra (tablero 07, formato del tablero 12). */
 @Component({
@@ -51,19 +56,38 @@ export class CompraVentanasComponent {
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
   readonly motivo = signal('');
-  readonly encabezado = signal({ tipo_documento: 'TICKET', folio_documento: '', fecha_documento: '', fecha_recepcion: '', forma_pago: 'EFECTIVO', numero_cuenta: '', observaciones: '' });
+  readonly encabezado = signal({
+    tipo_documento: 'TICKET',
+    folio_documento: '',
+    fecha_documento: '',
+    fecha_recepcion: '',
+    forma_pago: 'EFECTIVO',
+    numero_cuenta: '',
+    observaciones: '',
+  });
+  readonly documento = signal<number | null>(null);
+  readonly productosModificados = signal(false);
   readonly renglones = signal<RenglonEditable[]>([]);
 
+  readonly tieneCaja = computed(() => this.renglones().some((r) => !!r.fila.caja_surtida_id));
   readonly suspendida = computed(() => this.compra()?.estado === 'SUSPENDIDA');
-  readonly pendientes = computed(() => this.compra()?.renglones.filter((r) => r.estado_costo === 'PENDIENTE').length ?? 0);
-  readonly validados = computed(() => this.compra()?.renglones.filter((r) => r.estado_costo === 'AUTORIZADA').length ?? 0);
-  readonly cancelados = computed(() => this.compra()?.renglones.filter((r) => r.estado_costo === 'CANCELADA').length ?? 0);
+  readonly pendientes = computed(
+    () => this.compra()?.renglones.filter((r) => r.estado_costo === 'PENDIENTE').length ?? 0,
+  );
+  readonly validados = computed(
+    () => this.compra()?.renglones.filter((r) => r.estado_costo === 'AUTORIZADA').length ?? 0,
+  );
+  readonly cancelados = computed(
+    () => this.compra()?.renglones.filter((r) => r.estado_costo === 'CANCELADA').length ?? 0,
+  );
   readonly piezas = computed(() => this.compra()?.renglones.reduce((total, r) => total + r.piezas_buenas, 0) ?? 0);
   /** Con algún costo validado los productos quedan bloqueados; solo se corrige el documento. */
   readonly bloqueada = computed(() => this.validados() > 0);
   readonly titulo = computed(() => {
     const compra = this.compra();
-    const documento = compra ? `${compra.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket'} ${compra.folio_documento}` : 'Compra';
+    const documento = compra
+      ? `${compra.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket'} ${compra.folio_documento}`
+      : 'Compra';
     switch (this.tipo()) {
       case 'editar':
         return `Editar ${documento}`;
@@ -109,6 +133,8 @@ export class CompraVentanasComponent {
     });
   }
   private prepararEdicion(compra: PurchaseView): void {
+    this.documento.set(compra.total_documento ?? null);
+    this.productosModificados.set(false);
     this.encabezado.set({
       tipo_documento: compra.tipo_documento,
       folio_documento: compra.folio_documento,
@@ -122,7 +148,8 @@ export class CompraVentanasComponent {
       compra.renglones.map((fila) => ({
         fila,
         empaques: Number(fila.cantidad_empaques),
-        costo: Number(fila.costo_empaque),
+        costo: Number(fila.importe_renglon ?? fila.costo_empaque),
+        porPrecio: fila.importe_renglon == null,
         // Compra anterior sin tasas por renglón: arranca sin IEPS e IVA 16 %, lo más común.
         ieps: fila.impuestos_por_renglon ? Math.round(Number(fila.tasa_ieps) * 1000) / 10 : 0,
         iva: fila.impuestos_por_renglon ? Math.round(Number(fila.tasa_iva) * 100) : 16,
@@ -150,9 +177,18 @@ export class CompraVentanasComponent {
     this.encabezado.update((actual) => ({ ...actual, [campo]: valor }));
   }
   cambiarRenglon(indice: number, cambios: Partial<RenglonEditable>): void {
+    if (this.renglones()[indice]?.fila.caja_surtida_id || this.bloqueada()) return;
+    this.productosModificados.set(true);
     this.renglones.update((renglones) => renglones.map((r, i) => (i === indice ? { ...r, ...cambios } : r)));
   }
 
+  alternarModo(i: number, r: RenglonEditable) {
+    if (r.empaques > 0)
+      this.cambiarRenglon(i, {
+        porPrecio: !r.porPrecio,
+        costo: money(r.porPrecio ? r.costo * r.empaques : r.costo / r.empaques),
+      });
+  }
   guardarEdicion(): void {
     const compra = this.compra();
     const negocio = this.context.negocio()?.id;
@@ -164,28 +200,37 @@ export class CompraVentanasComponent {
     }
     const request: EditPurchaseRequest = {
       ...encabezado,
+      total_documento: this.documento(),
       numero_cuenta: encabezado.numero_cuenta || null,
       observaciones: encabezado.observaciones || null,
       motivo: this.motivo().trim() || null,
     };
-    if (!this.bloqueada()) {
-      request.detalles = this.renglones().map(({ fila, empaques, costo, ieps, iva }) => ({
-        id: fila.id,
-        producto_negocio_id: fila.producto_negocio_id,
-        unidad_medida_id: fila.unidad_medida_id,
-        cantidad_empaques: Number(empaques),
-        costo_empaque: Number(costo),
-        descuento: Number(fila.descuento),
-        piezas_danadas: fila.piezas_danadas,
-        piezas_faltantes: fila.piezas_faltantes,
-        numero_lote: fila.numero_lote,
-        fecha_caducidad: fila.fecha_caducidad ? fila.fecha_caducidad.slice(0, 10) : null,
-        producto_nuevo: false,
-        nombre_producto_nuevo: '',
-        codigo_barras_nuevo: '',
-        tasa_ieps: Number(ieps) / 100,
-        tasa_iva: Number(iva) / 100,
-      }));
+    if ((compra.total_documento != null || this.documento() != null) && !(Number(this.documento()) > 0)) {
+      this.error.set('Captura el total del ticket.');
+      return;
+    }
+    if (!this.bloqueada() && this.productosModificados()) {
+      request.detalles = this.renglones()
+        .filter((r) => !r.fila.caja_surtida_id)
+        .map(({ fila, empaques, costo, porPrecio, ieps, iva }) => ({
+          id: fila.id,
+          producto_negocio_id: fila.producto_negocio_id,
+          unidad_medida_id: fila.unidad_medida_id,
+          cantidad_empaques: Number(empaques),
+          por_precio_empaque: porPrecio,
+          importe_renglon: porPrecio ? null : Number(costo),
+          costo_empaque: porPrecio ? Number(costo) : money(costo / empaques),
+          descuento: Number(fila.descuento),
+          piezas_danadas: fila.piezas_danadas,
+          piezas_faltantes: fila.piezas_faltantes,
+          numero_lote: fila.numero_lote,
+          fecha_caducidad: fila.fecha_caducidad ? fila.fecha_caducidad.slice(0, 10) : null,
+          producto_nuevo: false,
+          nombre_producto_nuevo: '',
+          codigo_barras_nuevo: '',
+          tasa_ieps: Number(ieps) / 100,
+          tasa_iva: Number(iva) / 100,
+        }));
     }
     this.ejecutar(this.service.edit(negocio, compra.id, request), 'Compra actualizada.');
   }
@@ -223,9 +268,16 @@ export class CompraVentanasComponent {
     const negocio = this.context.negocio()?.id;
     const sucursal = this.context.sucursal()?.id;
     if (!compra || !negocio || !sucursal) return;
-    this.service.exportar(negocio, { sucursal_id: sucursal, compra_id: [compra.id], comprobacion: true, incluir_suspendidas: true }).subscribe({
-      next: (archivo) => guardarArchivo(archivo, `compra-${compra.folio_documento}.xlsx`),
-      error: () => this.error.set('No fue posible generar el Excel.'),
-    });
+    this.service
+      .exportar(negocio, {
+        sucursal_id: sucursal,
+        compra_id: [compra.id],
+        comprobacion: true,
+        incluir_suspendidas: true,
+      })
+      .subscribe({
+        next: (archivo) => guardarArchivo(archivo, `compra-${compra.folio_documento}.xlsx`),
+        error: () => this.error.set('No fue posible generar el Excel.'),
+      });
   }
 }

@@ -23,7 +23,7 @@ export interface Desglose {
   monto: number;
 }
 
-export const money = (value: number): number => Math.round(value * 100) / 100;
+export const money = (value: number): number => Math.sign(value) * Math.round(Math.abs(value) * 100) / 100 || 0;
 export const money4 = (value: number): number => Math.round(value * 10000) / 10000;
 
 /**

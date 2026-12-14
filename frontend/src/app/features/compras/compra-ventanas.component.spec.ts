@@ -16,15 +16,48 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 };
 
 const fila = (id: string, cambios: Partial<PurchaseViewRow> = {}): PurchaseViewRow => ({
-  id, producto_negocio_id: `p-${id}`, unidad_medida_id: 'u-1', producto: `Producto ${id}`, unidad: 'Caja 12', cantidad_empaques: 2,
-  piezas_por_empaque: 12, total_piezas: 24, piezas_buenas: 24, piezas_danadas: 0, piezas_faltantes: 0, costo_empaque: 120, descuento: 0,
-  subtotal: 240, ieps: 19.2, iva: 41.47, tasa_ieps: 0.08, tasa_iva: 0.16, impuestos_por_renglon: true, numero_lote: null,
-  fecha_caducidad: null, costo_final: 12.53, estado_costo: 'PENDIENTE', ...cambios,
+  id,
+  producto_negocio_id: `p-${id}`,
+  unidad_medida_id: 'u-1',
+  producto: `Producto ${id}`,
+  unidad: 'Caja 12',
+  cantidad_empaques: 2,
+  piezas_por_empaque: 12,
+  total_piezas: 24,
+  piezas_buenas: 24,
+  piezas_danadas: 0,
+  piezas_faltantes: 0,
+  costo_empaque: 120,
+  descuento: 0,
+  subtotal: 240,
+  ieps: 19.2,
+  iva: 41.47,
+  tasa_ieps: 0.08,
+  tasa_iva: 0.16,
+  impuestos_por_renglon: true,
+  numero_lote: null,
+  fecha_caducidad: null,
+  costo_final: 12.53,
+  estado_costo: 'PENDIENTE',
+  ...cambios,
 });
 const vista = (cambios: Partial<PurchaseView> = {}): PurchaseView => ({
-  id: 'c-1', proveedor_id: 'prov-1', proveedor: 'Ricolino', sucursal_id: 's-1', tipo_documento: 'TICKET', folio_documento: 'T-77',
-  fecha_documento: '2026-11-03T00:00:00Z', fecha_recepcion: '2026-11-03T00:00:00Z', forma_pago: 'EFECTIVO', importe_pagado: 601.34,
-  total: 601.34, subtotal: 480, ieps: 38.4, iva: 82.94, estado: 'ACTIVA', renglones: [fila('1'), fila('2', { estado_costo: 'AUTORIZADA' })],
+  id: 'c-1',
+  proveedor_id: 'prov-1',
+  proveedor: 'Ricolino',
+  sucursal_id: 's-1',
+  tipo_documento: 'TICKET',
+  folio_documento: 'T-77',
+  fecha_documento: '2026-11-03T00:00:00Z',
+  fecha_recepcion: '2026-11-03T00:00:00Z',
+  forma_pago: 'EFECTIVO',
+  importe_pagado: 601.34,
+  total: 601.34,
+  subtotal: 480,
+  ieps: 38.4,
+  iva: 82.94,
+  estado: 'ACTIVA',
+  renglones: [fila('1'), fila('2', { estado_costo: 'AUTORIZADA' })],
   ...cambios,
 });
 
@@ -43,7 +76,10 @@ describe('CompraVentanasComponent', () => {
       imports: [CompraVentanasComponent],
       providers: [
         { provide: ComprasService, useValue: service },
-        { provide: ContextoService, useValue: { puede: () => true, negocio: signal({ id: 'n-1' }), sucursal: signal({ id: 's-1' }) } },
+        {
+          provide: ContextoService,
+          useValue: { puede: () => true, negocio: signal({ id: 'n-1' }), sucursal: signal({ id: 's-1' }) },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CompraVentanasComponent);
@@ -73,7 +109,11 @@ describe('CompraVentanasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('no se pueden cambiar');
     component.cambiarEncabezado('folio_documento', 'T-78');
     component.guardarEdicion();
-    const [, , request] = service.edit.mock.calls[0] as unknown as [string, string, { folio_documento: string; detalles?: unknown }];
+    const [, , request] = service.edit.mock.calls[0] as unknown as [
+      string,
+      string,
+      { folio_documento: string; detalles?: unknown },
+    ];
     expect(request.folio_documento).toBe('T-78');
     expect(request.detalles).toBeUndefined();
   });
@@ -83,7 +123,11 @@ describe('CompraVentanasComponent', () => {
     const component = fixture.componentInstance;
     component.cambiarRenglon(0, { empaques: 3, ieps: 0 });
     component.guardarEdicion();
-    const [, , request] = service.edit.mock.calls[0] as unknown as [string, string, { detalles: { id: string; cantidad_empaques: number; tasa_ieps: number; tasa_iva: number }[] }];
+    const [, , request] = service.edit.mock.calls[0] as unknown as [
+      string,
+      string,
+      { detalles: { id: string; cantidad_empaques: number; tasa_ieps: number; tasa_iva: number }[] },
+    ];
     expect(request.detalles[0]).toMatchObject({ id: '1', cantidad_empaques: 3, tasa_ieps: 0, tasa_iva: 0.16 });
     expect(request.detalles[1]).toMatchObject({ id: '2', tasa_ieps: 0.08 });
   });
@@ -104,9 +148,50 @@ describe('CompraVentanasComponent', () => {
   });
 
   it('reactivar cuenta los costos cancelados que regresan', async () => {
-    const fixture = await abrir('reactivar', vista({ estado: 'SUSPENDIDA', renglones: [fila('1', { estado_costo: 'CANCELADA' })] }));
+    const fixture = await abrir(
+      'reactivar',
+      vista({ estado: 'SUSPENDIDA', renglones: [fila('1', { estado_costo: 'CANCELADA' })] }),
+    );
     expect(fixture.nativeElement.textContent).toContain('1 costo cancelado regresa');
     fixture.componentInstance.confirmarReactivacion();
     expect(service.reactivate).toHaveBeenCalledWith('n-1', 'c-1', '');
+  });
+
+  it('corrige el importe exacto y mantiene bloqueadas las variantes al editar', async () => {
+    const f = await abrir(
+      'editar',
+      vista({
+        total_documento: 601.34,
+        renglones: [fila('1', { importe_renglon: 240 }), fila('2', { caja_surtida_id: 'grupo', importe_renglon: 240 })],
+      }),
+    );
+    const c = f.componentInstance;
+    expect(f.nativeElement.textContent).toContain('Para corregir una caja surtida');
+    expect(
+      [...f.nativeElement.querySelectorAll('.st-ventana-renglon')[1].querySelectorAll('input,select')].every(
+        (el: any) => el.disabled,
+      ),
+    ).toBe(true);
+    c.cambiarRenglon(1, { empaques: 999 });
+    expect(c.renglones()[1].empaques).toBe(2);
+    c.cambiarRenglon(0, { costo: 240.01 });
+    c.documento.set(601.35);
+    c.guardarEdicion();
+    const req = (
+      service.edit.mock.calls[0] as unknown as [string, string, { detalles: unknown[]; total_documento: number }]
+    )[2];
+    expect(req.total_documento).toBe(601.35);
+    expect(req.detalles).toHaveLength(1);
+    expect(req.detalles[0]).toMatchObject({ id: '1', importe_renglon: 240.01 });
+  });
+  it('deja sin total la compra anterior y no recalcula al editar solo el folio', async () => {
+    const f = await abrir('editar', vista({ renglones: [fila('1')] }));
+    f.componentInstance.cambiarEncabezado('folio_documento', 'NUEVO');
+    f.componentInstance.guardarEdicion();
+    expect(service.edit).toHaveBeenCalledWith(
+      'n-1',
+      'c-1',
+      expect.objectContaining({ total_documento: null, folio_documento: 'NUEVO' }),
+    );
   });
 });

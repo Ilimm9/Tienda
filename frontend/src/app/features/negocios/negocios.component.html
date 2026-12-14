@@ -31,14 +31,14 @@
           <div class="acciones">
             @if (n.estado === 'activo') {
               @if (puedeEn(n, P.negocioEditar)) {
-                <a class="st-boton st-boton--secundario st-boton--compacto" [routerLink]="['/negocios', n.id, 'editar']">Configurar</a>
-                <a class="st-boton st-boton--primario st-boton--compacto" [routerLink]="['/negocios', n.id, 'sucursales', 'nueva']">+ Nueva sucursal</a>
+                <a class="st-boton st-boton--secundario" [routerLink]="['/negocios', n.id, 'editar']">Configurar</a>
+                <a class="st-boton st-boton--primario" [routerLink]="['/negocios', n.id, 'sucursales', 'nueva']">+ Nueva sucursal</a>
               } @else if (puedeEn(n, P.negocioArchivar)) {
                 <!-- Sin permiso de editar no hay «Configurar»: archivar queda aquí. -->
-                <button class="st-boton st-boton--secundario st-boton--texto-peligro st-boton--compacto" [disabled]="processingId() === n.id" (click)="archive(n)">Archivar</button>
+                <button class="st-boton st-boton--secundario st-boton--texto-peligro" [disabled]="processingId() === n.id" (click)="archive(n)">Archivar</button>
               }
             } @else if (puedeEn(n, P.negocioArchivar)) {
-              <button class="st-boton st-boton--primario st-boton--compacto" [disabled]="processingId() === n.id" (click)="restore(n)">Restaurar negocio</button>
+              <button class="st-boton st-boton--primario" [disabled]="processingId() === n.id" (click)="restore(n)">Restaurar negocio</button>
             }
           </div></header>
           @for (negocio of [n]; track negocio.id) { <app-sucursales [negocio]="negocio" /> }

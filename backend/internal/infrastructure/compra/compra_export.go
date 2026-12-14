@@ -101,7 +101,8 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 	result := make([]compraapp.CompraExportacion, 0, len(compras))
 	for _, compra := range compras {
 		compra.CompletarImpuestosRenglon()
-		item := compraapp.CompraExportacion{ID: compra.ID, Ticket: ticket(compra), FechaRecepcion: compra.FechaRecepcion, Proveedor: proveedores[compra.ProveedorID], Estado: compra.Estado, IEPS: compra.IEPS, Total: compra.Total}
+		agruparCajas(compra.Detalles)
+		item := compraapp.CompraExportacion{ID: compra.ID, Ticket: ticket(compra), FechaRecepcion: compra.FechaRecepcion, Proveedor: proveedores[compra.ProveedorID], Estado: compra.Estado, IEPS: compra.IEPS, TotalDocumento: compra.TotalDocumento, Total: compra.Total}
 		if compra.Observaciones != nil {
 			item.Observaciones = *compra.Observaciones
 		}
@@ -109,10 +110,13 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 			extra := extras[detalle.ID]
 			item.Descuento = money(item.Descuento + detalle.Descuento)
 			renglon := compraapp.RenglonExportacion{CompraID: compra.ID, Producto: extra.Producto, TasaIEPS: detalle.TasaIEPS, ImpuestosPorRenglon: detalle.ImpuestosPorRenglon,
-				Subtotal: detalle.Subtotal, IEPS: detalle.IEPS, IVA: detalle.IVA, TasaIVA: detalle.TasaIVA, CantidadEmpaques: detalle.CantidadEmpaques, Unidad: extra.Unidad,
+				ImporteRenglon: detalle.ImporteRenglon, CostoEmpaque: detalle.CostoEmpaque, Subtotal: detalle.Subtotal, IEPS: detalle.IEPS, IVA: detalle.IVA, TasaIVA: detalle.TasaIVA, CantidadEmpaques: detalle.CantidadEmpaques, Unidad: extra.Unidad,
 				PiezasPorEmpaque: detalle.PiezasPorEmpaque, TotalPiezas: detalle.TotalPiezas, CostoFinal: compradomain.CostoFinal(compra, detalle), CostoAnterior: extra.CostoAnterior,
 				PrecioAnterior: extra.PrecioAnterior, ProductoNuevo: detalle.ProductoNuevo, PiezasDanadas: detalle.PiezasDanadas, PiezasFaltantes: detalle.PiezasFaltantes,
 				PiezasBuenas: detalle.PiezasBuenas, Descuento: detalle.Descuento, Contenido: contenido(extra)}
+			if detalle.CajaSurtidaID != nil && detalle.CajaEmpaques != nil && detalle.CajaSubtotal != nil {
+				renglon.CajaSurtida = fmt.Sprintf("%s · %s × %d · $%.2f", detalle.CajaSurtidaID.String()[:8], extra.Unidad, *detalle.CajaEmpaques, *detalle.CajaSubtotal)
+			}
 			if detalle.CodigoBarras != nil {
 				renglon.Codigo = *detalle.CodigoBarras
 			}

@@ -1,13 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import {
-  AbstractControl,
-  FormArray,
-  FormBuilder,
-  FormsModule,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectorRef, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { FormControl, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -15,7 +8,15 @@ import { TextareaModule } from 'primeng/textarea';
 import { forkJoin } from 'rxjs';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { ContextoService } from '../../contexto/contexto.service';
-import { CatalogOption, PackagingUnit, PurchaseProduct, PurchaseProductGroup, PurchaseRow } from './compras.models';
+import { calcularReparto, claveSabor, SaborCompra, saboresFamilia } from './caja-surtida';
+import {
+  FamiliaCompra,
+  CatalogOption,
+  PackagingUnit,
+  PurchaseProduct,
+  PurchaseProductGroup,
+  PurchaseRow,
+} from './compras.models';
 import { ComprasService } from './compras.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
@@ -27,7 +28,12 @@ import { calcularImpuestos, desglosar, money, TASAS_IEPS, TASAS_IVA } from './im
 @Component({
   selector: 'app-compras',
   standalone: true,
-  imports: [EncabezadoComponent, PuedeDirective, VentanaCompraComponent, ComprasListaComponent, CompraVentanasComponent,
+  imports: [
+    EncabezadoComponent,
+    PuedeDirective,
+    VentanaCompraComponent,
+    ComprasListaComponent,
+    CompraVentanasComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -55,23 +61,22 @@ export class ComprasComponent {
   /** Mensaje tras editar, suspender o reactivar. */
   readonly aviso = signal<string | null>(null);
   readonly providers = signal<CatalogOption[]>([]);
-  readonly branches = signal<CatalogOption[]>([]);
+
   readonly units = signal<PackagingUnit[]>([]);
   readonly products = signal<PurchaseProduct[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-  /** Ventana abierta para crear proveedor o capturar producto nuevo; la de unidad usa `unitDetailIndex`. */
+
   readonly ventana = signal<'proveedor' | 'producto' | null>(null);
   readonly productoIndex = signal<number | null>(null);
   readonly unitError = signal<string | null>(null);
   readonly providerSaving = signal(false);
   readonly providerError = signal<string | null>(null);
-  readonly unitDetailIndex = signal<number | null>(null);
-  // Detalles compactados; se guarda el control para que quitar uno no altere a los demás.
-  readonly contraidos = signal(new Set<AbstractControl>());
+  readonly unidadAbierta = signal(false);
+
   readonly unitSaving = signal(false);
-  readonly documentTypes = ['TICKET', 'FACTURA'];
+
   readonly tasasIeps = TASAS_IEPS;
   readonly tasasIva = TASAS_IVA;
   readonly paymentMethods = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'CREDITO', 'OTRO'];
@@ -91,7 +96,8 @@ export class ComprasComponent {
     ajustar_ieps: [false],
     ieps_ajustado: [0, Validators.min(0)],
     observaciones: [''],
-    detalles: this.fb.array([this.newDetail()]),
+    total_documento: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    detalles: this.fb.array<ReturnType<ComprasComponent['newDetail']>>([]),
   });
   readonly unitForm = this.fb.nonNullable.group({
     nombre: ['', Validators.required],
@@ -101,7 +107,7 @@ export class ComprasComponent {
     decimales: [0, [Validators.required, Validators.min(0), Validators.max(6)]],
   });
   readonly providerForm = this.fb.nonNullable.group({ nombre: ['', Validators.required] });
-  readonly productForm = this.fb.nonNullable.group({ nombre: ['', Validators.required], codigo_barras: [''] });
+
   /** Atajos de la ventana de unidad: solo prellenan nombre, símbolo y piezas. */
   readonly unitPresets = [
     { nombre: 'Pieza', simbolo: 'pz', factor_a_base: 1 },
@@ -116,10 +122,7 @@ export class ComprasComponent {
   });
   readonly packagingUnits = computed(() =>
     this.units().filter(
-      (unit) =>
-        unit.tipo === 'EMPAQUE' &&
-        Number.isInteger(Number(unit.factor_a_base)) &&
-        unit.factor_a_base >= 1,
+      (unit) => unit.tipo === 'EMPAQUE' && Number.isInteger(Number(unit.factor_a_base)) && unit.factor_a_base >= 1,
     ),
   );
   // Todos los productos del negocio: primero los que surte el proveedor elegido.
@@ -147,60 +150,62 @@ export class ComprasComponent {
   readonly sucursalEtiqueta = computed(() => this.context.sucursal()?.nombre ?? '');
   /** Texto del buscador del encabezado; la lista filtra con él. */
   readonly busqueda = signal('');
-  /** Empaques capturados en todos los productos, para el pie de la tabla. */
-  readonly totalEmpaques = computed(() => {
+  readonly totalPiezas = computed(() => {
     this.calculationVersion();
-    return this.details.controls.reduce((total, control) => total + Number(control.get('cantidad_empaques')?.value ?? 0), 0);
+    return this.details.controls.reduce((n, d) => n + this.pieces(d), 0);
   });
   readonly subtotal = computed(() => {
     this.calculationVersion();
-    return this.details.controls.reduce(
-      (total, control) =>
-        total +
-        Math.max(
-          0,
-          Number(control.get('cantidad_empaques')?.value ?? 0) *
-            Number(control.get('costo_empaque')?.value ?? 0) -
-            Number(control.get('descuento')?.value ?? 0),
-        ),
-      0,
-    );
+    return money(this.details.controls.reduce((n, d) => n + this.detailSubtotal(d), 0));
   });
-  /** IEPS e IVA por producto, con la misma regla que el backend. */
+  readonly bases = computed(() => {
+    this.calculationVersion();
+    return this.details.controls.map((d) => this.base(d));
+  });
   readonly filasImpuestos = computed(() => {
     this.calculationVersion();
     const ajuste = this.form.controls.ajustar_ieps.value ? Number(this.form.controls.ieps_ajustado.value) : null;
-    return calcularImpuestos(
-      this.details.controls.map((control, index) => ({
-        subtotal: this.detailSubtotal(index),
-        piezas: this.pieces(index),
-        tasaIeps: control.get('aplica_ieps')?.value ? Number(control.get('tasa_ieps')?.value ?? 0) : 0,
-        tasaIva: Number(control.get('tasa_iva')?.value ?? 0),
-      })),
-      ajuste,
-    );
+    return calcularImpuestos(this.bases(), ajuste);
   });
-  /** IEPS calculado con las tasas, sin el ajuste del ticket. */
-  readonly iepsCalculado = computed(() => {
-    this.calculationVersion();
-    return money(
-      this.details.controls.reduce(
-        (total, control, index) =>
-          total + (control.get('aplica_ieps')?.value ? money(this.detailSubtotal(index) * Number(control.get('tasa_ieps')?.value ?? 0) / 100) : 0),
-        0,
-      ),
-    );
-  });
+  readonly iepsCalculado = computed(() => money(calcularImpuestos(this.bases()).reduce((n, d) => n + d.ieps, 0)));
   readonly ieps = computed(() => money(this.filasImpuestos().reduce((total, fila) => total + fila.ieps, 0)));
   readonly iva = computed(() => money(this.filasImpuestos().reduce((total, fila) => total + fila.iva, 0)));
   readonly desgloseIeps = computed(() => desglosar(this.filasImpuestos(), 'ieps'));
   readonly desgloseIva = computed(() => desglosar(this.filasImpuestos(), 'iva'));
+  readonly iepsInvalido = computed(() => this.filasImpuestos().some((d) => d.ieps < 0));
   readonly diferenciaIeps = computed(() => money(this.ieps() - this.iepsCalculado()));
-  readonly taxes = computed(() => this.money(this.ieps() + this.iva()));
-  readonly total = computed(() => this.money(this.subtotal() + this.taxes()));
-  get details(): FormArray {
+  readonly total = computed(() => money(this.subtotal() + this.ieps() + this.iva()));
+  readonly documento = computed(() => {
+    this.calculationVersion();
+    return money(Number(this.form.controls.total_documento.value));
+  });
+  readonly diferencia = computed(() => money(this.total() - this.documento()));
+  readonly cuadra = computed(() => this.documento() > 0 && this.bases().length > 0 && this.diferencia() === 0);
+  readonly proveedor = computed(() => {
+    this.calculationVersion();
+    return this.providers().find((x) => x.id === this.form.controls.proveedor_id.value)?.nombre;
+  });
+  readonly sugerencia = computed(() => {
+    const dif = this.diferencia();
+    if (!dif || Math.abs(dif) > 0.1 || !this.desgloseIeps().length || this.documento() <= 0) return null;
+    // El IVA también puede cambiar un centavo al variar la base con IEPS.
+    for (let i = 1; i <= 10; i++) {
+      const valor = money(this.ieps() - (Math.sign(dif) * i) / 100);
+      if (valor < 0) break;
+      const filas = calcularImpuestos(this.bases(), valor);
+      if (
+        filas.every((f) => f.ieps >= 0) &&
+        money(filas.reduce((s, f) => s + f.subtotal + f.ieps + f.iva, 0)) === this.documento()
+      )
+        return valor;
+    }
+    return null;
+  });
+  readonly abs = Math.abs;
+  get details() {
     return this.form.controls.detalles;
   }
+  borrador = this.newDetail();
   constructor() {
     this.form.valueChanges.subscribe(() => this.calculationVersion.update((value) => value + 1));
     this.form.controls.forma_pago.valueChanges.subscribe((forma) => {
@@ -224,17 +229,26 @@ export class ComprasComponent {
   private today(): string {
     return new Date().toISOString().slice(0, 10);
   }
-  private money(value: number): number {
-    return Math.round(value * 100) / 100;
+  private prefierePrecio() {
+    try {
+      return window.localStorage?.getItem('compras-modo') === 'precio';
+    } catch {
+      return false;
+    }
   }
   private newDetail() {
     return this.fb.nonNullable.group({
-      producto_negocio_id: ['', Validators.required],
+      producto_negocio_id: [''],
       unidad_medida_id: ['', Validators.required],
       cantidad_empaques: [1, [Validators.required, Validators.min(1)]],
-      costo_empaque: [0, [Validators.required, Validators.min(0.01)]],
+      surtida: false,
+      familia: new FormControl<FamiliaCompra | null>(null),
+      sabores: this.fb.nonNullable.control<SaborCompra[]>([]),
+      por_precio: [this.prefierePrecio()],
+      importe_renglon: new FormControl<number | null>(null),
+      costo_empaque: new FormControl<number | null>(null),
       descuento: [0, Validators.min(0)],
-      tiene_anomalias: [false],
+
       piezas_danadas: [0, Validators.min(0)],
       piezas_faltantes: [0, Validators.min(0)],
       numero_lote: [''],
@@ -285,7 +299,10 @@ export class ComprasComponent {
   }
   /** Sin compras: muestra lo que el negocio ya tiene listo (lo sembrado o lo que haya creado). */
   private cargarListo(): void {
-    forkJoin({ units: this.service.units(this.businessId), providers: this.service.providers(this.businessId) }).subscribe({
+    forkJoin({
+      units: this.service.units(this.businessId),
+      providers: this.service.providers(this.businessId),
+    }).subscribe({
       next: (r) => {
         this.units.set(r.units);
         this.providers.set(r.providers);
@@ -301,7 +318,7 @@ export class ComprasComponent {
     }).subscribe({
       next: (r) => {
         this.providers.set(r.providers);
-        this.branches.set(r.branches);
+
         this.units.set(r.units);
         const activeBranch = r.branches.find((branch) => branch.id === this.context.sucursal()?.id);
         if (!activeBranch) {
@@ -310,7 +327,7 @@ export class ComprasComponent {
           return;
         }
         this.form.controls.sucursal_id.setValue(activeBranch.id);
-        this.details.controls.forEach((detail) => this.preseleccionarPieza(detail));
+
         this.loading.set(false);
       },
       error: () => {
@@ -323,12 +340,10 @@ export class ComprasComponent {
     const providerId = this.form.controls.proveedor_id.value;
     this.products.set([]);
     if (!providerId) return;
-    this.service
-      .products(this.businessId, providerId)
-      .subscribe({
-        next: (items) => this.products.set(items),
-        error: () => this.error.set('No fue posible cargar los productos.'),
-      });
+    this.service.products(this.businessId, providerId, this.form.controls.sucursal_id.value).subscribe({
+      next: (items) => this.products.set(items),
+      error: () => this.error.set('No fue posible cargar los productos.'),
+    });
   }
   abrirProveedor(): void {
     this.providerForm.reset({ nombre: '' });
@@ -351,8 +366,9 @@ export class ComprasComponent {
         this.service.providers(this.businessId).subscribe({
           next: (providers) => {
             this.providers.set(providers);
-            const created = providers.find((provider) => !previousIDs.has(provider.id))
-              ?? providers.find((provider) => provider.nombre.trim().toLowerCase() === nombre.toLowerCase());
+            const created =
+              providers.find((provider) => !previousIDs.has(provider.id)) ??
+              providers.find((provider) => provider.nombre.trim().toLowerCase() === nombre.toLowerCase());
             if (!created) {
               this.providerSaving.set(false);
               this.providerError.set('El proveedor fue creado, pero no fue posible seleccionarlo.');
@@ -374,111 +390,202 @@ export class ComprasComponent {
       },
     });
   }
-  addDetail(): void {
-    this.contraidos.set(new Set(this.details.controls));
-    const detail = this.newDetail();
-    this.preseleccionarPieza(detail);
-    this.details.push(detail);
-  }
-  private preseleccionarPieza(detail: AbstractControl): void {
-    const unidad = detail.get('unidad_medida_id');
-    if (unidad && !unidad.value && this.piezaId()) unidad.setValue(this.piezaId());
-  }
-  removeDetail(index: number): void {
-    if (this.details.length === 1) return;
-    const control = this.details.at(index);
-    this.contraidos.update((actuales) => new Set([...actuales].filter((item) => item !== control)));
-    this.details.removeAt(index);
-  }
-  estaContraido(index: number): boolean {
-    return this.contraidos().has(this.details.at(index));
-  }
-  alternarDetalle(index: number): void {
-    const control = this.details.at(index);
-    this.contraidos.update((actuales) => {
-      const siguientes = new Set(actuales);
-      if (!siguientes.delete(control)) siguientes.add(control);
-      return siguientes;
-    });
-  }
-  private abrirDetalles(controles: AbstractControl[]): void {
-    this.contraidos.update((actuales) => new Set([...actuales].filter((item) => !controles.includes(item))));
-  }
-  selectProduct(index: number, value: string): void {
-    const row = this.details.at(index);
-    const isNew = value === '__new_product__';
-    const product = row.get('producto_negocio_id');
-    const newProductName = row.get('nombre_producto_nuevo');
-    row.get('producto_nuevo')?.setValue(isNew);
-    if (isNew) {
-      product?.setValue('');
-      product?.clearValidators();
-      newProductName?.setValidators(Validators.required);
-    } else {
-      product?.setValidators(Validators.required);
-      newProductName?.clearValidators();
-      this.llenarTasas(index, this.products().find((item) => item.id === value));
-    }
-    product?.updateValueAndValidity();
-    newProductName?.updateValueAndValidity();
-  }
-  /** Llena IEPS e IVA con lo guardado en el producto; sin dato: sin IEPS e IVA 16 %. */
-  private llenarTasas(index: number, product: PurchaseProduct | undefined): void {
-    const ieps = Number(product?.tasa_ieps ?? 0) * 100;
-    const iva = product?.tasa_iva === null || product?.tasa_iva === undefined ? 16 : Number(product.tasa_iva) * 100;
-    this.details.at(index).patchValue({
-      aplica_ieps: ieps > 0,
-      tasa_ieps: ieps > 0 ? Math.round(ieps * 10) / 10 : 8,
-      tasa_iva: Math.round(iva),
-    });
-  }
-  /** Abre o cierra el importe de IEPS del ticket; al abrir arranca con lo calculado. */
-  alternarAjusteIeps(): void {
-    const abrir = !this.form.controls.ajustar_ieps.value;
-    this.form.patchValue({ ajustar_ieps: abrir, ieps_ajustado: this.iepsCalculado() });
-  }
-  costoPieza(index: number): number {
-    return this.filasImpuestos()[index]?.costoPieza ?? 0;
-  }
-  iepsRenglon(index: number): number {
-    return this.filasImpuestos()[index]?.ieps ?? 0;
-  }
-  ivaRenglon(index: number): number {
-    return this.filasImpuestos()[index]?.iva ?? 0;
-  }
-  /** Captura el producto nuevo del renglón; se crea al guardar la compra, como antes. */
-  abrirProducto(index: number): void {
-    const row = this.details.at(index);
-    this.productForm.reset({
-      nombre: this.isNewProduct(index) ? row.get('nombre_producto_nuevo')?.value ?? '' : '',
-      codigo_barras: this.isNewProduct(index) ? row.get('codigo_barras_nuevo')?.value ?? '' : '',
-    });
+  abrirProducto(index: number | null = null): void {
+    this.errorFamilia.set(null);
+    this.borrador = this.newDetail();
+    if (index === null) this.borrador.controls.unidad_medida_id.setValue(this.piezaId());
+    else this.borrador.setValue(structuredClone(this.details.at(index).getRawValue()));
     this.productoIndex.set(index);
     this.ventana.set('producto');
   }
-  usarProducto(): void {
+  aceptarProducto(otro = false): void {
+    if (this.motivoBloqueo()) return;
     const index = this.productoIndex();
-    this.productForm.markAllAsTouched();
-    if (index === null || this.productForm.invalid) return;
-    const row = this.details.at(index);
-    const value = this.productForm.getRawValue();
-    row.get('nombre_producto_nuevo')?.setValue(value.nombre.trim());
-    row.get('codigo_barras_nuevo')?.setValue(value.codigo_barras.trim());
-    this.selectProduct(index, '__new_product__');
-    this.cerrarVentana();
+    if (index === null) this.details.push(this.borrador);
+    else this.details.setControl(index, this.borrador);
+    this.limpiarAjuste();
+    if (otro) this.abrirProducto();
+    else this.cerrarVentana();
   }
-  quitarProductoNuevo(index: number): void {
-    const row = this.details.at(index);
-    row.get('nombre_producto_nuevo')?.setValue('');
-    row.get('codigo_barras_nuevo')?.setValue('');
-    this.selectProduct(index, '');
+  removeDetail(index: number): void {
+    this.details.removeAt(index);
+    this.limpiarAjuste();
+  }
+  private limpiarAjuste() {
+    if (!this.desgloseIeps().length) this.form.patchValue({ ajustar_ieps: false, ieps_ajustado: 0 });
+  }
+  get productoElegido() {
+    return this.products().find((p) => p.id === this.borrador.controls.producto_negocio_id.value);
+  }
+  selectProduct(id: string, nuevo = false): void {
+    const product = this.products().find((p) => p.id === id);
+    const ieps = Number(product?.tasa_ieps ?? 0) * 100;
+    this.borrador.patchValue({
+      surtida: false,
+      familia: null,
+      sabores: [],
+      producto_negocio_id: id,
+      producto_nuevo: nuevo,
+      nombre_producto_nuevo: '',
+      codigo_barras_nuevo: '',
+      aplica_ieps: ieps > 0,
+      tasa_ieps: ieps > 0 ? Math.round(ieps * 10) / 10 : 8,
+      tasa_iva: Math.round((product?.tasa_iva ?? 0.16) * 100),
+    });
+  }
+  readonly errorFamilia = signal<string | null>(null);
+  activarCaja(): void {
+    const detail = this.borrador;
+    const id = this.productoElegido?.familia_producto_id;
+    this.errorFamilia.set(null);
+    if (!id || !detail.controls.surtida.value || detail.controls.familia.value) return;
+    this.service.variantes(this.businessId, id, this.form.controls.sucursal_id.value).subscribe({
+      next: (familia) => {
+        if (detail !== this.borrador || this.productoElegido?.familia_producto_id !== id) return;
+        detail.patchValue({ familia, sabores: saboresFamilia(familia) });
+        this.cambios.markForCheck();
+      },
+      error: () => {
+        if (detail === this.borrador)
+          this.errorFamilia.set('No fue posible cargar la familia. Desmarca y vuelve a marcar la caja.');
+      },
+    });
+  }
+  agregarSabor() {
+    const { familia, sabores } = this.borrador.getRawValue();
+    if (!familia) return;
+    const atributos = familia.atributos.map((nombre) => ({ nombre, valor: '' }));
+    this.borrador.controls.sabores.setValue([
+      ...sabores,
+      {
+        piezas: 0,
+        producto_negocio_id: '',
+        anterior: null,
+        atributos,
+        variante_nueva: { atributos, precio_venta: familia.precio_referencia, codigo_barras: null },
+      },
+    ]);
+  }
+  quitarSabor(sabor: SaborCompra) {
+    const sabores = this.borrador.controls.sabores;
+    sabores.setValue(sabores.value.filter((v) => v !== sabor));
+  }
+  verificarCodigo(sabor: SaborCompra, codigo: string) {
+    const nueva = sabor.variante_nueva;
+    if (!nueva) return;
+    codigo = codigo.trim();
+    nueva.codigo_barras = codigo || null;
+    sabor.codigoEstado = undefined;
+    if (!/^[0-9]{8,14}$/.test(codigo)) return;
+    sabor.codigoEstado = 'consultando';
+    this.service.codigoOcupado(this.businessId, codigo).subscribe({
+      next: (r) => {
+        if (nueva.codigo_barras === codigo) sabor.codigoEstado = r.ocupado ? 'ocupado' : 'libre';
+        this.cambios.markForCheck();
+      },
+      error: () => {
+        if (nueva.codigo_barras === codigo) sabor.codigoEstado = 'error';
+        this.cambios.markForCheck();
+      },
+    });
+  }
+  private readonly cambios = inject(ChangeDetectorRef);
+  reparto(detail: DetalleCompra, costo: number) {
+    const d = detail.getRawValue();
+    return calcularReparto(
+      d.sabores,
+      d.cantidad_empaques * Number(this.selectedUnit(detail)?.factor_a_base ?? 0),
+      this.detailSubtotal(detail),
+      costo,
+    );
+  }
+  validarCaja() {
+    const d = this.borrador.getRawValue();
+    if (d.piezas_danadas || d.piezas_faltantes) return 'Captura las dañadas y faltantes en otro renglón.';
+    if (!d.familia) return this.errorFamilia() ?? 'Cargando variantes…';
+    const claves = new Set(d.familia.variantes.map((v) => claveSabor(v.atributos)));
+    const codigos = new Set(this.products().map((p) => p.codigo_barras));
+    this.details.controls.forEach((control, i) => {
+      if (i === this.productoIndex()) return;
+      const otro = control.getRawValue();
+      if (otro.producto_nuevo) codigos.add(otro.codigo_barras_nuevo);
+      if (otro.surtida)
+        for (const v of otro.sabores) {
+          if (!v.variante_nueva || !v.piezas) continue;
+          codigos.add(v.variante_nueva.codigo_barras);
+          if (otro.familia?.familia.id === d.familia?.familia.id) claves.add(claveSabor(v.variante_nueva.atributos));
+        }
+    });
+    for (const v of d.sabores) {
+      if (v.piezas && (!Number.isInteger(v.piezas) || v.piezas < 0)) return 'Captura piezas enteras.';
+      const n = v.variante_nueva;
+      if (!n) continue;
+      const codigo = n.codigo_barras;
+      if (codigo) {
+        if (!/^[0-9]{8,14}$/.test(codigo)) return 'El código de barras debe tener de 8 a 14 dígitos.';
+        if (codigos.has(codigo) || v.codigoEstado === 'ocupado') return 'El código de barras ya existe en el negocio.';
+        if (v.codigoEstado === 'error') return 'No fue posible verificar el código. Vuelve a capturarlo.';
+        if (v.codigoEstado === 'consultando') return 'Comprobando el código de barras…';
+        codigos.add(codigo);
+      }
+      if (n.atributos.some((a) => !a.valor.trim())) return 'Escribe el nombre del sabor nuevo.';
+      const clave = claveSabor(n.atributos);
+      if (claves.has(clave)) return 'Ya existe esa combinación de atributos.';
+      claves.add(clave);
+      if (n.precio_venta < 0) return 'Revisa el precio de venta.';
+      if (!v.piezas) return 'Captura las piezas del sabor nuevo.';
+    }
+    const { pendientes, filas } = this.reparto(this.borrador, 0);
+    if (pendientes > 0) return 'Faltan ' + pendientes + ' piezas por repartir.';
+    if (pendientes < 0) return 'Sobran ' + -pendientes + ' piezas en el reparto.';
+    if (filas.some((v) => v.sabor.piezas && v.importe <= 0)) return 'El importe de cada variante debe ser positivo.';
+    return '';
+  }
+  cambiarModo(): void {
+    const d = this.borrador.getRawValue();
+    const importe = this.bruto(this.borrador);
+    this.borrador.patchValue(
+      d.por_precio
+        ? { por_precio: false, importe_renglon: importe || null }
+        : {
+            por_precio: true,
+            costo_empaque: d.cantidad_empaques > 0 && importe ? money(importe / d.cantidad_empaques) : null,
+          },
+    );
+    try {
+      window.localStorage?.setItem('compras-modo', d.por_precio ? 'importe' : 'precio');
+    } catch {
+      /* Puede estar desactivado en el navegador. */
+    }
+  }
+  motivoBloqueo(): string {
+    const d = this.borrador.getRawValue();
+    if (d.producto_nuevo ? !d.nombre_producto_nuevo.trim() : !d.producto_negocio_id) return 'Elige o crea el producto.';
+    if (!d.unidad_medida_id) return 'Elige la unidad de empaque.';
+    if (!Number.isInteger(d.cantidad_empaques) || d.cantidad_empaques <= 0) return 'Captura los empaques.';
+    if (!(this.bruto(this.borrador) > 0)) return 'Captura el importe del renglón.';
+    if (d.descuento < 0 || this.detailSubtotal(this.borrador) <= 0) return 'Revisa el descuento.';
+    if (d.surtida) return this.validarCaja();
+    if (
+      ![d.piezas_danadas || 0, d.piezas_faltantes || 0].every((n) => Number.isInteger(n) && n >= 0) ||
+      !this.pieces(this.borrador)
+    )
+      return 'Debe entrar al menos una pieza buena.';
+    return this.borrador.invalid ? 'Revisa los datos del producto.' : '';
+  }
+  alternarAjusteIeps(): void {
+    this.form.patchValue({ ajustar_ieps: !this.form.controls.ajustar_ieps.value, ieps_ajustado: this.iepsCalculado() });
+  }
+  aplicarSugerencia() {
+    const ajuste = this.sugerencia();
+    if (ajuste !== null) this.form.patchValue({ ajustar_ieps: true, ieps_ajustado: ajuste });
   }
   usarPreset(preset: { nombre: string; simbolo: string; factor_a_base: number }): void {
     this.unitForm.patchValue(preset);
   }
-  startUnit(index: number): void {
+  startUnit(): void {
     this.unitError.set(null);
-    this.unitDetailIndex.set(index);
+    this.unidadAbierta.set(true);
     this.unitForm.reset({
       nombre: '',
       simbolo: '',
@@ -488,9 +595,9 @@ export class ComprasComponent {
     });
   }
   createUnit(): void {
-    const index = this.unitDetailIndex();
+    const detail = this.borrador;
     this.unitForm.markAllAsTouched();
-    if (index === null || this.unitForm.invalid || this.unitSaving()) return;
+    if (!this.unidadAbierta() || this.unitForm.invalid || this.unitSaving()) return;
     const value = this.unitForm.getRawValue();
     this.unitSaving.set(true);
     this.service.createUnit(this.businessId, value).subscribe({
@@ -498,12 +605,10 @@ export class ComprasComponent {
         this.service.units(this.businessId).subscribe({
           next: (items) => {
             this.units.set(items);
-            const added = items.find(
-              (item) => item.nombre.toLowerCase() === value.nombre.trim().toLowerCase(),
-            );
-            if (added) this.details.at(index).get('unidad_medida_id')?.setValue(added.id);
+            const added = items.find((item) => item.nombre.toLowerCase() === value.nombre.trim().toLowerCase());
+            if (added) detail.controls.unidad_medida_id.setValue(added.id);
             this.unitSaving.set(false);
-            this.unitDetailIndex.set(null);
+            this.unidadAbierta.set(false);
           },
           error: () => {
             this.unitSaving.set(false);
@@ -516,85 +621,71 @@ export class ComprasComponent {
       },
     });
   }
-  // El producto elegido aún no está ligado al proveedor; se liga al guardar la compra.
-  seLigaraAlProveedor(index: number): boolean {
-    const id = this.details.at(index).get('producto_negocio_id')?.value;
-    return !this.isNewProduct(index) && this.products().some((product) => product.id === id && !product.del_proveedor);
+  selectedUnit(detail: DetalleCompra) {
+    return this.units().find((u) => u.id === detail.controls.unidad_medida_id.value);
   }
-  isNewProduct(index: number): boolean {
-    return Boolean(this.details.at(index).get('producto_nuevo')?.value);
-  }
-  hasAnomalies(index: number): boolean {
-    return Boolean(this.details.at(index).get('tiene_anomalias')?.value);
-  }
-  selectedUnit(index: number): PackagingUnit | undefined {
-    return this.units().find(
-      (unit) => unit.id === this.details.at(index).get('unidad_medida_id')?.value,
-    );
-  }
-  unitFactor(index: number): number {
-    return Number(this.selectedUnit(index)?.factor_a_base ?? 0);
-  }
-  pieces(index: number): number {
-    const row = this.details.at(index).value as {
-      cantidad_empaques: number;
-      piezas_danadas: number;
-      piezas_faltantes: number;
-    };
+  pieces(detail: DetalleCompra) {
+    const d = detail.getRawValue();
     return Math.max(
       0,
-      (row.cantidad_empaques || 0) * this.unitFactor(index) -
-        (row.piezas_danadas || 0) -
-        (row.piezas_faltantes || 0),
+      (d.cantidad_empaques || 0) * Number(this.selectedUnit(detail)?.factor_a_base ?? 0) -
+        (d.piezas_danadas || 0) -
+        (d.piezas_faltantes || 0),
     );
   }
-  detailSubtotal(index: number): number {
-    const row = this.details.at(index).value as {
-      cantidad_empaques: number;
-      costo_empaque: number;
-      descuento: number;
+  bruto(detail: DetalleCompra) {
+    const d = detail.getRawValue();
+    return money(d.por_precio ? d.cantidad_empaques * money(Number(d.costo_empaque)) : Number(d.importe_renglon));
+  }
+  detailSubtotal(detail: DetalleCompra) {
+    return Math.max(0, money(this.bruto(detail) - (detail.controls.descuento.value || 0)));
+  }
+  base(detail: DetalleCompra) {
+    const d = detail.getRawValue();
+    return {
+      subtotal: this.detailSubtotal(detail),
+      piezas: this.pieces(detail),
+      tasaIeps: d.aplica_ieps ? d.tasa_ieps : 0,
+      tasaIva: d.tasa_iva,
     };
-    return Math.max(
-      0,
-      (row.cantidad_empaques || 0) * (row.costo_empaque || 0) - (row.descuento || 0),
-    );
   }
-  /** Pastilla de impuestos de la fila contraída: «IVA 16 % · IEPS 8 %» o «Tasa 0 %». */
-  impuestosEtiqueta(index: number): string {
-    const row = this.details.at(index);
-    const iva = Number(row.get('tasa_iva')?.value ?? 0);
-    const ieps = row.get('aplica_ieps')?.value ? Number(row.get('tasa_ieps')?.value ?? 0) : 0;
-    if (!iva && !ieps) return 'Tasa 0 %';
-    return [iva ? `IVA ${iva} %` : '', ieps ? `IEPS ${ieps} %` : ''].filter(Boolean).join(' · ');
+  calculoBorrador() {
+    return calcularImpuestos([this.base(this.borrador)])[0];
   }
-  productSummaryName(index: number): string {
-    const row = this.details.at(index);
-    if (this.isNewProduct(index))
-      return row.get('nombre_producto_nuevo')?.value || 'Producto nuevo';
-    return (
-      this.products().find((product) => product.id === row.get('producto_negocio_id')?.value)
-        ?.nombre || 'Sin producto'
-    );
+  costoPieza(i: number) {
+    return this.filasImpuestos()[i].costoPieza;
+  }
+  nota(detail: DetalleCompra) {
+    const d = detail.getRawValue();
+    const sabores = d.sabores.filter((s) => s.piezas);
+    const nuevos = sabores.filter((s) => s.variante_nueva).length;
+    const caja = d.surtida
+      ? 'Caja surtida · ' +
+        sabores.length +
+        (sabores.length === 1 ? ' sabor' : ' sabores') +
+        (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' nuevo' : ' nuevos') : '')
+      : '';
+    return [
+      caja,
+      d.producto_nuevo ? 'Producto nuevo' : '',
+      d.piezas_danadas ? d.piezas_danadas + ' dañadas' : '',
+      d.piezas_faltantes ? d.piezas_faltantes + ' faltantes' : '',
+      d.descuento ? 'descuento $' + d.descuento.toFixed(2) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  nombreProducto(detail: DetalleCompra) {
+    const d = detail.getRawValue();
+    return d.surtida
+      ? d.familia?.familia.nombre
+      : d.producto_nuevo
+        ? d.nombre_producto_nuevo
+        : this.products().find((p) => p.id === d.producto_negocio_id)?.nombre;
   }
   submit(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid) this.abrirDetalles(this.details.controls.filter((detail) => detail.invalid));
-    if (this.form.invalid || this.saving()) return;
-    for (let i = 0; i < this.details.length; i++) {
-      const v = this.details.at(i).value as {
-        piezas_danadas: number;
-        piezas_faltantes: number;
-        cantidad_empaques: number;
-      };
-      if (
-        (v.piezas_danadas || 0) + (v.piezas_faltantes || 0) >
-        (v.cantidad_empaques || 0) * this.unitFactor(i)
-      ) {
-        this.abrirDetalles([this.details.at(i)]);
-        this.error.set(`El detalle ${i + 1} tiene incidencias mayores al total.`);
-        return;
-      }
-    }
+    if (this.form.invalid || !this.cuadra() || this.saving() || this.iepsInvalido()) return;
     const value = this.form.getRawValue();
     const { ajustar_ieps, ieps_ajustado, ...rest } = value;
     this.saving.set(true);
@@ -602,6 +693,7 @@ export class ComprasComponent {
     this.service
       .create(this.businessId, {
         ...rest,
+        total_documento: this.documento(),
         // Las casillas globales quedan en el modelo por compatibilidad; los impuestos van por renglón.
         incluye_ieps: false,
         ieps: 0,
@@ -609,13 +701,30 @@ export class ComprasComponent {
         ieps_ajustado: ajustar_ieps ? money(Number(ieps_ajustado)) : null,
         numero_cuenta: value.numero_cuenta || null,
         observaciones: value.observaciones || null,
-        detalles: value.detalles.map(({ tiene_anomalias, aplica_ieps, tasa_ieps, tasa_iva, ...d }) => ({
-          ...d,
-          tasa_ieps: aplica_ieps ? Number(tasa_ieps) / 100 : 0,
-          tasa_iva: Number(tasa_iva) / 100,
-          numero_lote: d.numero_lote || null,
-          fecha_caducidad: d.fecha_caducidad || null,
-        })),
+        detalles: value.detalles.map(
+          ({ surtida, familia, sabores, por_precio, aplica_ieps, tasa_ieps, tasa_iva, ...d }) => ({
+            ...d,
+            reparto: surtida
+              ? sabores
+                  .filter((v) => v.piezas > 0)
+                  .map(({ producto_negocio_id, piezas, variante_nueva }) => ({
+                    producto_negocio_id,
+                    piezas,
+                    variante_nueva,
+                  }))
+              : undefined,
+            importe_renglon: por_precio ? null : money(Number(d.importe_renglon)),
+            costo_empaque: por_precio
+              ? money(Number(d.costo_empaque))
+              : money(Number(d.importe_renglon) / d.cantidad_empaques),
+            nombre_producto_nuevo: d.nombre_producto_nuevo.trim(),
+            codigo_barras_nuevo: d.codigo_barras_nuevo.trim(),
+            tasa_ieps: aplica_ieps ? Number(tasa_ieps) / 100 : 0,
+            tasa_iva: Number(tasa_iva) / 100,
+            numero_lote: d.numero_lote || null,
+            fecha_caducidad: d.fecha_caducidad || null,
+          }),
+        ),
       })
       .subscribe({
         next: () => void this.router.navigate(['/compras']),
@@ -626,3 +735,5 @@ export class ComprasComponent {
       });
   }
 }
+
+type DetalleCompra = ComprasComponent['borrador'];

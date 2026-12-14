@@ -17,6 +17,7 @@ export const COLUMNAS_EXCEL: [string, string][] = [
   ['Q', 'Observaciones'], ['R', 'P.V en sistema'], ['S', 'Nuevo P.V'], ['T', 'Producto nuevo'], ['U', 'Nombre del nuevo'],
   ['V', 'Gramaje'], ['W', 'Precio de venta'], ['X', 'Dañadas'], ['Y', 'Faltantes'], ['Z', 'Buenas'], ['AA', 'Descuento'],
   ['AB', 'IVA'], ['AC', 'Estado de validación'], ['AD', 'Estado de la compra'],
+  ['AE', 'Importe del renglón'], ['AF', 'Costo por empaque'], ['AG', 'Caja surtida'], ['AH', 'Total del ticket'],
 ];
 
 export interface OpcionesExcel {

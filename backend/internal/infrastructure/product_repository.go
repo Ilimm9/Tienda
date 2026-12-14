@@ -825,7 +825,7 @@ func (r *ProductRepository) createProductFamily(businessID uuid.UUID, input doma
 				return errors.New("no puede repetir la misma combinación de variantes")
 			}
 			seenVariants[variantKey] = struct{}{}
-			if err := r.createFamilyVariant(tx, businessID, input.SucursalID, product, family, variant, variantKey, input.ProveedorID, input.UsuarioID, input.CostoProveedor); err != nil {
+			if _, err := r.createFamilyVariant(tx, businessID, input.SucursalID, product, family, variant, variantKey, input.ProveedorID, input.UsuarioID, input.CostoProveedor); err != nil {
 				return err
 			}
 		}
@@ -833,72 +833,72 @@ func (r *ProductRepository) createProductFamily(businessID uuid.UUID, input doma
 	})
 }
 
-func (r *ProductRepository) createFamilyVariant(tx *gorm.DB, businessID, branchID uuid.UUID, product domain.Producto, family domain.FamiliaProducto, variant domain.CreateProductVariantInput, variantKey string, providerID *uuid.UUID, userID uuid.UUID, initialCost float64) error {
+func (r *ProductRepository) createFamilyVariant(tx *gorm.DB, businessID, branchID uuid.UUID, product domain.Producto, family domain.FamiliaProducto, variant domain.CreateProductVariantInput, variantKey string, providerID *uuid.UUID, userID uuid.UUID, initialCost float64) (uuid.UUID, error) {
 	sku := strings.TrimSpace(variant.SKUInterno)
 	if !variant.GenerarSKUInterno && sku == "" {
-		return errors.New("cada variante requiere un SKU o generación automática")
+		return uuid.Nil, errors.New("cada variante requiere un SKU o generación automática")
 	}
 	if variant.PrecioVenta < 0 || variant.StockInicial < 0 {
-		return errors.New("el precio y stock de la variante deben ser válidos")
+		return uuid.Nil, errors.New("el precio y stock de la variante deben ser válidos")
 	}
 	if variant.GenerarSKUInterno {
 		generatedSKU, err := reserveGeneratedProductSKU(tx, businessID)
 		if err != nil {
-			return err
+			return uuid.Nil, err
 		}
 		sku = generatedSKU
 	}
 	var duplicate int64
 	if err := tx.Model(&domain.ProductoNegocio{}).Where("negocio_id = ? AND sku_interno = ?", businessID, sku).Count(&duplicate).Error; err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	if duplicate > 0 {
-		return errors.New("el SKU ya existe en este negocio")
+		return uuid.Nil, errors.New("el SKU ya existe en este negocio")
 	}
 	barcode := optionalString(variant.CodigoBarras)
 	if barcode != "" {
 		if !productBarcodePattern.MatchString(barcode) {
-			return errors.New("el código de barras debe contener entre 8 y 14 dígitos")
+			return uuid.Nil, errors.New("el código de barras debe contener entre 8 y 14 dígitos")
 		}
 		if err := tx.Model(&domain.ProductoCodigo{}).Where("negocio_id = ? AND codigo = ?", businessID, barcode).Count(&duplicate).Error; err != nil {
-			return err
+			return uuid.Nil, err
 		}
 		if duplicate > 0 {
-			return errors.New("el código de barras ya está asignado a otro producto")
+			return uuid.Nil, errors.New("el código de barras ya está asignado a otro producto")
 		}
 	}
 	productVariant := domain.ProductoVariante{ProductoID: product.ID, FamiliaProductoID: family.ID, Clave: variantKey, Activo: true}
 	if err := tx.Create(&productVariant).Error; err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	for _, attribute := range variant.Atributos {
 		if err := tx.Create(&domain.ProductoVarianteAtributo{ProductoVarianteID: productVariant.ID, Nombre: strings.TrimSpace(attribute.Nombre), Valor: strings.TrimSpace(attribute.Valor)}).Error; err != nil {
-			return err
+			return uuid.Nil, err
 		}
 	}
 	if barcode != "" {
 		if err := tx.Create(&domain.ProductoCodigo{NegocioID: businessID, ProductoVarianteID: &productVariant.ID, Tipo: "GTIN", Codigo: barcode, EsPrincipal: true}).Error; err != nil {
-			return err
+			return uuid.Nil, err
 		}
 	}
 	commercial := domain.ProductoNegocio{NegocioID: businessID, ProductoVarianteID: &productVariant.ID, SKUInterno: &sku, PrecioIncluyeImpuestos: true, Activo: true}
 	if err := tx.Create(&commercial).Error; err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	if err := setPrincipalProvider(tx, commercial.ID, providerID); err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	if err := createInitialBranchPrice(tx, businessID, branchID, commercial.ID, userID, initialCost, variant.PrecioVenta); err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	inventory := domain.InventarioSucursal{SucursalID: branchID, ProductoNegocioID: commercial.ID, StockActual: variant.StockInicial, StockMinimo: 0}
 	if err := tx.Create(&inventory).Error; err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	if variant.StockInicial > 0 {
-		return tx.Create(&domain.MovimientoInventario{SucursalID: branchID, ProductoNegocioID: commercial.ID, Tipo: "AJUSTE_ENTRADA", Cantidad: variant.StockInicial, StockAnterior: 0, StockNuevo: variant.StockInicial}).Error
+		return commercial.ID, tx.Create(&domain.MovimientoInventario{SucursalID: branchID, ProductoNegocioID: commercial.ID, Tipo: "AJUSTE_ENTRADA", Cantidad: variant.StockInicial, StockAnterior: 0, StockNuevo: variant.StockInicial}).Error
 	}
-	return nil
+	return commercial.ID, nil
 }
 
 type variantBaseInput struct {

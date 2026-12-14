@@ -17,7 +17,10 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-type Repository struct{ db *gorm.DB }
+type Repository struct {
+	db   *gorm.DB
+	alta compraapp.AltaVariante
+}
 
 func NewRepository(db *gorm.DB) *Repository { return &Repository{db: db} }
 
@@ -39,16 +42,22 @@ func (r *Repository) Get(businessID, id uuid.UUID) (compradomain.CompraProveedor
 	err := r.db.Preload("Detalles").Where("id = ? AND negocio_id = ?", id, businessID).First(&item).Error
 	return item, err
 }
-func (r *Repository) ListProductos(businessID, providerID uuid.UUID) ([]compraapp.ProductoComprable, error) {
+func (r *Repository) ListProductos(businessID, providerID uuid.UUID, sucursal ...uuid.UUID) ([]compraapp.ProductoComprable, error) {
+	var branch uuid.UUID
+	if len(sucursal) > 0 {
+		branch = sucursal[0]
+	}
 	items := make([]compraapp.ProductoComprable, 0)
-	err := r.db.Table("producto_negocio pn").Select(`pn.id, COALESCE(p.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS nombre, pn.sku_interno AS sku,
- (SELECT pc.codigo FROM producto_codigos pc WHERE pc.producto_id = p.id OR pc.producto_variante_id = pv.id ORDER BY pc.es_principal DESC LIMIT 1) AS codigo_barras,
+	err := r.db.Table("producto_negocio pn").Select(`pn.id, COALESCE(pv.familia_producto_id,p.familia_producto_id) AS familia_producto_id, f.nombre as familia_nombre, ps.costo_vigente, COALESCE(p.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS nombre, pn.sku_interno AS sku,
+ (SELECT pc.codigo FROM producto_codigos pc WHERE pc.negocio_id=pn.negocio_id AND (pc.producto_id = p.id OR pc.producto_variante_id = pv.id) ORDER BY pc.es_principal DESC LIMIT 1) AS codigo_barras,
  EXISTS (SELECT 1 FROM producto_proveedor pp WHERE pp.producto_negocio_id = pn.id AND pp.proveedor_id = ?) AS del_proveedor,
  (SELECT i.tasa FROM producto_impuestos pi JOIN impuestos i ON i.id = pi.impuesto_id WHERE pi.producto_negocio_id = pn.id AND i.tipo = 'IEPS' ORDER BY pi.creado_en DESC LIMIT 1) AS tasa_ieps,
  (SELECT i.tasa FROM producto_impuestos pi JOIN impuestos i ON i.id = pi.impuesto_id WHERE pi.producto_negocio_id = pn.id AND i.tipo = 'IVA' ORDER BY pi.creado_en DESC LIMIT 1) AS tasa_iva`, providerID).
 		Joins("LEFT JOIN productos p ON p.id = pn.producto_id").Joins("LEFT JOIN producto_variantes pv ON pv.id = pn.producto_variante_id").
 		Joins("LEFT JOIN productos vp ON vp.id = pv.producto_id").
-		Where("pn.negocio_id = ? AND pn.activo = TRUE", businessID).
+		Joins("LEFT JOIN familias_producto f ON f.id=COALESCE(pv.familia_producto_id,p.familia_producto_id) AND f.negocio_id=pn.negocio_id").
+		Joins("LEFT JOIN precios_sucursal ps ON ps.producto_negocio_id=pn.id AND ps.sucursal_id=? AND ps.negocio_id=pn.negocio_id", branch).
+		Where("pn.negocio_id = ? AND pn.activo AND (pv.id IS NULL OR pv.activo)", businessID).
 		Order("del_proveedor DESC, nombre ASC").Scan(&items).Error
 	return items, err
 }
@@ -135,7 +144,23 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 		}
 		taxes := money(ieps + iva)
 		total := money(subtotal + taxes)
-		created = compradomain.CompraProveedor{NegocioID: businessID, ProveedorID: providerID, SucursalID: branchID, TipoDocumento: input.TipoDocumento, FolioDocumento: strings.TrimSpace(input.FolioDocumento), NumeroCuenta: trimPtr(input.NumeroCuenta), FechaDocumento: dateDocument, FechaRecepcion: dateReception, FormaPago: input.FormaPago, ImportePagado: total, Subtotal: subtotal, IEPS: ieps, IVA: iva, Impuestos: taxes, Total: total, Observaciones: trimPtr(input.Observaciones), CapturadoPorUsuarioID: userID, RecibidoPorUsuarioID: userID, Detalles: details}
+		if err := compradomain.ValidarTotalDocumento(input.TotalDocumento, total, true); err != nil {
+			return err
+		}
+		var expandidos []compradomain.CompraProveedorDetalle
+		for i, row := range input.Detalles {
+			if len(row.Reparto) == 0 {
+				expandidos = append(expandidos, details[i])
+				continue
+			}
+			partes, err := r.expandirCaja(tx, businessID, branchID, providerID, userID, details[i], row.Reparto)
+			if err != nil {
+				return err
+			}
+			expandidos = append(expandidos, partes...)
+		}
+		details = expandidos
+		created = compradomain.CompraProveedor{TotalDocumento: &total, NegocioID: businessID, ProveedorID: providerID, SucursalID: branchID, TipoDocumento: input.TipoDocumento, FolioDocumento: strings.TrimSpace(input.FolioDocumento), NumeroCuenta: trimPtr(input.NumeroCuenta), FechaDocumento: dateDocument, FechaRecepcion: dateReception, FormaPago: input.FormaPago, ImportePagado: total, Subtotal: subtotal, IEPS: ieps, IVA: iva, Impuestos: taxes, Total: total, Observaciones: trimPtr(input.Observaciones), CapturadoPorUsuarioID: userID, RecibidoPorUsuarioID: userID, Detalles: details}
 		if err := tx.Create(&created).Error; err != nil {
 			return err
 		}
@@ -159,7 +184,7 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 }
 
 func (r *Repository) buildDetail(tx *gorm.DB, businessID, providerID uuid.UUID, row compraapp.CrearDetalleInput) (compradomain.CompraProveedorDetalle, error) {
-	if row.CantidadEmpaques <= 0 || row.CostoEmpaque <= 0 || row.Descuento < 0 || row.PiezasDanadas < 0 || row.PiezasFaltantes < 0 {
+	if row.CantidadEmpaques <= 0 || row.Descuento < 0 || row.PiezasDanadas < 0 || row.PiezasFaltantes < 0 {
 		return compradomain.CompraProveedorDetalle{}, errors.New("las cantidades y costos del detalle no son válidos")
 	}
 	unitID, err := uuid.Parse(row.UnidadMedidaID)
@@ -174,6 +199,9 @@ func (r *Repository) buildDetail(tx *gorm.DB, businessID, providerID uuid.UUID, 
 		return compradomain.CompraProveedorDetalle{}, errors.New("la unidad debe ser un empaque con una conversión entera a piezas")
 	}
 	productID, err := uuid.Parse(row.ProductoNegocioID)
+	if row.ProductoNuevo && len(row.Reparto) > 0 {
+		return compradomain.CompraProveedorDetalle{}, errors.New("la caja requiere un producto de catálogo")
+	}
 	if row.ProductoNuevo {
 		// El código de barras es opcional: puede agregarse después desde Editar producto.
 		if strings.TrimSpace(row.NombreProductoNuevo) == "" {
@@ -190,18 +218,19 @@ func (r *Repository) buildDetail(tx *gorm.DB, businessID, providerID uuid.UUID, 
 	if err := tx.Where("id = ? AND negocio_id = ? AND activo = TRUE", productID, businessID).First(&product).Error; err != nil {
 		return compradomain.CompraProveedorDetalle{}, errors.New("el producto no existe o está inactivo")
 	}
-	if err := linkProvider(tx, productID, providerID); err != nil {
-		return compradomain.CompraProveedorDetalle{}, err
+	if len(row.Reparto) == 0 {
+		if err := linkProvider(tx, productID, providerID); err != nil {
+			return compradomain.CompraProveedorDetalle{}, err
+		}
 	}
 	piecesPerPackage := int(unit.FactorABase)
 	totalPieces := row.CantidadEmpaques * piecesPerPackage
+	if totalPieces <= 0 || totalPieces/piecesPerPackage != row.CantidadEmpaques || row.PiezasDanadas >= totalPieces || row.PiezasFaltantes >= totalPieces {
+		return compradomain.CompraProveedorDetalle{}, errors.New("debe recibirse al menos una pieza buena")
+	}
 	good := totalPieces - row.PiezasDanadas - row.PiezasFaltantes
 	if good <= 0 {
 		return compradomain.CompraProveedorDetalle{}, errors.New("debe recibirse al menos una pieza buena")
-	}
-	gross := float64(row.CantidadEmpaques) * row.CostoEmpaque
-	if row.Descuento > gross {
-		return compradomain.CompraProveedorDetalle{}, errors.New("el descuento supera el costo del detalle")
 	}
 	var expiry *time.Time
 	if row.FechaCaducidad != nil && strings.TrimSpace(*row.FechaCaducidad) != "" {
@@ -218,7 +247,9 @@ func (r *Repository) buildDetail(tx *gorm.DB, businessID, providerID uuid.UUID, 
 			barcode = &existingBarcode
 		}
 	}
-	return compradomain.CompraProveedorDetalle{ProductoNegocioID: productID, UnidadMedidaID: unitID, CodigoBarras: barcode, CantidadEmpaques: row.CantidadEmpaques, PiezasPorEmpaque: piecesPerPackage, TotalPiezas: totalPieces, PiezasDanadas: row.PiezasDanadas, PiezasFaltantes: row.PiezasFaltantes, PiezasBuenas: good, CostoEmpaque: money(row.CostoEmpaque), CostoPieza: money4((gross - row.Descuento) / float64(totalPieces)), Descuento: money(row.Descuento), Subtotal: money(gross - row.Descuento), NumeroLote: trimPtr(row.NumeroLote), FechaCaducidad: expiry, ProductoNuevo: row.ProductoNuevo}, nil
+	d := compradomain.CompraProveedorDetalle{ProductoNegocioID: productID, UnidadMedidaID: unitID, CodigoBarras: barcode, CantidadEmpaques: row.CantidadEmpaques, PiezasPorEmpaque: piecesPerPackage, TotalPiezas: totalPieces, PiezasDanadas: row.PiezasDanadas, PiezasFaltantes: row.PiezasFaltantes, PiezasBuenas: good, ImporteRenglon: row.ImporteRenglon, CostoEmpaque: row.CostoEmpaque, Descuento: row.Descuento, NumeroLote: trimPtr(row.NumeroLote), FechaCaducidad: expiry, ProductoNuevo: row.ProductoNuevo}
+	err = d.CalcularImporte()
+	return d, err
 }
 
 // createPriceProposal guarda el costo final de la recepción sin hacerlo vigente hasta que la sucursal lo valide.
@@ -409,5 +440,4 @@ func trimPtr(value *string) *string {
 	}
 	return &text
 }
-func money(value float64) float64  { return math.Round(value*100) / 100 }
-func money4(value float64) float64 { return math.Round(value*10000) / 10000 }
+func money(value float64) float64 { return math.Round(value*100) / 100 }

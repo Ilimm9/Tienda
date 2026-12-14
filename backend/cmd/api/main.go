@@ -111,7 +111,8 @@ func main() {
 	asignacionRepo := negocioinfra.NewAsignacionRepository(db)
 	asignacionHandler := negociohttp.NewAsignacionHandler(negocioapplication.NewAsignacionService(asignacionRepo))
 	productHandler := transporthttp.NewProductHandler(productService, contextoService, rolService)
-	compraHandler := comprahttp.NewHandler(compraapplication.NewService(comprainfra.NewRepository(db)).ConExportador(comprainfra.NewExcel()), contextoService)
+	compraRepo := comprainfra.NewRepository(db).ConAltaVariante(infrastructure.AltaVarianteCompra{Catalogo: productRepo})
+	compraHandler := comprahttp.NewHandler(compraapplication.NewService(compraRepo).ConExportador(comprainfra.NewExcel()), contextoService)
 	precioHandler := preciohttp.NewHandler(precioapplication.NewService(precioinfra.NewRepository(db)), contextoService)
 	plataformaHandler := plataformahttp.NewHandler(plataformaService)
 	router := gin.Default()
@@ -214,6 +215,8 @@ func main() {
 	comprasLectura.GET("/compras", compraHandler.List)
 	comprasLectura.GET("/compras/:compraId", compraHandler.Get)
 	comprasLectura.GET("/compras/productos", compraHandler.Products)
+	comprasLectura.GET("/compras/familias/:id/variantes", compraHandler.Variantes)
+	comprasLectura.GET("/compras/codigo-ocupado", compraHandler.CodigoOcupado)
 	// El Excel lleva costos y precios: exige también precios.ver.
 	comprasLectura.GET("/compras/exportar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), compraHandler.Export)
 

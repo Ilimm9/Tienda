@@ -17,7 +17,7 @@ var encabezadosHoja1 = []string{
 	"COSTO TOTAL CON IMPUESTO", "CANTIDAD COMPRADA", "UNIDAD DE MEDIDA", "CANTIDAD", "TOTAL DE PIEZAS", "COSTO POR CAJA",
 	"COSTO POR PIEZA", "COSTO UNITARIO EN SISTEMA", "DIFERENCIA DE COSTO", "OBSERVACIONES", "P.V EN SISTEMA", "NUEVO P.V",
 	"PRODUCTO NUEVO", "NOMBRE DEL NUEVO PRODUCTO", "GRAMAJE O NO. DE PIEZAS", "PRECIO DE VENTA", "PIEZAS DAÑADAS",
-	"PIEZAS FALTANTES", "PIEZAS BUENAS", "DESCUENTO", "IVA", "ESTADO DE VALIDACIÓN", "ESTADO DE LA COMPRA",
+	"PIEZAS FALTANTES", "PIEZAS BUENAS", "DESCUENTO", "IVA", "ESTADO DE VALIDACIÓN", "ESTADO DE LA COMPRA", "Importe del renglón", "Costo por empaque", "Caja surtida", "Total del ticket",
 }
 
 var encabezadosComprobacion = []string{
@@ -70,6 +70,8 @@ func (Excel) Generar(compras []compraapp.CompraExportacion, conComprobacion bool
 	_ = f.SetColWidth(hoja1, "D", "D", 36)
 	_ = f.SetColWidth(hoja1, "E", "E", 22)
 	_ = f.SetColWidth(hoja1, "AC", "AC", 30)
+	_ = f.SetColWidth(hoja1, "AE", "AH", 22)
+	_ = f.SetColWidth(hoja1, "AG", "AG", 42)
 	_ = f.SetPanes(hoja1, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
 	if conComprobacion {
 		if err := escribirComprobacion(f, estilos, compras, tickets, ultima); err != nil {
@@ -141,9 +143,9 @@ func escribirRenglon(f *excelize.File, e estilos, fila int, ticket string, compr
 		"A": ticket, "B": compra.FechaRecepcion, "C": r.Codigo, "D": r.Producto, "E": compra.Proveedor, "F": ieps,
 		"G": r.Subtotal, "H": compradomain.Money(r.Subtotal + r.IEPS), "I": r.CantidadEmpaques, "J": r.Unidad, "K": r.PiezasPorEmpaque,
 		"L": r.TotalPiezas, "N": r.CostoFinal, "T": nuevo, "U": nombreNuevo, "V": r.Contenido, "X": r.PiezasDanadas,
-		"Y": r.PiezasFaltantes, "Z": r.PiezasBuenas, "AA": r.Descuento, "AB": r.IVA, "AC": r.EstadoValidacion, "AD": estado,
+		"Y": r.PiezasFaltantes, "Z": r.PiezasBuenas, "AA": r.Descuento, "AB": r.IVA, "AC": r.EstadoValidacion, "AD": estado, "AF": r.CostoEmpaque, "AG": r.CajaSurtida,
 	}
-	opcionales := map[string]*float64{"O": r.CostoAnterior, "R": r.PrecioAnterior, "S": r.PrecioNuevo, "W": r.PrecioAutorizado}
+	opcionales := map[string]*float64{"AE": r.ImporteRenglon, "AH": compra.TotalDocumento, "O": r.CostoAnterior, "R": r.PrecioAnterior, "S": r.PrecioNuevo, "W": r.PrecioAutorizado}
 	for col, value := range opcionales {
 		if value != nil {
 			valores[col] = *value
@@ -167,7 +169,7 @@ func escribirRenglon(f *excelize.File, e estilos, fila int, ticket string, compr
 	if err := f.SetCellStyle(hoja1, "B"+n, "B"+n, e.fecha); err != nil {
 		return err
 	}
-	for _, rango := range [][2]string{{"G", "H"}, {"M", "M"}, {"R", "S"}, {"W", "W"}, {"AA", "AA"}} {
+	for _, rango := range [][2]string{{"G", "H"}, {"M", "M"}, {"R", "S"}, {"W", "W"}, {"AA", "AA"}, {"AE", "AF"}, {"AH", "AH"}} {
 		if err := f.SetCellStyle(hoja1, rango[0]+n, rango[1]+n, e.dinero); err != nil {
 			return err
 		}
@@ -213,6 +215,9 @@ func escribirComprobacion(f *excelize.File, e estilos, compras []compraapp.Compr
 			nota = append(nota, "Compra suspendida")
 		}
 		valores := map[string]any{"A": tickets[compra.ID.String()], "G": compra.Total, "I": strings.Join(nota, " · ")}
+		if compra.TotalDocumento != nil {
+			valores["G"] = *compra.TotalDocumento
+		}
 		for col, value := range valores {
 			if err := f.SetCellValue(comprobacion, col+n, value); err != nil {
 				return err
