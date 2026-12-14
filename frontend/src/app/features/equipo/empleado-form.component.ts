@@ -229,6 +229,7 @@ export class EmpleadoFormComponent {
         titulo: '¿Salir para crear un puesto?',
         descripcion: 'Lo que capturaste en este formulario no se guardará.',
         textoConfirmar: 'Ir a Puestos',
+        tono: 'neutro',
         textoCancelar: 'Seguir aquí',
       }));
     if (salir) void this.router.navigate(['/permisos/puestos']);
@@ -242,6 +243,7 @@ export class EmpleadoFormComponent {
           titulo: '¿Salir para crear un rol?',
           descripcion: 'Lo que capturaste no se guardará.',
           textoConfirmar: 'Ir a Roles',
+          tono: 'neutro',
         }))
       )
         void this.router.navigate(['/permisos/roles/nuevo']);

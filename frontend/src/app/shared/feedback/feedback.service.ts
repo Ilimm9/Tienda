@@ -7,6 +7,8 @@ export interface DangerConfirmationOptions {
   descripcion: string;
   textoConfirmar: string;
   textoCancelar?: string;
+  /** `peligro` (guinda) para borrar, archivar o descartar; `neutro` (verde) para seguir a otra pantalla o autorizar. */
+  tono?: 'peligro' | 'neutro';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -66,8 +68,10 @@ export class FeedbackService {
   }
 
   async confirmDanger(options: DangerConfirmationOptions): Promise<boolean> {
+    const neutro = options.tono === 'neutro';
     const result = await this.dialogo.fire({
-      icon: 'warning',
+      icon: neutro ? 'question' : 'warning',
+      iconHtml: `<i class="pi ${neutro ? 'pi-arrow-right' : 'pi-exclamation-triangle'}" aria-hidden="true"></i>`,
       titleText: options.titulo,
       text: options.descripcion,
       showCancelButton: true,

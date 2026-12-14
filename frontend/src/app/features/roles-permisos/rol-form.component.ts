@@ -186,6 +186,7 @@ export class RolFormComponent {
         titulo: 'Autorizar ampliación de este rol existente',
         descripcion: `Se completarán lecturas que antes no tenía. Afecta a ${this.rol()?.total_miembros ?? 0} personas.`,
         textoConfirmar: 'Autorizar esta ampliación',
+        tono: 'neutro',
       });
       if (!autorizarDependencias) return;
     }
