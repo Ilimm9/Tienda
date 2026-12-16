@@ -1,10 +1,12 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { ContextoService } from '../../contexto/contexto.service';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
+import { PeriodoComponent } from '../../shared/ui/periodo/periodo.component';
 import { ReporteVentasComponent } from './reporte-ventas.component';
 import { ReporteVentas, TotalesReporte } from './ventas.models';
 import { VentasService } from './ventas.service';
@@ -95,20 +97,17 @@ describe('ReporteVentasComponent', () => {
     expect(texto(await crear(120))).toContain('$120.00');
   });
 
-  it('consulta todas las sucursales y solo fechas completas y en orden', async () => {
+  it('consulta todas las sucursales y solo fechas completas', async () => {
     const f = await crear();
     poner(f.nativeElement.querySelector('select'), '');
     f.detectChanges();
     expect(service['reporte']).toHaveBeenLastCalledWith('n1', '', { periodo: 'hoy' });
     service['reporte'].mockClear();
-    pulsar(f, 'Fechas');
-    const [desde, hasta] = Array.from(f.nativeElement.querySelectorAll('input[type="date"]')) as HTMLInputElement[];
-    poner(desde, '2026-12-10');
-    poner(hasta, '2026-12-01');
+    const periodo = f.debugElement.query(By.directive(PeriodoComponent)).componentInstance as PeriodoComponent;
+    periodo.alElegirFechas([new Date(2026, 11, 10), null]);
     f.detectChanges();
     expect(service['reporte']).not.toHaveBeenCalled();
-    expect(texto(f)).toContain('igual o posterior');
-    poner(hasta, '2026-12-12');
+    periodo.alElegirFechas([new Date(2026, 11, 10), new Date(2026, 11, 12)]);
     f.detectChanges();
     expect(service['reporte']).toHaveBeenCalledWith('n1', '', { desde: '2026-12-10', hasta: '2026-12-12' });
   });

@@ -20,6 +20,7 @@ describe('NAVIGATION_ITEMS', () => {
       '/proveedores',
       '/compras',
       '/precios/validaciones',
+      '/bitacora',
       '/equipo',
       '/permisos/roles',
       '/permisos/puestos',

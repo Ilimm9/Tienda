@@ -97,6 +97,27 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       license: 'eyJpZCI6IjljM2JjZWRmLWZmYjMtNDVhMC04NzNhLTRjMTRjNzUwOTYyYSIsInByb2R1Y3QiOiJwcmltZXVpIiwidGllciI6ImNvbW11bml0eSIsInR5cGUiOiJkZXYiLCJpYXQiOjE3ODkwNzIzNjYsImV4cCI6MTgyMDYwODM2Nn0.SlEtFpXk4FXnlfVrdQ4myvNICX4ix5crMKr29h6W2duqf9hMMb-31XJAlPyaAiAmsp2wkWLehCHb0YjETE8zAA',
       overlayAppendTo: 'body',
+      translation: {
+        firstDayOfWeek: 1,
+        dayNames: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+        dayNamesShort: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
+        dayNamesMin: ['D', 'L', 'M', 'M', 'J', 'V', 'S'],
+        monthNames: [
+          'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+          'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+        ],
+        monthNamesShort: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+        chooseYear: 'Elegir año',
+        chooseMonth: 'Elegir mes',
+        chooseDate: 'Elegir fecha',
+        prevMonth: 'Mes anterior',
+        nextMonth: 'Mes siguiente',
+        prevYear: 'Año anterior',
+        nextYear: 'Año siguiente',
+        prevDecade: 'Década anterior',
+        nextDecade: 'Década siguiente',
+        today: 'Hoy',
+      },
       theme: {
         preset: TemaStockion,
         options: {

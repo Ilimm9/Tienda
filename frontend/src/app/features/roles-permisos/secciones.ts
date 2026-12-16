@@ -8,6 +8,7 @@ const secciones: Record<string, string> = {
   inventario: 'Inventario',
   ventas: 'Ventas',
   caja: 'Caja',
+  bitacora: 'Bitácora',
   'equipo.empleados': 'Empleados',
   'equipo.invitaciones': 'Invitaciones',
   'equipo.asignaciones': 'Asignaciones',

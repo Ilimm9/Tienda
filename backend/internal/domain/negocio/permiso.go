@@ -92,6 +92,7 @@ const (
 	PermisoVentaVerCostos    = "ventas.ver_costos"
 	PermisoCajaContar        = "caja.contar"
 	PermisoCajaAdministrar   = "caja.administrar"
+	PermisoBitacoraVer       = "bitacora.ver"
 )
 
 // CatalogoPermisos es la fuente del sembrado idempotente del catálogo global.
@@ -127,4 +128,5 @@ var CatalogoPermisos = []Permiso{
 	{Codigo: PermisoVentaVerCostos, CodigoModulo: "ventas", Nombre: "Ver costos y margen al vender"},
 	{Codigo: PermisoCajaContar, CodigoModulo: "caja", Nombre: "Contar el dinero y cerrar la caja"},
 	{Codigo: PermisoCajaAdministrar, CodigoModulo: "caja", Nombre: "Dejar fondo, mover dinero y ver diferencias de caja"},
+	{Codigo: PermisoBitacoraVer, CodigoModulo: "bitacora", Nombre: "Ver la bitácora: todo lo que hizo cada persona"},
 }
