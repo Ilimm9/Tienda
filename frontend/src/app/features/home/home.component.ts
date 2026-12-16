@@ -109,9 +109,9 @@ export class HomeComponent {
   });
   readonly indicadores = computed(() => {
     const campos = [
-      { clave: 'valor', titulo: 'Comprado esta semana', tono: 'verde' },
-      { clave: 'piezas', titulo: 'Piezas recibidas', tono: 'verde' },
-      { clave: 'costos', titulo: 'Costos por revisar', tono: 'guinda' },
+      { clave: 'valor', titulo: 'Comprado esta semana', tono: 'accion' },
+      { clave: 'piezas', titulo: 'Piezas recibidas', tono: 'accion' },
+      { clave: 'costos', titulo: 'Costos por revisar', tono: 'aviso' },
     ] as const;
     return campos.map((campo) => {
       const valores = this.compras7().map((dia) => dia[campo.clave]);

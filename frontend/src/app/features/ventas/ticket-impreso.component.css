@@ -7,7 +7,7 @@
     display: block;
     width: 72mm;
     color: #000;
-    font-family: var(--font-mono);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
   }
 

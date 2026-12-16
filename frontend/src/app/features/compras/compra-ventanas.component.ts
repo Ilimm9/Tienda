@@ -166,9 +166,9 @@ export class CompraVentanasComponent {
     this.tipo.set(null);
     this.cerrar.emit();
   }
-  /** Tono del estado del costo: por validar en guinda, validado en verde, cancelado neutro. */
-  tonoCosto(estado: string): 'guinda' | 'verde' | 'neutro' {
-    return estado === 'PENDIENTE' ? 'guinda' : estado === 'AUTORIZADA' ? 'verde' : 'neutro';
+  /** Tono del estado del costo: por validar en amarillo, validado en verde, cancelado neutro. */
+  tonoCosto(estado: string): 'aviso' | 'verde' | 'neutro' {
+    return estado === 'PENDIENTE' ? 'aviso' : estado === 'AUTORIZADA' ? 'verde' : 'neutro';
   }
   etiquetaCosto(estado: string): string {
     return ETIQUETAS_COSTO[estado] ?? 'Sin costo';

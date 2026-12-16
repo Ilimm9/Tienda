@@ -1,4 +1,4 @@
-/* Perfil en tarjeta grafito con avatar vino; datos en hoja blanca, a lo ancho de la vista. */
+/* Perfil y datos en tarjetas claras; avatar malva, a lo ancho de la vista. */
 .cuenta {
   display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
@@ -19,8 +19,8 @@
   height: 72px;
   place-items: center;
   border-radius: 50%;
-  color: var(--st-sobre-oscuro);
-  background: var(--st-guinda);
+  color: var(--st-sobre-accion);
+  background: var(--st-accion);
   font-size: 24px;
   font-weight: 600;
   letter-spacing: 0.02em;

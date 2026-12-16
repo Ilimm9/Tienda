@@ -17,26 +17,25 @@
   --border-soft: var(--st-linea-suave);
   --border-strong: var(--st-linea-fuerte);
 
-  --primary: var(--st-verde);
-  --primary-hover: var(--st-verde-hover);
-  --primary-soft: var(--st-verde-suave);
-  --primary-tint: var(--st-verde-suave);
-  --primary-border: var(--st-verde-claro);
-  --accent: var(--st-verde);
+  --primary: var(--st-accion);
+  --primary-hover: var(--st-accion-hover);
+  --primary-soft: var(--st-acento-suave);
+  --primary-tint: var(--st-acento-suave);
+  --primary-border: var(--st-acento-claro);
+  --accent: var(--st-accion);
 
-  --danger: var(--st-guinda-texto);
-  --danger-soft: var(--st-guinda-suave);
-  --danger-border: var(--st-guinda-suave);
-  --success: var(--st-verde-texto);
-  --success-soft: var(--st-verde-suave);
-  --tone-sage: var(--st-verde-suave);
-  --tone-sage-strong: var(--st-verde-suave);
-  --tone-sage-text: var(--st-verde-texto);
+  --danger: var(--st-peligro-texto);
+  --danger-soft: var(--st-peligro-suave);
+  --danger-border: var(--st-peligro-borde);
+  --success: var(--st-exito-texto);
+  --success-soft: var(--st-exito-suave);
+  --tone-sage: var(--st-exito-suave);
+  --tone-sage-strong: var(--st-exito-suave);
+  --tone-sage-text: var(--st-exito-texto);
 
-  /* El sistema global no tiene ámbar. */
-  --warning: var(--st-guinda-texto);
-  --warning-soft: var(--st-superficie-suave);
-  --warning-border: var(--st-linea);
+  --warning: var(--st-aviso-texto);
+  --warning-soft: var(--st-aviso-suave);
+  --warning-border: var(--st-aviso-borde);
   --tone-neutral: var(--st-superficie-suave);
 
   --focus-ring: var(--st-foco);

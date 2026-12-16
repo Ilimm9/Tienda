@@ -37,7 +37,7 @@ p-table.app-table .p-datatable-thead > tr > th {
   background: var(--background);
   border-top: 1px solid var(--border-soft);
   border-bottom: 1px solid var(--border-soft);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   line-height: 1.25;
@@ -310,7 +310,7 @@ p-table.app-table .p-paginator button.p-paginator-page-selected {
   color: var(--primary-hover);
   background: var(--primary-soft);
   box-shadow: inset 0 0 0 1px var(--primary-border);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 p-table.app-table .p-paginator button:disabled {
@@ -326,7 +326,7 @@ p-table.app-table .p-paginator .p-select {
   padding: 0 0.65rem;
   align-items: center;
   color: var(--text);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--st-borde-campo);
   border-radius: 0.45rem;
   background: var(--surface-raised);
 }

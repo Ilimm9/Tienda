@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-const tapas = ['#174d38', '#6fb393', '#a9d8bf', '#d4d4d4'];
-const lados = ['#0b2a1e', '#3d7a5f', '#6f9e86', '#9a9a9a'];
+const tapas = [1, 2, 3, 4].map((n) => `var(--st-graf-${n})`);
+const lados = [1, 2, 3, 4].map((n) => `var(--st-graf-${n}-lado)`);
 const circunferencia = 2 * Math.PI * 86;
 
 @Component({
@@ -10,7 +10,7 @@ const circunferencia = 2 * Math.PI * 86;
   template: `
     <div class="dona">
       <svg viewBox="0 0 280 200" role="img" aria-label="Productos por categoría">
-        <ellipse cx="140" cy="128" rx="112" ry="22" fill="#f2f2f1" />
+        <ellipse cx="140" cy="128" rx="112" ry="22" fill="var(--st-superficie-suave)" />
         @for (capa of capas; track capa) {
           <g [attr.transform]="'translate(140 ' + (100 + capa * 1.6) + ') scale(1 0.5)'">
             @for (r of arcos(); track $index) {
@@ -59,7 +59,7 @@ const circunferencia = 2 * Math.PI * 86;
     }
     .centro {
       position: absolute;
-      /* Sobre el piso claro del hueco: la parte alta del hueco muestra la pared interior oscura. */
+      /* Sobre el piso claro del hueco: la parte alta del hueco muestra la pared interior. */
       top: 57%;
       left: 50%;
       transform: translate(-50%, -50%);
@@ -119,7 +119,7 @@ export class Dona3dComponent {
     const total = datos.reduce((suma, r) => suma + r.valor, 0);
     if (!total)
       return [
-        { nombre: '', valor: 0, porcentaje: 0, tapa: '#e2e2e1', lado: '#d4d4d4', dash: 'none', inicio: 0 },
+        { nombre: '', valor: 0, porcentaje: 0, tapa: 'var(--st-linea)', lado: 'var(--st-linea-fuerte)', dash: 'none', inicio: 0 },
       ];
     // Los arcos usan conteos exactos; los enteros de la leyenda se reparten por mayor resto.
     const cuotas = datos.map((r) => (r.valor * 100) / total);

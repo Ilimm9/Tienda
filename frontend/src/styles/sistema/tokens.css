@@ -1,39 +1,76 @@
-/* Tokens del sistema st-. Paleta neutra: grises cálidos, verde para la acción y guinda para alertas. */
+/* Estilos generales de Stockion: malva sobre blanco suave. Única fuente de colores y letra.
+   Cada color tiene un solo significado: malva para la acción, verde éxito, amarillo advertencia,
+   rojo error y azul información. Los estados van siempre con icono o texto. */
 :root {
   --st-fuente: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --st-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --st-fondo: #f2f2f1;
-  --st-superficie: #ffffff;
-  --st-superficie-suave: #f2f2f1;
-  --st-hover: #fafaf9;
-  --st-tinta: #1e1e1e;
-  --st-tinta-2: #2b2b2b;
-  --st-texto-2: #4a4a4a;
-  --st-texto-sec: #6b6b6b;
-  --st-texto-tenue: #8a8a8a;
-  --st-linea: #e2e2e1;
-  --st-linea-suave: #ededec;
-  --st-linea-fuerte: #d4d4d4;
+  /* Acción y marca. Sobre --st-acento-suave el texto morado usa --st-accion-hover (contraste 5). */
+  --st-accion: #7a5aa6;
+  --st-accion-hover: #705398;
+  --st-accion-activa: #674d8a;
+  --st-sobre-accion: #faf8fc;
+  --st-acento-suave: #ebe6f1;
+  --st-acento-claro: #c9bddb;
 
-  /* Bloque oscuro: marco, tarjeta de dato oscura y panel de resumen. */
-  --st-marco: #1c1c1c;
-  --st-oscura: #2b2b2b;
-  --st-oscura-campo: #262626;
-  --st-oscura-linea: #3a3a3a;
-  --st-sobre-oscuro: #f2f2f2;
-  --st-sobre-oscuro-sec: #c9c9c9;
+  --st-fondo: #f1eff4;
+  --st-superficie: #faf9fb;
+  --st-superficie-suave: #f1eff4;
+  --st-hover: #f6f4f8;
+  --st-linea: #e2dee8;
+  --st-linea-suave: #eae7ee;
+  --st-linea-fuerte: #cccacf;
+  --st-borde-campo: #8d8496;
 
-  --st-verde: #174d38;
-  --st-verde-hover: #2a6b50;
-  --st-verde-texto: #174d38;
-  --st-verde-suave: #e5eeea;
-  --st-verde-claro: #a9d8bf;
-  --st-sobre-verde: #ffffff;
-  --st-guinda: #4d1717;
-  --st-guinda-hover: #7a2a2a;
-  --st-guinda-texto: #4d1717;
-  --st-guinda-suave: #f3e9e9;
+  --st-tinta: #3a3444;
+  --st-tinta-2: #3a3444;
+  --st-texto-2: #524a5c;
+  --st-texto-sec: #645c70;
+  --st-texto-tenue: #6b6273;
+
+  --st-aviso-texto: #6b5010;
+  --st-aviso-suave: #f6e9c3;
+  --st-aviso-borde: #e6d4a0;
+  --st-peligro: #98403a;
+  --st-peligro-hover: #8b3d39;
+  --st-peligro-texto: #98403a;
+  --st-peligro-suave: #f6e3e0;
+  --st-peligro-borde: #e6c5c0;
+  --st-exito-texto: #3d684a;
+  --st-exito-suave: #e2eee3;
+  --st-exito-borde: #c3d9c6;
+  --st-info-texto: #3f647f;
+  --st-info-suave: #e3ecf2;
+  --st-info-borde: #c3d4df;
+
+  --st-graf-1: #7a5aa6;
+  --st-graf-1-lado: #674d8a;
+  --st-graf-2: #ab96c6;
+  --st-graf-2-lado: #8c7aa3;
+  --st-graf-3: #d9d0e5;
+  --st-graf-3-lado: #afa6ba;
+  --st-graf-4: #8d8597;
+  --st-graf-4-lado: #756d7f;
+  --st-graf-barra: #c4b6d7;
+
+  /* Nombres anteriores: se conservan para las pantallas que aún los usan. */
+  --st-verde: var(--st-exito-texto);
+  --st-verde-hover: var(--st-exito-texto);
+  --st-verde-texto: var(--st-exito-texto);
+  --st-verde-suave: var(--st-exito-suave);
+  --st-verde-claro: var(--st-exito-borde);
+  --st-sobre-verde: var(--st-sobre-accion);
+  --st-guinda: var(--st-peligro);
+  --st-guinda-hover: var(--st-peligro-hover);
+  --st-guinda-texto: var(--st-peligro-texto);
+  --st-guinda-suave: var(--st-peligro-suave);
+  /* El antiguo bloque oscuro ahora es claro. */
+  --st-marco: var(--st-superficie);
+  --st-oscura: var(--st-acento-suave);
+  --st-oscura-campo: var(--st-superficie-suave);
+  --st-oscura-linea: var(--st-linea);
+  --st-sobre-oscuro: var(--st-tinta);
+  --st-sobre-oscuro-sec: var(--st-texto-sec);
 
   --st-radio-hoja: 1.75rem;
   --st-radio-tarjeta: 1.5rem;
@@ -59,11 +96,14 @@
   --st-letra-md: 1rem;
   --st-letra-lg: 1.25rem;
   --st-letra-xl: 1.75rem;
-  --st-letra-titulo: 2.5rem;
+  --st-letra-titulo: 1.875rem;
+  --st-letra-total: 2rem;
 
-  --st-foco: 0 0 0 3px rgb(23 77 56 / 28%);
-  --st-sombra-ventana: 0 24px 60px rgb(0 0 0 / 22%);
-  --st-velo: rgb(20 20 20 / 55%);
+  --st-foco: 0 0 0 3px rgb(122 90 166 / 30%);
+  --st-sombra-color: rgb(40 32 52 / 14%);
+  --st-sombra-menu: 0 14px 38px rgb(40 32 52 / 12%);
+  --st-sombra-ventana: 0 20px 50px rgb(40 32 52 / 18%);
+  --st-velo: rgb(40 34 50 / 38%);
 }
 
 /* El tema oscuro sigue apagado en ThemeService; estos valores quedan listos para cuando se active. */

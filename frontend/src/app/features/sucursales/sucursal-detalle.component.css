@@ -64,7 +64,7 @@
 .branch-summary dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .address-summary {
@@ -95,7 +95,7 @@
 }
 
 .branch-summary code {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .danger-zone {

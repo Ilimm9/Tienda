@@ -1,5 +1,7 @@
 /* Tabla sin bordes verticales, encabezado gris pequeño y hover suave. */
 .st-tabla-desplazable {
+  /* Ancla los textos sr-only para que no ensanchen la página. */
+  position: relative;
   overflow-x: auto;
 }
 

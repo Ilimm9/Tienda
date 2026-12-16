@@ -109,7 +109,7 @@
   margin: 0;
   color: var(--text);
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .import-output-head p {
@@ -172,9 +172,9 @@
 
 .file-dropzone.has-file {
   border-style: solid;
-  border-color: #2c2e6a;
+  border-color: var(--st-accion);
   color: var(--text);
-  background: color-mix(in srgb, #2c2e6a 10%, var(--surface-raised));
+  background: color-mix(in srgb, var(--st-accion) 10%, var(--surface-raised));
 }
 
 .file-dropzone.is-disabled {
@@ -199,8 +199,8 @@
 }
 
 .has-file .dropzone-icon {
-  color: #2c2e6a;
-  background: color-mix(in srgb, #2c2e6a 14%, white);
+  color: var(--st-accion);
+  background: color-mix(in srgb, var(--st-accion) 14%, var(--st-superficie));
 }
 
 .remove-file-button {

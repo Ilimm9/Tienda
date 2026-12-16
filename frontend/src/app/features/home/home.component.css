@@ -2,13 +2,6 @@
   display: block;
 }
 
-/* «Nueva venta» con el verde global. */
-.boton {
-  --primary: var(--st-verde);
-  --primary-hover: var(--st-verde-hover);
-  --primary-border: var(--st-verde-claro);
-}
-
 .graficas,
 .cabecera {
   display: flex;
@@ -45,14 +38,12 @@
   font-size: 0.8125rem;
   font-weight: 400;
 }
-.semana h2 {
-  color: #c9c9c9;
-}
+.semana h2,
 .categorias h2 {
   color: var(--st-texto-sec);
 }
 .importe {
-  font-size: 2.5rem;
+  font-size: var(--st-letra-total);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -61,22 +52,11 @@
   font-variant-numeric: tabular-nums;
 }
 .variacion {
-  color: #a9d8bf;
+  color: var(--st-exito-texto);
   font-size: 0.8125rem;
 }
 .variacion.negativa {
-  color: #e6a3a3;
-}
-.semana .st-segmentado {
-  background: #262626;
-}
-.semana .st-segmentado__opcion {
-  height: 2.125rem;
-  color: #c9c9c9;
-}
-.semana .st-segmentado__opcion[aria-pressed='true'] {
-  background: #f2f2f2;
-  color: #1c1c1c;
+  color: var(--st-peligro-texto);
 }
 .indicadores {
   display: grid;

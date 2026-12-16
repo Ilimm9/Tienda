@@ -81,15 +81,15 @@ function cubo(x: number, y: number, a: number) {
     .st-boton {
       flex: none;
     }
-    .verde .tapa { fill: #6fb393; }
-    .verde .izq { fill: #3d7a5f; }
-    .verde .der { fill: #174d38; }
-    .gris .tapa { fill: #ededec; }
-    .gris .izq { fill: #d4d4d4; }
-    .gris .der { fill: #b9b9b8; }
-    .guinda .tapa { fill: #b97a7a; }
-    .guinda .izq { fill: #7a2a2a; }
-    .guinda .der { fill: #4d1717; }
+    .fuerte .tapa { fill: var(--st-graf-2); }
+    .fuerte .izq { fill: var(--st-graf-1); }
+    .fuerte .der { fill: var(--st-graf-1-lado); }
+    .gris .tapa { fill: var(--st-linea-suave); }
+    .gris .izq { fill: var(--st-linea-fuerte); }
+    .gris .der { fill: var(--st-graf-3-lado); }
+    .claro .tapa { fill: var(--st-graf-3); }
+    .claro .izq { fill: var(--st-graf-barra); }
+    .claro .der { fill: var(--st-graf-3-lado); }
     .hueco polygon {
       fill: none;
       stroke: var(--st-texto-tenue);
@@ -97,7 +97,7 @@ function cubo(x: number, y: number, a: number) {
       stroke-dasharray: 4 3;
       stroke-linejoin: round;
     }
-    .hueco .tapa { fill: rgba(23, 77, 56, 0.06); }
+    .hueco .tapa { fill: var(--st-acento-suave); }
     @media (width < 40rem) {
       .espacio {
         padding: 1.375rem;
@@ -116,9 +116,9 @@ export class AvisoEspacioComponent {
   // Dos cajas al fondo, una al frente y el hueco punteado de la que falta: tu espacio.
   readonly cajas = [
     { ...cubo(66, 30, 30), clase: 'gris' },
-    { ...cubo(96, 45, 30), clase: 'verde' },
+    { ...cubo(96, 45, 30), clase: 'fuerte' },
     { ...cubo(66, 0, 30), clase: 'hueco' },
-    { ...cubo(36, 45, 30), clase: 'guinda' },
+    { ...cubo(36, 45, 30), clase: 'claro' },
   ];
 
   readonly mensaje = computed(() => {

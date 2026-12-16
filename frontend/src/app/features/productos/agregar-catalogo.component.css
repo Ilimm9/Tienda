@@ -12,26 +12,26 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  color: #4b5368;
+  color: var(--st-texto-2);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .ac-aviso .pi {
   margin-top: 2px;
-  color: #4f46c8;
+  color: var(--st-accion);
   font-size: 15px;
 }
 
 .ac-aviso strong {
-  color: #26304f;
+  color: var(--st-tinta);
   font-weight: 600;
 }
 
 .ac-estado {
   margin: 0;
   padding: 32px 16px;
-  border: 1px solid #e3e5ee;
+  border: 1px solid var(--st-linea);
   border-radius: 14px;
   color: var(--text-muted);
   text-align: center;
@@ -52,15 +52,15 @@
   gap: 8px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #d5d8e3;
+  border: 1px solid var(--st-borde-campo);
   border-radius: 10px;
-  background: #fff;
-  color: #6f7785;
+  background: var(--st-superficie);
+  color: var(--st-texto-tenue);
 }
 
 .ac-buscador:focus-within {
-  border-color: #4f46c8;
-  box-shadow: 0 0 0 3px #e4e1fa;
+  border-color: var(--st-accion);
+  box-shadow: var(--st-foco);
 }
 
 .ac-buscador input {
@@ -75,14 +75,14 @@
 }
 
 .ac-buscador input::placeholder {
-  color: #8a90a0;
+  color: var(--st-texto-tenue);
 }
 
 .ac-tabla {
   overflow: auto;
-  border: 1px solid #e3e5ee;
+  border: 1px solid var(--st-linea);
   border-radius: 14px;
-  background: #fff;
+  background: var(--st-superficie);
 }
 
 .ac-tabla table {
@@ -96,9 +96,9 @@
   top: 0;
   z-index: 1;
   padding: 10px 16px;
-  background: #f6f7fb;
-  color: #5b6478;
-  font-size: 11.5px;
+  background: var(--st-superficie-suave);
+  color: var(--st-texto-sec);
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-align: left;
@@ -107,7 +107,7 @@
 
 .ac-tabla tbody td {
   padding: 12px 16px;
-  border-top: 1px solid #eef0f5;
+  border-top: 1px solid var(--st-linea-suave);
   color: var(--text);
   vertical-align: middle;
 }
@@ -117,11 +117,11 @@
 }
 
 .ac-tabla tbody tr:hover {
-  background: #fafaff;
+  background: var(--st-hover);
 }
 
 .ac-tabla tbody tr.is-selected {
-  background: #f5f3fd;
+  background: var(--st-acento-suave);
 }
 
 .ac-check {
@@ -132,7 +132,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: #4f46c8;
+  accent-color: var(--st-accion);
   cursor: pointer;
 }
 
@@ -144,7 +144,7 @@
 .ac-producto small {
   display: block;
   margin-top: 2px;
-  color: #5b6478;
+  color: var(--st-texto-sec);
   font-size: 12.5px;
 }
 
@@ -153,14 +153,14 @@
   margin-top: 4px;
   padding: 2px 9px;
   border-radius: 999px;
-  background: #eaf2fb;
-  color: #1d5fa8;
-  font-size: 11.5px;
+  background: var(--st-info-suave);
+  color: var(--st-info-texto);
+  font-size: 12px;
   font-weight: 600;
 }
 
 .ac-codigo {
-  color: #5b6478;
+  color: var(--st-texto-sec);
   font-family: var(--font-mono);
   font-size: 12.5px;
 }
@@ -204,7 +204,7 @@
   .ac-tabla tbody tr {
     display: flex;
     align-items: flex-start;
-    border-top: 1px solid #eef0f5;
+    border-top: 1px solid var(--st-linea-suave);
   }
 
   .ac-tabla tbody td {

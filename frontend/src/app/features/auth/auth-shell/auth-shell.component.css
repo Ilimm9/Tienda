@@ -5,9 +5,9 @@
 }
 
 .auth-shell {
-  --ink: #172554;
-  --auth-action: #2c2e6a;
-  --auth-action-hover: #20224e;
+  --ink: var(--st-tinta);
+  --auth-action: var(--st-accion);
+  --auth-action-hover: var(--st-accion-hover);
   --accent: var(--auth-action);
   display: grid;
   position: relative;
@@ -15,7 +15,7 @@
   height: 100dvh;
   min-height: 0;
   color: var(--ink);
-  background: #faf8f3;
+  background: var(--st-fondo);
   font-family: var(--font-sans);
   overflow: hidden;
   overflow: clip;
@@ -25,7 +25,7 @@
   content: '';
   position: absolute;
   inset: 0 50% 0 0;
-  background: #fff;
+  background: var(--st-superficie);
   transition: transform 0.78s cubic-bezier(0.65, 0, 0.35, 1);
   pointer-events: none;
 }
@@ -122,27 +122,27 @@
 }
 .tile--beverages {
   grid-area: 1 / 1 / 4 / 3;
-  background: #dfe5c8;
+  background: var(--st-acento-suave);
 }
 .tile--coffee {
   grid-area: 1 / 3 / 3 / 5;
-  background: #f4d3c1;
+  background: var(--st-graf-3);
 }
 .tile--inventory {
   grid-area: 5 / 3 / 7 / 7;
-  background: #f5e6c5;
+  background: var(--st-linea-suave);
 }
 .tile--home {
   grid-area: 4 / 1 / 7 / 3;
-  background: #cfd9bd;
+  background: var(--st-acento-claro);
 }
 .tile--pantry {
   grid-area: 3 / 3 / 5 / 5;
-  background: #f8eac1;
+  background: var(--st-acento-suave);
 }
 .tile--barcode {
   grid-area: 3 / 5 / 5 / 6;
-  background: #3f5147;
+  background: var(--st-accion);
 }
 .tile--barcode svg {
   width: 160%;
@@ -212,7 +212,7 @@
     flex-direction: column;
     height: auto;
     min-height: 100dvh;
-    background: #fff;
+    background: var(--st-superficie);
     overflow: visible;
   }
   .auth-shell::before {
@@ -240,7 +240,7 @@
     width: 100%;
     height: clamp(168px, 44vw, 220px);
     padding: 12px;
-    background: #faf8f3;
+    background: var(--st-fondo);
   }
   .tile {
     border-radius: 12px;

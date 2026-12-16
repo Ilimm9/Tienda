@@ -12,7 +12,7 @@
   background: var(--st-superficie);
   font-family: var(--st-fuente);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -34,16 +34,20 @@
 }
 
 .st-boton--primario {
-  color: var(--st-sobre-verde);
-  background: var(--st-verde);
+  color: var(--st-sobre-accion);
+  background: var(--st-accion);
 }
 
 .st-boton--primario:hover:not(:disabled) {
-  background: var(--st-verde-hover);
+  background: var(--st-accion-hover);
+}
+
+.st-boton--primario:active:not(:disabled) {
+  background: var(--st-accion-activa);
 }
 
 .st-boton--secundario {
-  border-color: var(--st-linea);
+  border-color: var(--st-linea-fuerte);
   background: var(--st-superficie);
 }
 
@@ -53,7 +57,7 @@
 }
 
 .st-boton--peligro {
-  color: #ffffff;
+  color: var(--st-sobre-accion);
   background: var(--st-guinda);
 }
 
@@ -65,17 +69,17 @@
   color: var(--st-guinda-texto);
 }
 
-/* Sobre fondo oscuro: botón claro. */
+/* Botón destacado del resumen. */
 .st-boton--claro {
   min-height: 3.25rem;
-  color: #1c1c1c;
-  background: var(--st-sobre-oscuro);
+  color: var(--st-sobre-accion);
+  background: var(--st-accion);
   font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .st-boton--claro:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--st-accion-hover);
 }
 
 .st-boton--grande {
@@ -125,13 +129,17 @@
   padding: 0;
   border: 0;
   border-radius: 0.25rem;
-  color: var(--st-verde-texto);
+  color: var(--st-accion);
   background: transparent;
   font: inherit;
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 0.1875rem;
   cursor: pointer;
+}
+
+.st-enlace:hover {
+  color: var(--st-accion-hover);
 }
 
 .st-enlace:focus-visible {

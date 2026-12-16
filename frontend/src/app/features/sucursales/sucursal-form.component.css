@@ -5,7 +5,7 @@
   gap: 12px;
   margin-top: 12px;
   padding: 12px;
-  color: #fff;
+  color: var(--st-tinta);
   border-radius: 12px;
   background: var(--brand-ink-raised);
 }

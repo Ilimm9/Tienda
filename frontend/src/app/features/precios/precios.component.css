@@ -101,7 +101,7 @@
 }
 
 .validar-tarjeta--sube {
-  color: #9a3a12;
+  color: var(--st-aviso-texto);
 }
 
 .validar-tarjeta--gana {
@@ -181,7 +181,7 @@
 }
 
 .validar-ticket__documento {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--st-mono);
   font-size: 14.5px;
   font-weight: 600;
 }
@@ -239,7 +239,7 @@
 .validar-nuevo {
   margin-top: 4px;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .validar-costo {
@@ -270,13 +270,13 @@
   border-radius: 999px;
   color: var(--text-body);
   background: var(--tone-neutral);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .validar-cambio[data-tipo='sube'] {
-  color: #9a3a12;
-  background: #fbe6dc;
+  color: var(--st-aviso-texto);
+  background: var(--st-aviso-suave);
 }
 
 .validar-cambio[data-tipo='baja'] {

@@ -19,7 +19,7 @@ a:not(.boton):not(.barra__marca):hover {
   text-decoration: underline;
 }
 
-/* Topbar mínima: misma marca índigo del panel, sin menú ni cuenta. */
+/* Topbar mínima: misma marca del panel, sin menú ni cuenta. */
 .barra {
   display: flex;
   min-height: 64px;
@@ -27,17 +27,18 @@ a:not(.boton):not(.barra__marca):hover {
   align-items: center;
   gap: 16px;
   padding: 0 24px;
-  color: #fff;
-  background: var(--brand-ink);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+  border-bottom: 1px solid var(--st-linea);
 }
 
 .barra a.barra__marca {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #fff;
+  color: var(--st-tinta);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -46,16 +47,16 @@ a:not(.boton):not(.barra__marca):hover {
   height: 34px;
   padding: 3px;
   border-radius: 9px;
-  background: #fff;
+  background: var(--st-superficie);
 }
 
 .barra a.barra__marca:hover {
-  color: #fff;
+  color: var(--st-tinta);
   text-decoration: none;
 }
 
 .barra__marca:focus-visible {
-  outline: 2px solid rgb(255 255 255 / 70%);
+  outline: 2px solid var(--st-accion);
   outline-offset: 3px;
 }
 
@@ -95,8 +96,8 @@ a:not(.boton):not(.barra__marca):hover {
 }
 
 .pieza__rotulo {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -105,7 +106,7 @@ a:not(.boton):not(.barra__marca):hover {
   margin-top: auto;
   color: var(--text);
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.05;
   overflow-wrap: anywhere;
@@ -169,7 +170,7 @@ a:not(.boton):not(.barra__marca):hover {
 }
 
 .pieza--salvia-oscura {
-  color: #fff;
+  color: var(--st-sobre-accion);
   background: var(--success);
 }
 
@@ -236,7 +237,7 @@ a:not(.boton):not(.barra__marca):hover {
 h1 {
   margin: 22px 0 0;
   font-size: clamp(32px, 3.2vw, 42px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.055em;
   line-height: 0.96;
 }

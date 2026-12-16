@@ -65,5 +65,23 @@
 .st-pastilla--chica {
   height: 22px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
+}
+
+.st-pastilla--aviso {
+  color: var(--st-aviso-texto);
+  background: var(--st-aviso-suave);
+}
+
+.st-pastilla--aviso::before {
+  background: var(--st-aviso-texto);
+}
+
+.st-pastilla--info {
+  color: var(--st-info-texto);
+  background: var(--st-info-suave);
+}
+
+.st-pastilla--info::before {
+  background: var(--st-info-texto);
 }

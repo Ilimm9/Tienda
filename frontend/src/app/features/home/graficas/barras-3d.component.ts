@@ -6,6 +6,12 @@ type Punto = [number, number, number];
 function proyectar(x: number, y: number, z: number) {
   return { x: x * 0.97 - y * 0.5, y: x * 0.18 + y * 0.35 - z };
 }
+/** Tapa con luz, frente con el color puro y lado en sombra. */
+const caras = (color: string, lado = `color-mix(in srgb, var(--st-accion-activa) 35%, ${color})`) => [
+  `color-mix(in srgb, var(--st-superficie) 35%, ${color})`,
+  color,
+  lado,
+];
 function poligono(...vertices: Punto[]) {
   return vertices
     .map((p) => {
@@ -20,14 +26,14 @@ function poligono(...vertices: Punto[]) {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg viewBox="-73.3 -220 646.3 360.2" role="img" [attr.aria-label]="descripcion()">
-      <polygon [attr.points]="piso" fill="#232323" />
+      <polygon [attr.points]="piso" fill="var(--st-superficie-suave)" />
       @for (guia of guias; track $index) {
         <line
           [attr.x1]="guia.a.x"
           [attr.y1]="guia.a.y"
           [attr.x2]="guia.b.x"
           [attr.y2]="guia.b.y"
-          stroke="#2e2e2e"
+          stroke="var(--st-linea)"
         />
       }
       @for (b of barras(); track $index; let i = $index) {
@@ -36,14 +42,14 @@ function poligono(...vertices: Punto[]) {
           <polygon [attr.points]="b.lado" [attr.fill]="b.colores[2]" />
           <polygon [attr.points]="b.tapa" [attr.fill]="b.colores[0]" />
         </g>
-        <text [attr.x]="b.pie.x" [attr.y]="b.pie.y + 4" fill="#8a8a8a" font-size="12" text-anchor="middle">
+        <text [attr.x]="b.pie.x" [attr.y]="b.pie.y + 4" fill="var(--st-texto-tenue)" font-size="12" text-anchor="middle">
           {{ b.etiqueta }}
         </text>
       }
       @if (barras()[elegido()]; as b) {
         <g [attr.transform]="'translate(' + b.centro.x + ' ' + (b.centro.y - 52) + ')'">
-          <rect x="-48" width="96" height="30" rx="15" fill="#f2f2f2" />
-          <text y="20" text-anchor="middle" font-size="13" font-weight="600" fill="#1c1c1c">
+          <rect x="-48" width="96" height="30" rx="15" fill="var(--st-acento-suave)" />
+          <text y="20" text-anchor="middle" font-size="13" font-weight="600" fill="var(--st-accion-hover)">
             {{ b.monto }}
           </text>
         </g>
@@ -64,7 +70,7 @@ function poligono(...vertices: Punto[]) {
     </div>
     @if (vacio()) {
       <span class="st-estado st-estado--neutro">{{
-        tono() === 'verde' ? 'Sin ventas todavía' : 'Sin compras esta semana'
+        tono() === 'ventas' ? 'Sin ventas todavía' : 'Sin compras esta semana'
       }}</span>
     }
   `,
@@ -88,7 +94,7 @@ function poligono(...vertices: Punto[]) {
       animation: crece 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
     .barra:hover polygon {
-      filter: brightness(1.18);
+      filter: brightness(1.06);
     }
     @keyframes crece {
       from {
@@ -120,18 +126,18 @@ function poligono(...vertices: Punto[]) {
       border: 0;
       border-radius: 14px;
       background: transparent;
-      color: #c9c9c9;
+      color: var(--st-texto-sec);
       font: inherit;
       font-size: 12px;
       cursor: pointer;
     }
     button:hover {
-      background: #262626;
-      color: #f2f2f2;
+      background: var(--st-superficie-suave);
+      color: var(--st-tinta);
     }
     button[aria-pressed='true'] {
-      background: #f2f2f2;
-      color: #1c1c1c;
+      background: var(--st-acento-suave);
+      color: var(--st-accion-hover);
     }
     strong {
       font-weight: 500;
@@ -139,20 +145,20 @@ function poligono(...vertices: Punto[]) {
     .st-estado {
       display: block;
       margin-top: 0.5rem;
-      color: var(--st-sobre-oscuro-sec);
+      color: var(--st-texto-sec);
     }
   `,
 })
 export class Barras3dComponent {
   readonly dias = input.required<{ etiqueta: string; valor: number }[]>();
-  readonly tono = input.required<'verde' | 'guinda'>();
+  readonly tono = input.required<'ventas' | 'compras'>();
   readonly vacio = input.required<boolean>();
   protected readonly eleccion = signal<number | null>(null);
   /** Día elegido: hoy (la última barra) hasta que la persona elige otro. */
   readonly elegido = computed(() => this.eleccion() ?? this.dias().length - 1);
   readonly descripcion = computed(
     () =>
-      (this.tono() === 'verde' ? 'Ventas' : 'Compras') +
+      (this.tono() === 'ventas' ? 'Ventas' : 'Compras') +
       ' por día. ' +
       this.dias()
         .map((d) => d.etiqueta + ' ' + moneda(d.valor))
@@ -165,17 +171,15 @@ export class Barras3dComponent {
   });
   readonly barras = computed(() => {
     const max = Math.max(...this.dias().map((d) => d.valor)) || 1;
-    const serie =
-      this.tono() === 'verde' ? ['#6fb393', '#2a6b50', '#174d38'] : ['#c98a8a', '#7a2a2a', '#4d1717'];
     return this.dias().map(({ etiqueta, valor }, i) => {
       const h = this.vacio() ? 4 : Math.max(4, (valor / max) * 170);
       const x = i * 84;
       const fin = x + 40;
       const colores = this.vacio()
-        ? Array(3).fill('#3a3a3a')
+        ? caras('var(--st-linea)', 'var(--st-linea-fuerte)')
         : i === this.elegido()
-          ? ['#f2f2f2', '#c9c9c9', '#8a8a8a']
-          : serie;
+          ? caras('var(--st-graf-1)', 'var(--st-graf-1-lado)')
+          : caras('var(--st-graf-barra)');
       return {
         etiqueta,
         colores,

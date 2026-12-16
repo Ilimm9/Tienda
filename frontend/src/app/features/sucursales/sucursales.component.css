@@ -1,7 +1,7 @@
 :host { display:block; color:var(--st-tinta); }
 .filtros { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding:1rem 1rem .75rem; }
 label { display:flex; align-items:center; gap:.5rem; flex:1 1 16rem; max-width:26rem; min-height:2.75rem; margin:0; padding:0 .875rem; border:1px solid var(--st-linea); border-radius:.625rem; background:var(--st-superficie); color:var(--st-texto-tenue); }
-label:focus-within { border-color:var(--st-verde); box-shadow:var(--st-foco); }
+label:focus-within { border-color:var(--st-accion); box-shadow:var(--st-foco); }
 label .pi { font-size:.875rem; }
 input { flex:1; min-width:0; height:2.5rem; padding:0; border:0; outline:0; background:transparent; color:var(--st-tinta); font-family:var(--st-fuente); font-size:.875rem; }
 .desplazable { overflow-x:auto; }

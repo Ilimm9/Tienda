@@ -15,7 +15,16 @@
   color: var(--st-texto-sec);
 }
 
-a.st-estado--guinda {
+a.st-estado--guinda,
+a.st-estado--aviso {
   text-decoration: underline;
   text-underline-offset: 0.1875rem;
+}
+
+.st-estado--aviso {
+  color: var(--st-aviso-texto);
+}
+
+.st-estado--info {
+  color: var(--st-info-texto);
 }

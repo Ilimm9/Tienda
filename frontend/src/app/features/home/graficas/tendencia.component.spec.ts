@@ -3,7 +3,7 @@ import { TendenciaComponent } from './tendencia.component';
 
 it('dibuja la tendencia vacía plana y actualiza el punto final con los datos', () => {
   const fixture = TestBed.createComponent(TendenciaComponent);
-  fixture.componentRef.setInput('tono', 'verde');
+  fixture.componentRef.setInput('tono', 'accion');
   fixture.componentRef.setInput('valores', Array(7).fill(0));
   fixture.detectChanges();
   const svg = fixture.nativeElement.querySelector('svg');

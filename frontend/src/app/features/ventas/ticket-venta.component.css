@@ -36,8 +36,8 @@
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-soft);
   background: var(--surface-row-hover);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
@@ -105,7 +105,7 @@
 
 .ticket-venta__total span {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ticket-venta__total strong {
@@ -222,7 +222,7 @@
 .cancelar__detalle textarea {
   padding: 10px 12px;
   color: var(--text);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--st-borde-campo);
   border-radius: 10px;
   font: inherit;
   font-size: 14px;

@@ -86,7 +86,7 @@ select.st-control {
   font: inherit;
   color: inherit;
   text-align: left;
-  text-decoration: underline dotted #a3a3a3;
+  text-decoration: underline dotted var(--st-texto-tenue);
   text-underline-offset: 0.25rem;
 }
 .equipo-rol button:hover {
@@ -94,7 +94,7 @@ select.st-control {
 }
 .equipo-acceso :is(a, button) {
   display: block;
-  color: var(--st-verde-texto);
+  color: var(--st-accion);
   font-size: 0.8125rem;
   font-weight: 500;
   text-decoration: underline;

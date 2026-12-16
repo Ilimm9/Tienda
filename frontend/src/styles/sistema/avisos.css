@@ -1,4 +1,4 @@
-/* Avisos en línea: neutro, verde (confirmación) y guinda (diferencias y errores). */
+/* Avisos en línea: neutro, verde (confirmación), amarillo (advertencia), guinda (errores) e info. */
 .st-aviso {
   display: flex;
   align-items: flex-start;
@@ -25,4 +25,14 @@
 .st-aviso--guinda {
   color: var(--st-guinda-texto);
   background: var(--st-guinda-suave);
+}
+
+.st-aviso--aviso {
+  color: var(--st-aviso-texto);
+  background: var(--st-aviso-suave);
+}
+
+.st-aviso--info {
+  color: var(--st-info-texto);
+  background: var(--st-info-suave);
 }

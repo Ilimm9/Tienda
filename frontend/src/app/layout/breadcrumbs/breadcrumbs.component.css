@@ -1,4 +1,4 @@
-/* Las migas viven dentro de la topbar índigo (opción G). */
+/* Las migas viven dentro de la barra superior. */
 :host {
   display: block;
   min-width: 0;
@@ -51,7 +51,7 @@
 }
 
 .crumb a:hover {
-  color: #fff;
+  color: var(--st-tinta);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -61,12 +61,12 @@
 }
 
 .current {
-  color: #fff;
+  color: var(--st-tinta);
   font-weight: 600;
 }
 
 .separator {
-  color: var(--brand-ink-line);
+  color: var(--brand-ink-muted);
   font-weight: 500;
 }
 
@@ -82,13 +82,13 @@
 }
 
 .home-link:hover {
-  color: #fff;
+  color: var(--st-tinta);
   background: var(--brand-ink-hover);
 }
 
 .home-link:focus-visible,
 .crumb a:focus-visible {
-  outline: 2px solid rgb(255 255 255 / 70%);
+  outline: 2px solid var(--st-accion);
   outline-offset: 2px;
 }
 

@@ -163,10 +163,10 @@ export class ComprasListaComponent {
   tieneIeps(compra: PurchaseRow): boolean {
     return Number(compra.ieps ?? 0) > 0;
   }
-  estadoDeCompra(compra: PurchaseRow): { texto: string; tono: 'neutro' | 'guinda' | 'verde' } {
+  estadoDeCompra(compra: PurchaseRow): { texto: string; tono: 'neutro' | 'aviso' | 'verde' } {
     if (this.suspendida(compra)) return { texto: 'Suspendida', tono: 'neutro' };
     const pendientes = compra.costos_pendientes ?? 0;
-    if (pendientes > 0) return { texto: `${pendientes} ${pendientes === 1 ? 'costo' : 'costos'} por validar`, tono: 'guinda' };
+    if (pendientes > 0) return { texto: `${pendientes} ${pendientes === 1 ? 'costo' : 'costos'} por validar`, tono: 'aviso' };
     return { texto: 'Recibida', tono: 'verde' };
   }
   tipoDocumento(compra: PurchaseRow): string {

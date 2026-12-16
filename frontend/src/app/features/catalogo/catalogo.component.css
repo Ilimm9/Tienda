@@ -19,7 +19,7 @@
     border: 1px solid var(--border);
     border-radius: .75rem;
     background: var(--surface-raised);
-    box-shadow: 0 1px 2px rgb(23 37 84 / 4%);
+    box-shadow: 0 1px 2px var(--st-sombra-color);
 }
 
 .catalog-header {
@@ -37,7 +37,7 @@
 
 .catalog-header h1 {
     margin: 5px 0 8px;
-    font-size: 34px;
+    font-size: var(--st-letra-titulo);
     line-height: 1.2;
 }
 
@@ -49,8 +49,8 @@
 .eyebrow {
     margin: 0;
     color: var(--primary);
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: .12em;
     text-transform: uppercase;
 }
@@ -85,7 +85,7 @@
 }
 
 .primary-button {
-    color: #fff;
+    color: var(--st-sobre-accion);
     background: var(--primary);
 }
 
@@ -183,7 +183,7 @@
     color: var(--primary-hover);
     background: var(--primary-soft);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .catalogo-icono--inactivo {
@@ -204,9 +204,9 @@
     text-align: center;
 }
 
-.catalogo-tipo[data-tipo='PESO'] { color: var(--tone-butter-text); background: var(--tone-butter); }
+.catalogo-tipo[data-tipo='PESO'] { color: var(--st-tinta); background: var(--st-graf-3); }
 .catalogo-tipo[data-tipo='CANTIDAD'],
-.catalogo-tipo[data-tipo='EMPAQUE'] { color: var(--tone-sage-text); background: var(--tone-sage); }
+.catalogo-tipo[data-tipo='EMPAQUE'] { color: var(--st-accion-hover); background: var(--st-acento-suave); }
 
 .catalogo-ruta {
     display: inline-flex;
@@ -214,7 +214,7 @@
     align-items: center;
     gap: 6px;
     color: var(--text-subtle);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .catalogo-ruta__parte {

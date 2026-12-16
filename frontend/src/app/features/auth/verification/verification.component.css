@@ -1,11 +1,11 @@
 :host {
-  --auth-action: #2c2e6a;
-  --auth-action-hover: #20224e;
-  --auth-background: #faf8f3;
-  --auth-card: #ffffff;
-  --auth-ink: #172554;
-  --auth-muted: #5b6478;
-  --auth-border: #d5d7e0;
+  --auth-action: var(--st-accion);
+  --auth-action-hover: var(--st-accion-hover);
+  --auth-background: var(--st-fondo);
+  --auth-card: var(--st-superficie);
+  --auth-ink: var(--st-tinta);
+  --auth-muted: var(--st-texto-sec);
+  --auth-border: var(--st-borde-campo);
   display: block;
 }
 
@@ -43,28 +43,28 @@ input {
   background: var(--auth-card);
   font: inherit;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.35em;
   text-align: center;
 }
 
 input:focus {
-  border-color: #4f46c8;
-  box-shadow: 0 0 0 3px #f1effd;
+  border-color: var(--st-accion);
+  box-shadow: var(--st-foco);
 }
 
 small,
 .error {
   display: block;
   margin: 8px 0 0;
-  color: #bd2525;
+  color: var(--st-peligro-texto);
   font-size: 12px;
 }
 
 .error {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #fff1f1;
+  background: var(--st-peligro-suave);
 }
 
 button {
@@ -79,7 +79,7 @@ button {
 
 .primary {
   margin-top: 36px;
-  color: #fff;
+  color: var(--st-sobre-accion);
   border: 0;
   background: var(--auth-action);
 }
@@ -113,7 +113,7 @@ button:disabled {
 a {
   display: inline-block;
   margin-top: 28px;
-  color: #4f46c8;
+  color: var(--st-accion);
   font-size: 14px;
   font-weight: 600;
 }

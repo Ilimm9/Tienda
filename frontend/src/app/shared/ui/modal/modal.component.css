@@ -14,14 +14,14 @@
   --ancho: 54rem;
 }
 .st-ventana .modal__fondo {
-  background: rgb(20 20 20 / 55%);
+  background: var(--st-velo);
 }
 .st-ventana .modal__panel {
   width: min(100%, var(--ancho));
   max-height: calc(100dvh - 2rem);
   border-radius: 1.5rem;
-  background: white;
-  box-shadow: 0 1.5rem 3.75rem rgb(0 0 0 / 22%);
+  background: var(--st-superficie);
+  box-shadow: 0 1.5rem 3.75rem var(--st-sombra-color);
   outline: none;
 }
 .st-ventana .modal__encabezado {

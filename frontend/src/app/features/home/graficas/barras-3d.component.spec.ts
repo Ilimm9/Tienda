@@ -8,7 +8,7 @@ it('cambia el día presionado y la pastilla con el importe exacto', () => {
     valor: i + 0.25,
   }));
   fixture.componentRef.setInput('dias', dias);
-  fixture.componentRef.setInput('tono', 'guinda');
+  fixture.componentRef.setInput('tono', 'compras');
   fixture.componentRef.setInput('vacio', false);
   fixture.detectChanges();
   const botones = fixture.nativeElement.querySelectorAll('button');

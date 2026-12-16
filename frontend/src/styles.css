@@ -1,7 +1,6 @@
 /* Tailwind 4 sin Preflight: solo variables de tema (en capa) y utilities al final del archivo.
    El reset de Preflight rompería PrimeNG, SweetAlert2 y los estilos base. Ver capability 05. */
 @import 'tailwindcss/theme.css' layer(theme);
-@import '@fontsource-variable/inter';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 @import 'sweetalert2/dist/sweetalert2.min.css';
@@ -13,65 +12,61 @@
 @import './styles/compras.css';
 
 :root {
-  /* Opción G: base crema de A, topbar índigo y violeta para las acciones.
-     Ver capabilities/thrs/04-adaptacion-opcion-g.md. */
-  --text: #172554;
-  --text-body: #3b4566;
-  --text-muted: #5b6478;
-  --text-subtle: #6f7785;
-  --background: #faf8f3;
-  --surface-raised: #ffffff;
-  --surface-sidebar: #ffffff;
-  --surface-hover: #f3efe6;
-  --surface-row-hover: #fcfbf8;
-  --border: #e6e0d2;
-  --border-soft: #efeae0;
-  --border-strong: #cfc8b8;
-  --primary: #4f46c8;
-  --primary-hover: #3f37a8;
-  --primary-soft: #eceafb;
-  --primary-border: #dcd8f6;
-  --primary-tint: #f5f3fd;
-  --accent: #4f46c8;
-  --danger: #bd2525;
-  --danger-soft: #fff1f1;
-  --danger-border: #f5c9c9;
-  --success: #3f5147;
-  --success-soft: #dfe5c8;
-  --warning: #6b4a00;
-  --warning-soft: #f8eac1;
-  --warning-border: #eed9a0;
-  /* Topbar: único bloque oscuro de la app. */
-  --brand-ink: #2c2e6a;
-  --brand-ink-raised: #34367a;
-  --brand-ink-hover: #3a3c7e;
-  --brand-ink-line: #45478a;
-  --brand-ink-muted: #b9badf;
-  --brand-ink-text: #d6d7ec;
-  /* Bloques suaves del mosaico, cada uno con su texto legible. */
-  --tone-sage: #dfe5c8;
-  --tone-sage-strong: #cfd9bd;
-  --tone-sage-text: #2f4034;
-  --tone-violet: #4f46c8;
-  --tone-lavender: #eceafb;
-  --tone-lavender-strong: #dcd8f6;
-  --tone-butter: #f8eac1;
-  --tone-butter-text: #6b4a00;
-  --tone-neutral: #efebe2;
-  /* Durazno y arena ya no se usan en el panel; el mosaico del acceso todavía los usa. */
-  --tone-peach: #f4d3c1;
-  --tone-peach-text: #7a2e12;
-  --tone-sand: #f5e6c5;
-  --tone-sand-text: #4a3608;
+  /* Nombres del sistema anterior: todos apuntan a los tokens de styles/sistema/tokens.css. */
+  --text: var(--st-tinta);
+  --text-body: var(--st-texto-2);
+  --text-muted: var(--st-texto-sec);
+  --text-subtle: var(--st-texto-tenue);
+  --background: var(--st-fondo);
+  --surface-raised: var(--st-superficie);
+  --surface-sidebar: var(--st-superficie);
+  --surface-hover: var(--st-superficie-suave);
+  --surface-row-hover: var(--st-hover);
+  --border: var(--st-linea);
+  --border-soft: var(--st-linea-suave);
+  --border-strong: var(--st-linea-fuerte);
+  --primary: var(--st-accion);
+  --primary-hover: var(--st-accion-hover);
+  --primary-soft: var(--st-acento-suave);
+  --primary-border: var(--st-acento-claro);
+  --primary-tint: var(--st-acento-suave);
+  --accent: var(--st-accion);
+  --danger: var(--st-peligro-texto);
+  --danger-soft: var(--st-peligro-suave);
+  --danger-border: var(--st-peligro-borde);
+  --success: var(--st-exito-texto);
+  --success-soft: var(--st-exito-suave);
+  --warning: var(--st-aviso-texto);
+  --warning-soft: var(--st-aviso-suave);
+  --warning-border: var(--st-aviso-borde);
+  --brand-ink: var(--st-tinta);
+  --brand-ink-raised: var(--st-superficie-suave);
+  --brand-ink-hover: var(--st-superficie-suave);
+  --brand-ink-line: var(--st-linea);
+  --brand-ink-muted: var(--st-texto-sec);
+  --brand-ink-text: var(--st-texto-2);
+  --tone-sage: var(--st-exito-suave);
+  --tone-sage-strong: var(--st-exito-borde);
+  --tone-sage-text: var(--st-exito-texto);
+  --tone-violet: var(--st-accion);
+  --tone-lavender: var(--st-acento-suave);
+  --tone-lavender-strong: var(--st-graf-3);
+  --tone-butter: var(--st-aviso-suave);
+  --tone-butter-text: var(--st-aviso-texto);
+  --tone-neutral: var(--st-linea-suave);
+  --tone-peach: var(--st-peligro-suave);
+  --tone-peach-text: var(--st-peligro-texto);
+  --tone-sand: var(--st-aviso-suave);
+  --tone-sand-text: var(--st-aviso-texto);
   --shadow-card: none;
-  --shadow-menu: 0 14px 38px rgb(23 37 84 / 14%);
-  --shadow-drawer: 12px 0 36px rgb(23 37 84 / 16%);
-  --shadow-dialog: 0 24px 60px rgb(23 37 84 / 22%);
-  --focus-ring: 0 0 0 3px var(--primary-border);
+  --shadow-menu: var(--st-sombra-menu);
+  --shadow-drawer: 12px 0 36px var(--st-sombra-color);
+  --shadow-dialog: var(--st-sombra-ventana);
+  --focus-ring: var(--st-foco);
   --section-max-width: 1600px;
   --section-padding-inline: clamp(1rem, 2vw, 2rem);
-  --font-sans: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: var(--st-fuente);
+  --font-mono: var(--st-mono);
 }
 
 /* Tema oscuro desactivado: ThemeService aplica siempre el claro, así que este bloque no se usa.
@@ -117,8 +112,6 @@ body {
   color: var(--text);
   background: var(--background);
   font-family: var(--font-sans);
-  /* Rasgos de Inter que mejoran lectura de cifras y de la «a», «l» y el cero en datos. */
-  font-feature-settings: 'cv11', 'ss03';
   -webkit-font-smoothing: antialiased;
   transition:
     color 150ms ease,
@@ -207,7 +200,7 @@ a:focus-visible {
 
 [data-sonner-toast] [data-title] {
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 [data-sonner-toast] [data-description] {
@@ -216,20 +209,20 @@ a:focus-visible {
   opacity: 0.82;
 }
 
-/* Alertas (SweetAlert2) con el sistema st-: fondo gris, ventana blanca, guinda para peligro y verde para lo demás. */
+/* Alertas (SweetAlert2) con el sistema st-: rojo para peligro, verde para éxito y malva para preguntas. */
 .tienda-alerta-container.swal2-container {
   padding: 1rem;
-  background: rgb(20 20 20 / 45%) !important;
+  background: var(--st-velo) !important;
 }
 
 .tienda-alerta.swal2-popup {
   width: min(28rem, calc(100vw - 2rem));
   padding: 2rem 2rem 1.75rem;
   color: var(--st-tinta);
-  background: #ffffff;
+  background: var(--st-superficie);
   border: 0;
   border-radius: var(--st-radio-tarjeta);
-  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 18%);
+  box-shadow: var(--st-sombra-ventana);
   font-family: var(--st-fuente);
 }
 
@@ -246,7 +239,10 @@ a:focus-visible {
 .tienda-alerta__icono.swal2-icon .pi {
   font-size: 1.375rem;
 }
-.tienda-alerta.swal2-icon-question .tienda-alerta__icono,
+.tienda-alerta.swal2-icon-question .tienda-alerta__icono {
+  color: var(--st-accion-hover);
+  background: var(--st-acento-suave);
+}
 .tienda-alerta.swal2-icon-success .tienda-alerta__icono {
   color: var(--st-verde);
   background: var(--st-verde-suave);
@@ -292,7 +288,7 @@ a:focus-visible {
 }
 
 .tienda-alerta__confirmar {
-  color: #ffffff;
+  color: var(--st-sobre-accion);
   background: var(--st-guinda);
 }
 .tienda-alerta__confirmar:hover {
@@ -300,16 +296,16 @@ a:focus-visible {
 }
 .swal2-icon-question .tienda-alerta__confirmar,
 .swal2-icon-success .tienda-alerta__confirmar {
-  background: var(--st-verde);
+  background: var(--st-accion);
 }
 .swal2-icon-question .tienda-alerta__confirmar:hover,
 .swal2-icon-success .tienda-alerta__confirmar:hover {
-  background: var(--st-verde-hover);
+  background: var(--st-accion-hover);
 }
 
 .tienda-alerta__cancelar {
   color: var(--st-tinta);
-  background: #ffffff;
+  background: var(--st-superficie);
   border-color: var(--st-linea);
 }
 .tienda-alerta__cancelar:hover {
@@ -320,7 +316,7 @@ a:focus-visible {
 .tienda-alerta__confirmar:focus-visible,
 .tienda-alerta__cancelar:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgb(23 77 56 / 28%);
+  box-shadow: var(--st-foco);
 }
 
 .tienda-alerta__confirmar:disabled,
@@ -365,7 +361,7 @@ a:focus-visible {
   background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 18px 48px rgb(23 37 84 / 18%);
+  box-shadow: 0 18px 48px var(--st-sombra-color);
 }
 
 .product-dialog .p-dialog-header {
@@ -380,7 +376,7 @@ a:focus-visible {
 
 .product-dialog .p-dialog-title {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .product-dialog .p-dialog-content {
@@ -401,7 +397,7 @@ a:focus-visible {
 }
 
 .p-dialog-mask {
-  background: rgb(23 37 84 / 38%);
+  background: var(--st-velo);
 }
 
 @media (max-width: 620px) {
@@ -425,7 +421,7 @@ a:focus-visible {
   gap: 10px;
   padding: 0 13px;
   color: var(--text-muted);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--st-borde-campo);
   border-radius: 10px;
   background: var(--surface-raised);
 }
@@ -488,7 +484,7 @@ a:focus-visible {
   color: var(--text);
   background: var(--surface-raised);
   box-shadow:
-    0 1px 2px rgb(23 37 84 / 10%),
+    0 1px 2px var(--st-sombra-color),
     0 0 0 1px var(--border);
 }
 
@@ -497,7 +493,7 @@ a:focus-visible {
   box-shadow: 0 0 0 3px var(--primary-border);
 }
 
-/* Colores, sombras y radios de la opción G expuestos a Tailwind con nombres semánticos.
+/* Colores y sombras expuestos a Tailwind con nombres semánticos.
    `inline` hace que cada utility lea la variable de :root, así un cambio de token llega a todo. */
 @theme inline {
   --color-ink: var(--text);

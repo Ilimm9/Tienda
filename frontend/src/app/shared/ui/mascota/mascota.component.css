@@ -173,7 +173,7 @@
 
 .mascota__flecha--principal,
 .mascota__flecha--principal:hover {
-  color: #fff;
+  color: var(--st-sobre-accion);
   border-color: var(--primary);
   background: var(--primary);
 }

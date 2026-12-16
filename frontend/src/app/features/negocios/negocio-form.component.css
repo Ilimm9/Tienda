@@ -8,7 +8,7 @@ form { display:flex; flex-direction:column; gap:1.25rem; }
 .dato { display:flex; flex-direction:column; gap:.375rem; min-width:0; margin:0; color:var(--st-texto-sec); font-size:.8125rem; font-weight:400; text-transform:none; letter-spacing:0; }
 .dato :is(input, select, textarea) { box-sizing:border-box; width:100%; min-height:2.75rem; height:auto; margin:0; padding:0 .875rem; border:1px solid var(--st-linea); border-radius:.625rem; color:var(--st-tinta); background:var(--st-superficie); font-family:var(--st-fuente); font-size:.9375rem; box-shadow:none; }
 .dato textarea { min-height:4.5rem; padding:.75rem .875rem; resize:vertical; }
-.dato :is(input, select, textarea):focus { outline:0; border-color:var(--st-verde); box-shadow:var(--st-foco); }
+.dato :is(input, select, textarea):focus { outline:0; border-color:var(--st-accion); box-shadow:var(--st-foco); }
 .dato input[readonly] { background:var(--st-fondo); color:var(--st-texto-sec); }
 .dato .mono { font-family:var(--st-mono); font-size:.875rem; }
 .req, [role=alert] { color:var(--st-guinda); }
@@ -16,7 +16,7 @@ form { display:flex; flex-direction:column; gap:1.25rem; }
 .ayuda { color:var(--st-texto-sec); font-size:.75rem; }
 .principal { display:flex; flex-direction:column; justify-content:flex-end; gap:.125rem; align-self:end; }
 .marca { display:flex; align-items:center; gap:.625rem; min-height:2.75rem; margin:0; color:var(--st-tinta); font-size:.875rem; white-space:nowrap; cursor:pointer; }
-.marca input { width:1.125rem; height:1.125rem; flex:none; margin:0; accent-color:var(--st-verde); }
+.marca input { width:1.125rem; height:1.125rem; flex:none; margin:0; accent-color:var(--st-accion); }
 .dir-cab { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-top:.5rem; }
 .dir-cab h3 { margin:0; color:var(--st-tinta); font-size:.9375rem; font-weight:600; }
 .quitar { min-height:2rem; padding:0 .5rem; border:0; border-radius:.5rem; background:transparent; color:var(--st-texto-sec); font:inherit; font-size:.8125rem; cursor:pointer; }

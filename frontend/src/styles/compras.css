@@ -52,7 +52,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #fff;
+  background: var(--st-superficie);
 }
 
 .ventana-caja ul {
@@ -458,13 +458,13 @@
   text-decoration: underline;
   text-underline-offset: 0.16rem;
   background: transparent;
-  color: var(--st-verde);
+  color: var(--st-accion);
   font: 500 0.8125rem var(--st-fuente);
   cursor: pointer;
 }
 .st-compras-ticket-cuadre {
   padding: 1.25rem 1.5rem 1.5rem;
-  background: var(--st-marco);
+  background: var(--st-superficie-suave);
   color: var(--st-sobre-oscuro);
   font-size: 0.8125rem;
 }
@@ -473,12 +473,12 @@
   color: var(--st-sobre-oscuro-sec);
 }
 .st-compras-ticket-cuadre strong {
-  color: #f1b3b3;
+  color: var(--st-peligro-texto);
   font-size: 1.75rem;
   font-weight: 600;
 }
 .st-compras-ticket-cuadre .st-compras-ticket-exacto {
-  color: #9fd8bb;
+  color: var(--st-exito-texto);
 }
 .st-compras-ticket-cuadre .st-compras-ticket-enlace {
   color: inherit;
@@ -638,7 +638,7 @@ dialog.ventana.ventana--st::backdrop {
   border-radius: 8px;
   color: var(--st-texto-2);
   background: var(--st-superficie);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .st-ventana-columnas b {
@@ -757,13 +757,13 @@ dialog.ventana.ventana--st::backdrop {
 }
 .st-compras .st-segmentado {
   border-radius: var(--st-radio-control);
-  background: #e6e6e5;
+  background: var(--st-linea-suave);
 }
 .st-compras .st-segmentado__opcion {
   border-radius: 0.5625rem;
 }
 .st-compras .st-encabezado__titulo--chico {
-  font-size: 2.25rem;
+  font-size: var(--st-letra-titulo);
 }
 .st-compras .ticket-total input.st-control:not(.st-control--chico) {
   font-size: 1.125rem;

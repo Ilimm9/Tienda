@@ -14,16 +14,16 @@
 }
 
 .reporte-pestana {
-  --tono: #4f46c8;
+  --tono: var(--st-accion);
   display: flex;
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
   padding: 13px 15px;
-  border: 1px solid #e3e5ee;
+  border: 1px solid var(--st-linea);
   border-radius: 14px;
-  background: #fff;
+  background: var(--st-superficie);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -34,38 +34,38 @@
 }
 
 .reporte-pestana:hover {
-  border-color: #a9a3ea;
+  border-color: var(--st-acento-claro);
 }
 
 .reporte-pestana[aria-selected='true'] {
   padding: 12px 14px;
-  border: 2px solid #4f46c8;
-  background: #f7f6fe;
+  border: 2px solid var(--st-accion);
+  background: var(--st-acento-suave);
 }
 
 .reporte-pestana:focus-visible {
-  outline: 2px solid #4f46c8;
+  outline: 2px solid var(--st-accion);
   outline-offset: 2px;
 }
 
 .reporte-pestana--listo {
-  --tono: #0f7b55;
+  --tono: var(--st-exito-texto);
 }
 
 .reporte-pestana--sucursal {
-  --tono: #1d5fa8;
+  --tono: var(--st-info-texto);
 }
 
 .reporte-pestana--error {
-  --tono: #bd2525;
+  --tono: var(--st-peligro-texto);
 }
 
 .reporte-pestana--aviso {
-  --tono: #a15c07;
+  --tono: var(--st-aviso-texto);
 }
 
 .reporte-pestana--catalogo {
-  --tono: #4f46c8;
+  --tono: var(--st-accion);
 }
 
 .reporte-pestana__titulo {
@@ -73,7 +73,7 @@
   min-width: 0;
   align-items: center;
   gap: 8px;
-  color: #3b4566;
+  color: var(--st-texto-2);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -97,9 +97,9 @@
 
 .reporte-panel {
   overflow: hidden;
-  border: 1px solid #e3e5ee;
+  border: 1px solid var(--st-linea);
   border-radius: 14px;
-  background: #fff;
+  background: var(--st-superficie);
 }
 
 .reporte-panel__encabezado {
@@ -123,7 +123,7 @@
 }
 
 .reporte-panel__titulos small {
-  color: #5b6478;
+  color: var(--st-texto-sec);
   font-size: 12.5px;
 }
 
@@ -133,10 +133,10 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid #d5d8e3;
+  border: 1px solid var(--st-borde-campo);
   border-radius: 10px;
-  background: #fff;
-  color: #3f37a8;
+  background: var(--st-superficie);
+  color: var(--st-accion-hover);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -144,8 +144,8 @@
 }
 
 .reporte-descargar:hover:not(:disabled) {
-  border-color: #4f46c8;
-  background: #f5f3fd;
+  border-color: var(--st-accion);
+  background: var(--st-acento-suave);
 }
 
 .reporte-descargar:disabled {
@@ -166,10 +166,10 @@
   gap: 6px;
   min-height: 34px;
   padding: 0 12px;
-  border: 1px solid #e3e5ee;
+  border: 1px solid var(--st-linea);
   border-radius: 999px;
-  background: #fff;
-  color: #3b4566;
+  background: var(--st-superficie);
+  color: var(--st-texto-2);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -177,23 +177,23 @@
 }
 
 .reporte-filtro span {
-  color: #6f7785;
-  font-size: 11.5px;
+  color: var(--st-texto-tenue);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 .reporte-filtro:hover {
-  border-color: #a9a3ea;
+  border-color: var(--st-acento-claro);
 }
 
 .reporte-filtro[aria-pressed='true'] {
-  border-color: #4f46c8;
-  background: #f5f3fd;
-  color: #3f37a8;
+  border-color: var(--st-accion);
+  background: var(--st-acento-suave);
+  color: var(--st-accion-hover);
 }
 
 .reporte-filtro[aria-pressed='true'] span {
-  color: #3f37a8;
+  color: var(--st-accion-hover);
 }
 
 .reporte-tabla {
@@ -209,9 +209,9 @@
 
 .reporte-tabla th {
   padding: 10px 12px;
-  background: #f6f7fb;
-  color: #5b6478;
-  font-size: 11.5px;
+  background: var(--st-superficie-suave);
+  color: var(--st-texto-sec);
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-align: left;
@@ -220,7 +220,7 @@
 
 .reporte-tabla td {
   padding: 10px 12px;
-  border-top: 1px solid #eef0f5;
+  border-top: 1px solid var(--st-linea-suave);
   color: var(--text-body);
 }
 
@@ -230,7 +230,7 @@
 }
 
 .reporte-tabla tbody tr:hover {
-  background: #fafaff;
+  background: var(--st-hover);
 }
 
 .reporte-tabla .reporte-num {
@@ -238,7 +238,7 @@
 }
 
 .reporte-tabla td.reporte-num:first-child {
-  color: #6f7785;
+  color: var(--st-texto-tenue);
 }
 
 .reporte-tabla th.reporte-num,
@@ -252,11 +252,11 @@
 }
 
 .reporte-motivo--error {
-  color: #9b1c1c !important;
+  color: var(--st-peligro-texto) !important;
 }
 
 .reporte-motivo--aviso {
-  color: #8a4b05 !important;
+  color: var(--st-aviso-texto) !important;
 }
 
 .reporte-paginador {
@@ -266,8 +266,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 16px;
-  border-top: 1px solid #eef0f5;
-  color: #6f7785;
+  border-top: 1px solid var(--st-linea-suave);
+  color: var(--st-texto-tenue);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -287,14 +287,14 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #3b4566;
+  color: var(--st-texto-2);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .reporte-paginas button:hover:not(:disabled) {
-  background: #f5f3fd;
+  background: var(--st-acento-suave);
 }
 
 .reporte-paginas button:disabled {
@@ -303,8 +303,8 @@
 }
 
 .reporte-paginas button[aria-current='page'] {
-  background: #f5f3fd;
-  color: #3f37a8;
+  background: var(--st-acento-suave);
+  color: var(--st-accion-hover);
 }
 
 .reporte-nota {
@@ -313,24 +313,24 @@
   gap: 8px;
   margin: 0;
   padding: 10px 16px;
-  border-top: 1px solid #eef0f5;
-  color: #5b6478;
+  border-top: 1px solid var(--st-linea-suave);
+  color: var(--st-texto-sec);
   font-size: 12.5px;
 }
 
 .reporte-nota .pi {
   margin-top: 2px;
-  color: #4f46c8;
+  color: var(--st-accion);
 }
 
 .reporte-nota--advertencia {
   border-top: 0;
-  border-bottom: 1px solid #eef0f5;
-  color: #8a4b05;
+  border-bottom: 1px solid var(--st-linea-suave);
+  color: var(--st-aviso-texto);
 }
 
 .reporte-nota--advertencia .pi {
-  color: #a15c07;
+  color: var(--st-aviso-texto);
 }
 
 /* Móvil: dos pestañas por fila y cada fila de la tabla como tarjeta con etiquetas. */
@@ -359,7 +359,7 @@
 
   .reporte-tabla tr {
     padding: 10px 16px;
-    border-top: 1px solid #eef0f5;
+    border-top: 1px solid var(--st-linea-suave);
   }
 
   .reporte-tabla td,
@@ -374,7 +374,7 @@
 
   .reporte-tabla td::before {
     flex-shrink: 0;
-    color: #6f7785;
+    color: var(--st-texto-tenue);
     content: attr(data-etiqueta);
     font-size: 12px;
     font-weight: 500;

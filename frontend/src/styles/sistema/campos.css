@@ -26,12 +26,12 @@
   width: 100%;
   min-height: 46px;
   padding: 0 14px;
-  border: 1px solid var(--st-linea);
+  border: 1px solid var(--st-borde-campo);
   border-radius: var(--st-radio-campo);
   color: var(--st-tinta);
   background: var(--st-superficie);
   font-family: var(--st-fuente);
-  font-size: 15px;
+  font-size: 16px;
   box-shadow: none;
   transition:
     border-color 150ms ease,
@@ -48,7 +48,7 @@
   padding: 0 14px;
   color: var(--st-tinta);
   font-family: var(--st-fuente);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .st-campo .p-select .p-select-label.p-placeholder {
@@ -74,14 +74,14 @@ textarea.st-control {
 .st-control:hover:not(:disabled):not([readonly]),
 .st-campo .p-inputtext:enabled:hover,
 .st-campo .p-select:not(.p-disabled):hover {
-  border-color: var(--st-linea-fuerte);
+  border-color: var(--st-texto-tenue);
 }
 
 .st-control:focus,
 .st-campo .p-inputtext:enabled:focus,
 .st-campo .p-select.p-focus,
 .st-campo .p-textarea:enabled:focus {
-  border-color: var(--st-verde-texto);
+  border-color: var(--st-accion);
   box-shadow: var(--st-foco);
   outline: none;
 }
@@ -138,14 +138,14 @@ select.st-control {
   align-items: center;
   gap: 0.5rem;
   padding: 0 0.875rem;
-  border: 1px solid var(--st-linea);
+  border: 1px solid var(--st-borde-campo);
   border-radius: 0.625rem;
   color: var(--st-texto-tenue);
   background: var(--st-superficie);
 }
 
 .st-buscador:focus-within {
-  border-color: var(--st-verde);
+  border-color: var(--st-accion);
   box-shadow: var(--st-foco);
 }
 
@@ -184,6 +184,6 @@ select.st-control {
   height: 18px;
   flex: 0 0 auto;
   margin: 0;
-  accent-color: var(--st-verde);
+  accent-color: var(--st-accion);
   cursor: pointer;
 }

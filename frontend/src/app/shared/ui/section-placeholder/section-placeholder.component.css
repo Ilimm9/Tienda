@@ -11,7 +11,7 @@
 header h1 {
   margin: 5px 0 8px;
   color: var(--text);
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: var(--st-letra-titulo);
 }
 
 header > p:last-child {
@@ -24,8 +24,8 @@ header > p:last-child {
 .eyebrow {
   margin: 0;
   color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }

@@ -26,7 +26,7 @@
             }
           </div>
         </div>
-        <app-barras-3d [dias]="dias()" [tono]="serie() === 'Ventas' ? 'verde' : 'guinda'" [vacio]="serie() === 'Ventas' || !resumen().cantidad"/>
+        <app-barras-3d [dias]="dias()" [tono]="serie() === 'Ventas' ? 'ventas' : 'compras'" [vacio]="serie() === 'Ventas' || !resumen().cantidad"/>
       </section>
       <section class="st-tarjeta categorias" aria-labelledby="titulo-categorias">
         <h2 id="titulo-categorias">Productos por categoría</h2>

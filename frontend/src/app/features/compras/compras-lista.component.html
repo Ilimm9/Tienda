@@ -100,8 +100,8 @@
             </td>
             <td>
               @let estadoCompra = estadoDeCompra(compra);
-              @if (estadoCompra.tono === 'guinda' && puedeVerPrecios()) {
-                <a class="st-estado st-estado--guinda" routerLink="/precios/validaciones">{{ estadoCompra.texto }}</a>
+              @if (estadoCompra.tono === 'aviso' && puedeVerPrecios()) {
+                <a class="st-estado st-estado--aviso" routerLink="/precios/validaciones">{{ estadoCompra.texto }}</a>
               } @else {
                 <span class="st-estado" [class]="'st-estado--' + estadoCompra.tono">{{ estadoCompra.texto }}</span>
               }
@@ -175,7 +175,7 @@
         <label class="st-campo"><span class="st-etiqueta">Hasta</span><input class="st-control" type="date" [ngModel]="excel().hasta" (ngModelChange)="cambiarExcel({ hasta: $event })" /></label>
       </div>
     } @else if (!seleccion().size) {
-      <p class="st-aviso st-aviso--guinda">No hay compras seleccionadas. Elígelas en la tabla o cambia a «Por proveedor o fechas».</p>
+      <p class="st-aviso st-aviso--aviso">No hay compras seleccionadas. Elígelas en la tabla o cambia a «Por proveedor o fechas».</p>
     }
   </div>
   <div class="st-ventana-seccion">

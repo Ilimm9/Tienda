@@ -1,13 +1,5 @@
-/* Topbar índigo: único bloque oscuro de la app (opción G). Los menús desplegables siguen blancos. */
+/* Barra superior clara, separada del contenido por una línea. */
 :host {
-  /* Topbar grafito (ajuste de compras): solo cambian los tonos; las variables se redefinen aquí y no en
-     :root porque sucursales, invitación y plataforma también usan --brand-ink*. */
-  --brand-ink: #1c1c1c;
-  --brand-ink-raised: #262626;
-  --brand-ink-hover: #2e2e2e;
-  --brand-ink-line: #3a3a3a;
-  --brand-ink-muted: #a3a3a3;
-  --brand-ink-text: #d9d9d9;
   position: relative;
   z-index: 30;
   display: block;
@@ -21,8 +13,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 20px 0 14px;
-  color: #fff;
-  background: var(--brand-ink);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+  border-bottom: 1px solid var(--st-linea);
 }
 
 .brand,
@@ -43,7 +36,7 @@
   align-items: center;
   gap: 10px;
   padding: 4px 8px 4px 4px;
-  color: #fff;
+  color: var(--st-tinta);
   border-radius: 10px;
   text-decoration: none;
 }
@@ -52,7 +45,6 @@
   background: var(--brand-ink-hover);
 }
 
-/* Cuadro blanco para que el hexágono índigo del logo se distinga sobre la barra. */
 .brand-mark {
   display: grid;
   width: 34px;
@@ -60,7 +52,6 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 9px;
-  /* background: #fff; */
 }
 
 .brand-mark img {
@@ -71,9 +62,9 @@
 
 .brand-name {
   overflow: hidden;
-  color: #fff;
+  color: var(--st-tinta);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -114,7 +105,7 @@
 }
 
 .sucursal-button:hover {
-  color: #fff;
+  color: var(--st-tinta);
   background: var(--brand-ink-hover);
 }
 
@@ -131,7 +122,7 @@
 
 .sucursal-chevron {
   color: var(--brand-ink-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .account-avatar {
@@ -140,11 +131,11 @@
   height: 32px;
   flex: 0 0 auto;
   place-items: center;
-  color: var(--tone-sage-text);
+  color: var(--st-accion-hover);
   border-radius: 50%;
-  background: var(--tone-sage);
+  background: var(--st-acento-suave);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .icon-button,
@@ -166,7 +157,7 @@
 
 .icon-button:hover,
 .icon-button[aria-expanded='true'] {
-  color: #fff;
+  color: var(--st-tinta);
   background: var(--brand-ink-hover);
 }
 
@@ -180,7 +171,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 12px 4px 5px;
-  color: #fff;
+  color: var(--st-tinta);
   border-radius: 999px;
   background: var(--brand-ink-raised);
   font: inherit;
@@ -202,14 +193,14 @@
 
 .account-chevron {
   color: var(--brand-ink-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .topbar .icon-button:focus-visible,
 .topbar .account-button:focus-visible,
 .topbar .sucursal-button:focus-visible,
 .brand-home:focus-visible {
-  outline: 2px solid rgb(255 255 255 / 70%);
+  outline: 2px solid var(--st-accion);
   outline-offset: 2px;
 }
 
@@ -240,7 +231,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* Menú de cuenta sobrio: identidad arriba y dos filas simples. */
@@ -366,6 +357,6 @@
   .sucursal-chevron { display: none; }
 }
 
-.context-vacio { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 14px; color: #d6d7ec; border: 1px dashed #6c6eb0; border-radius: 12px; font-weight: 500; text-decoration: none; }
-.context-vacio:hover { color: #fff; border-color: #fff; text-decoration: none; }
+.context-vacio { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 14px; color: var(--st-texto-sec); border: 1px dashed var(--st-linea-fuerte); border-radius: 12px; font-weight: 500; text-decoration: none; }
+.context-vacio:hover { color: var(--st-tinta); border-color: var(--st-tinta); text-decoration: none; }
 @media (max-width: 640px) { .context-vacio span { display: none; } }

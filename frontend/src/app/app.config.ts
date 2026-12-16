@@ -15,22 +15,22 @@ import { authInterceptor } from './features/auth/auth.interceptor';
 import { sincronizarSesionEntrePestanas } from './features/auth/sesion-entre-pestanas';
 import { routes } from './app.routes';
 
-// Aura con la escala primaria en violeta (opción G): tablas, paginador, selects y foco coinciden con styles.css.
-// El resaltado es lavanda suave para que la página activa y las filas elegidas no sean bloques sólidos.
+// Aura con la escala primaria malva: tablas, paginador, selects y foco coinciden con styles/sistema/tokens.css.
+// El resaltado es lila suave para que la página activa y las filas elegidas no sean bloques sólidos.
 const TemaStockion = definePreset(Aura, {
   semantic: {
     primary: {
-      50: '#f5f3fd',
-      100: '#eceafb',
-      200: '#dcd8f6',
-      300: '#bdb6ef',
-      400: '#8f86e0',
-      500: '#6a61d4',
-      600: '#4f46c8',
-      700: '#3f37a8',
-      800: '#322c85',
-      900: '#26215f',
-      950: '#171439',
+      50: '#f2eff6',
+      100: '#ebe6f1',
+      200: '#d9d0e5',
+      300: '#c4b6d7',
+      400: '#9e87be',
+      500: '#7a5aa6',
+      600: '#705398',
+      700: '#674d8a',
+      800: '#5a4478',
+      900: '#4c3a63',
+      950: '#3c2f4c',
     },
     focusRing: {
       width: '3px',
@@ -45,24 +45,38 @@ const TemaStockion = definePreset(Aura, {
     },
     colorScheme: {
       light: {
+        surface: {
+          0: '#faf9fb',
+          50: '#f6f4f8',
+          100: '#f1eff4',
+          200: '#e2dee8',
+          300: '#cccacf',
+          400: '#8d8496',
+          500: '#6b6273',
+          600: '#645c70',
+          700: '#524a5c',
+          800: '#3a3444',
+          900: '#2f2a38',
+          950: '#241f2c',
+        },
         primary: {
-          color: '{primary.600}',
-          contrastColor: '#ffffff',
-          hoverColor: '{primary.700}',
-          activeColor: '{primary.800}',
+          color: '{primary.500}',
+          contrastColor: '#faf8fc',
+          hoverColor: '{primary.600}',
+          activeColor: '{primary.700}',
         },
         highlight: {
           background: '{primary.100}',
           focusBackground: '{primary.200}',
-          color: '{primary.700}',
-          focusColor: '{primary.800}',
+          color: '{primary.600}',
+          focusColor: '{primary.700}',
         },
         formField: {
-          borderColor: '#cfc8b8',
-          hoverBorderColor: '#5b6478',
-          focusBorderColor: '{primary.600}',
-          color: '#172554',
-          placeholderColor: '#8a90a0',
+          borderColor: '#8d8496',
+          hoverBorderColor: '#6b6273',
+          focusBorderColor: '{primary.500}',
+          color: '#3a3444',
+          placeholderColor: '#6b6273',
         },
       },
     },

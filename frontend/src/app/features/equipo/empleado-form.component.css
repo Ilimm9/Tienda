@@ -32,7 +32,7 @@
 }
 .st-enlace {
   align-self: flex-start;
-  color: var(--st-verde-texto);
+  color: var(--st-accion);
   border: 0;
   background: none;
   font-size: 0.8125rem;

@@ -64,12 +64,12 @@
   padding: 0;
   border: 0;
   border-radius: 0.75rem;
-  background: #d4d4d4;
+  background: var(--st-borde-campo);
   cursor: pointer;
   transition: background 0.15s;
 }
 .vistas-interruptor[aria-checked='true'] {
-  background: var(--st-verde);
+  background: var(--st-accion);
 }
 .vistas-interruptor span {
   position: absolute;
@@ -78,8 +78,8 @@
   width: 1.125rem;
   height: 1.125rem;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 20%);
+  background: var(--st-superficie);
+  box-shadow: 0 0.0625rem 0.125rem var(--st-sombra-color);
   transition: left 0.15s;
 }
 .vistas-interruptor[aria-checked='true'] span {

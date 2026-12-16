@@ -46,7 +46,7 @@
 }
 
 .st-encabezado__titulo--chico {
-  font-size: 2.25rem;
+  font-size: var(--st-letra-titulo);
 }
 
 .st-encabezado__acciones {
@@ -62,7 +62,7 @@
 
 @media (width < 51.25rem) {
   .st-encabezado__titulo {
-    font-size: 2rem;
+    font-size: 1.625rem;
   }
 }
 

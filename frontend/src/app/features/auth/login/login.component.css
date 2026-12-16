@@ -44,7 +44,7 @@ label {
   color: var(--text);
   font: inherit;
   font-size: 15px;
-  border: 1px solid #d5d7e0;
+  border: 1px solid var(--st-borde-campo);
   border-radius: 12px;
   outline: none;
   background: var(--surface-raised);
@@ -62,8 +62,8 @@ label {
 }
 
 .login-input:focus {
-  border-color: #4f46c8;
-  box-shadow: 0 0 0 3px #f1effd;
+  border-color: var(--st-accion);
+  box-shadow: var(--st-foco);
 }
 
 .field-wrap > .pi {
@@ -91,7 +91,7 @@ label {
 }
 
 .password-heading a {
-  color: #4f46c8;
+  color: var(--st-accion);
   font-size: 13px;
   font-weight: 600;
 }
@@ -136,17 +136,17 @@ label {
 }
 
 .login-success {
-  color: #17663b;
-  background: #ecfdf3;
+  color: var(--st-exito-texto);
+  background: var(--st-exito-suave);
 }
 
 .login-error,
 .field-error {
-  color: #bd2525;
+  color: var(--st-peligro-texto);
 }
 
 .login-error {
-  background: #fff1f1;
+  background: var(--st-peligro-suave);
 }
 
 .field-error {
@@ -164,7 +164,7 @@ label {
   min-height: 52px;
   margin-top: 36px;
   padding: 0 16px;
-  color: #fff;
+  color: var(--st-sobre-accion);
   border: 1px solid var(--auth-action, var(--primary));
   border-radius: 12px;
   background: var(--auth-action, var(--primary));
@@ -185,7 +185,7 @@ label {
 
 .submit-button:enabled:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px #f1effd;
+  box-shadow: var(--st-foco);
 }
 
 .submit-button:disabled {
@@ -196,7 +196,7 @@ label {
 .create-account {
   margin: 32px 0 0;
   padding-top: 24px;
-  border-top: 1px solid #e6e7ec;
+  border-top: 1px solid var(--st-linea-suave);
   color: var(--text-muted);
   text-align: center;
   font-size: 14px;
@@ -209,7 +209,7 @@ label {
 
 .create-account button {
   padding: 0;
-  color: #4f46c8;
+  color: var(--st-accion);
   border: 0;
   background: transparent;
   font: inherit;

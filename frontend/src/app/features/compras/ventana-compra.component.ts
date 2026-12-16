@@ -34,7 +34,7 @@ let siguienteId = 0;
   `,
   styles: `
     .ventana { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 64px); padding: 0; border: 0; background: transparent; overflow: visible; }
-    .ventana::backdrop { background: rgb(23 37 84 / 45%); }
+    .ventana::backdrop { background: var(--st-velo); }
     .ventana__caja { display: flex; max-height: calc(100dvh - 64px); flex-direction: column; max-width: none; }
     .ventana__encabezado { align-items: center; border-bottom: 1px solid var(--border-soft); padding-bottom: 18px; }
     .ventana__icono { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border-radius: 12px; color: var(--primary); background: var(--primary-soft); font-size: 18px; }

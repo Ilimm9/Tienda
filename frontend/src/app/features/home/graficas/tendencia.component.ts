@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
       <path
         [attr.d]="trazo().linea + ' L300 64 L0 64 Z'"
-        [attr.fill]="tono() === 'verde' ? '#e5eeea' : '#f3e9e9'"
+        [attr.fill]="tono() === 'accion' ? 'var(--st-acento-suave)' : 'var(--st-aviso-suave)'"
       />
       <path
         [attr.d]="trazo().linea"
@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
         cx="300"
         [attr.cy]="trazo().fin"
         r="4"
-        fill="#fff"
+        fill="var(--st-superficie)"
         [attr.stroke]="color()"
         stroke-width="2"
         vector-effect="non-scaling-stroke"
@@ -39,8 +39,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 })
 export class TendenciaComponent {
   readonly valores = input.required<number[]>();
-  readonly tono = input.required<'verde' | 'guinda'>();
-  readonly color = computed(() => (this.tono() === 'verde' ? '#174d38' : '#4d1717'));
+  readonly tono = input.required<'accion' | 'aviso'>();
+  readonly color = computed(() => (this.tono() === 'accion' ? 'var(--st-accion)' : 'var(--st-aviso-texto)'));
   readonly trazo = computed(() => {
     const valores = this.valores().length > 1 ? this.valores() : [0, 0];
     const minimo = Math.min(...valores);

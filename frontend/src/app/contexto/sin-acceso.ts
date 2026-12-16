@@ -14,7 +14,7 @@ import { ContextoService } from './contexto.service';
       <span class="grid h-16 w-16 place-items-center rounded-full bg-primary-soft text-primary-hover">
         <i class="pi pi-lock text-[26px]" aria-hidden="true"></i>
       </span>
-      <h1 id="sin-acceso-titulo" class="mt-5 mb-0 text-[26px] leading-tight font-bold tracking-[-0.03em] text-ink">
+      <h1 id="sin-acceso-titulo" class="mt-5 mb-0 text-[26px] leading-tight font-semibold tracking-[-0.03em] text-ink">
         No tienes acceso a {{ seccion() ? '«' + seccion() + '»' : 'esta sección' }}
       </h1>
       <p class="mt-3 mb-0 text-[14.5px] leading-relaxed text-muted">
