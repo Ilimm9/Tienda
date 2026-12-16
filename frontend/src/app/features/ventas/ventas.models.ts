@@ -1,3 +1,5 @@
+import { VentaPor } from '../../shared/medida';
+
 export type NivelMargen = 'negativo' | 'bajo' | 'ok';
 
 /** Coincidencia de `GET /ventas/productos`; los importes llegan en pesos con dos decimales. */
@@ -5,6 +7,8 @@ export interface ProductoVendible {
   producto_negocio_id: string;
   nombre: string;
   codigo_barras: string | null;
+  /** Forma de venta; a granel el precio y la existencia son por kg, L o m. */
+  venta_por?: VentaPor;
   precio: number;
   existencia: number;
   agotado: boolean;
@@ -29,6 +33,9 @@ export interface LineaVenta {
   costoCentavos: number | null;
   existencia: number;
   existenciaBaja: boolean;
+  /** Los borradores anteriores no la traen y son por pieza. */
+  ventaPor?: VentaPor;
+  /** Piezas enteras o, a granel, la medida con hasta tres decimales. */
   cantidad: number;
 }
 
@@ -47,7 +54,10 @@ export interface VentaLineaRegistrada {
   producto_negocio_id: string;
   codigo_barras?: string;
   nombre: string;
+  /** A granel es 1; la medida va en `cantidad_medida`. */
   cantidad: number;
+  venta_por?: VentaPor;
+  cantidad_medida?: number;
   precio_unitario: number;
   importe: number;
 }
@@ -132,7 +142,11 @@ export interface ErrorVenta {
 
 export interface TotalesReporte {
   tickets: number;
+  /** Cada renglón a granel cuenta como una pieza; su medida va aparte. */
   piezas: number;
+  kilos?: number;
+  litros?: number;
+  metros?: number;
   vendido: number;
   efectivo: number;
   tarjeta: number;
@@ -149,7 +163,8 @@ export interface PersonaReporte extends TotalesReporte {
   productos: {
     producto_negocio_id: string;
     nombre: string;
-    piezas: number;
+    venta_por?: VentaPor;
+    cantidad: number;
     vendido: number;
     utilidad?: number;
   }[];

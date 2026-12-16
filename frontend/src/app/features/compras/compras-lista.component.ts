@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
-import { PurchaseRow } from './compras.models';
+import { PurchaseRow, textoDocumento, textoTipoDocumento, textoTotalDocumento } from './compras.models';
 import { ComprasService, guardarArchivo } from './compras.service';
 import { VentanaCompraComponent } from './ventana-compra.component';
 
@@ -151,11 +151,12 @@ export class ComprasListaComponent {
     };
   });
 
+  readonly textoTotalDocumento = textoTotalDocumento;
   suspendida(compra: PurchaseRow): boolean {
     return compra.estado === 'SUSPENDIDA';
   }
   documento(compra: PurchaseRow): string {
-    return `${compra.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket'} ${compra.folio_documento}`;
+    return textoDocumento(compra);
   }
   pago(compra: PurchaseRow): string {
     return ETIQUETAS_PAGO[compra.forma_pago] ?? compra.forma_pago;
@@ -170,7 +171,7 @@ export class ComprasListaComponent {
     return { texto: 'Recibida', tono: 'verde' };
   }
   tipoDocumento(compra: PurchaseRow): string {
-    return compra.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket';
+    return textoTipoDocumento(compra.tipo_documento);
   }
   costos(compra: PurchaseRow): { texto: string; tipo: 'pendiente' | 'validado' | 'cancelado' | 'ninguno' } {
     const pendientes = compra.costos_pendientes ?? 0;

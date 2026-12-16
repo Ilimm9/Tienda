@@ -54,6 +54,7 @@ type Producto struct {
 	Contenido         *float64      `json:"contenido,omitempty"`
 	UnidadContenido   *string       `gorm:"type:varchar(30)" json:"unidad_contenido,omitempty"`
 	Presentacion      *string       `gorm:"type:varchar(100)" json:"presentacion,omitempty"`
+	VentaPor          string        `gorm:"type:varchar(10);not null;default:PIEZA" json:"venta_por"`
 	RequiereCaducidad bool          `gorm:"not null;default:false" json:"requiere_caducidad"`
 	EsPerecedero      bool          `gorm:"not null;default:false" json:"es_perecedero"`
 	Activo            bool          `gorm:"not null;default:true" json:"activo"`

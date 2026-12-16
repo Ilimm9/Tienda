@@ -2,6 +2,7 @@ import {
   aCentavos,
   desgloseIVA,
   esCodigoEscaneado,
+  importeDe,
   margen,
   nivelMargen,
   resumir,
@@ -51,5 +52,15 @@ describe('cálculos de venta', () => {
     expect(esCodigoEscaneado('7501055303038')).toBe(true);
     expect(esCodigoEscaneado('12345')).toBe(false);
     expect(esCodigoEscaneado('coca 600')).toBe(false);
+  });
+
+  it('cobra a granel con el mismo redondeo que el servidor', () => {
+    expect(importeDe(3200, 0.35)).toBe(1120);
+    expect(importeDe(1999, 0.333)).toBe(666);
+    // Mitad exacta de centavo: hacia arriba.
+    expect(importeDe(1250, 0.002)).toBe(3);
+    expect(importeDe(1800, 3)).toBe(5400);
+    const jitomate: LineaVenta = { ...linea(3200, 0.35), ventaPor: 'KILO' };
+    expect(resumir([jitomate, linea(1800, 2)])).toMatchObject({ productos: 2, piezas: 3, total: 4720 });
   });
 });

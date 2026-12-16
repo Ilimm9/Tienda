@@ -1,6 +1,7 @@
 package compra
 
 import (
+	"tienda/backend/internal/domain"
 	"tienda/backend/internal/domain/compra"
 	"time"
 
@@ -11,6 +12,7 @@ type ProductoComprable struct {
 	FamiliaProductoID *uuid.UUID `json:"familia_producto_id"`
 	FamiliaNombre     string     `json:"familia_nombre"`
 	CostoVigente      *float64   `json:"costo_vigente"`
+	VentaPor          string     `json:"venta_por"`
 	ID                uuid.UUID  `json:"id"`
 	Nombre            string     `json:"nombre"`
 	SKU               *string    `json:"sku"`
@@ -46,7 +48,11 @@ type CrearDetalleInput struct {
 	FechaCaducidad      *string        `json:"fecha_caducidad"`
 	ProductoNuevo       bool           `json:"producto_nuevo"`
 	NombreProductoNuevo string         `json:"nombre_producto_nuevo"`
-	CodigoBarrasNuevo   string         `json:"codigo_barras_nuevo"`
+	// VentaPor solo se usa al crear el producto; uno existente conserva la suya.
+	VentaPor string `json:"venta_por"`
+	// CantidadRecibida es obligatoria a granel: kilos, litros o metros que llegaron en total.
+	CantidadRecibida  *domain.Cantidad `json:"cantidad_recibida"`
+	CodigoBarrasNuevo string           `json:"codigo_barras_nuevo"`
 	// Tasas por renglón (fracción). Si algún renglón las trae, la compra calcula impuestos por renglón.
 	TasaIEPS *float64 `json:"tasa_ieps"`
 	TasaIVA  *float64 `json:"tasa_iva"`

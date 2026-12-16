@@ -34,6 +34,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     icon: 'pi pi-tags',
     children: [
       { label: 'Productos', icon: 'pi pi-tags', route: '/catalogo/productos', permiso: PERMISOS.catalogoVer },
+      { label: 'Mermas', icon: 'pi pi-minus-circle', route: '/inventario/mermas', permiso: PERMISOS.inventarioAjustar },
       { label: 'Marcas', icon: 'pi pi-bookmark', route: '/catalogo/marcas', permiso: PERMISOS.catalogoVer, vista: 'marcas' },
       { label: 'Categorías', icon: 'pi pi-list', route: '/catalogo/categorias', permiso: PERMISOS.catalogoVer, vista: 'categorias' },
       { label: 'Unidades de medida', icon: 'pi pi-sliders-h', route: '/catalogo/unidades-medida', permiso: PERMISOS.catalogoVer },

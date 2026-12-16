@@ -3,6 +3,8 @@ package compra
 import (
 	"time"
 
+	"tienda/backend/internal/domain"
+
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -10,6 +12,8 @@ import (
 const (
 	DocumentoTicket  = "TICKET"
 	DocumentoFactura = "FACTURA"
+	// DocumentoSinComprobante es una compra sin papel (mercado): el sistema asigna el folio y no lleva impuestos.
+	DocumentoSinComprobante = "SIN_COMPROBANTE"
 )
 
 // Estados de la compra. Una compra suspendida devolvió sus piezas y se puede reactivar.
@@ -69,29 +73,32 @@ type CompraProveedor struct {
 }
 
 type CompraProveedorDetalle struct {
-	ID                   uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
-	CompraID             uuid.UUID  `gorm:"type:uuid;not null;index" json:"compra_id"`
-	ProductoNegocioID    uuid.UUID  `gorm:"type:uuid;not null;index" json:"producto_negocio_id"`
-	UnidadMedidaID       uuid.UUID  `gorm:"type:uuid;not null" json:"unidad_medida_id"`
-	CodigoBarras         *string    `gorm:"type:varchar(120)" json:"codigo_barras,omitempty"`
-	CantidadEmpaques     int        `gorm:"not null" json:"cantidad_empaques"`
-	PiezasPorEmpaque     int        `gorm:"not null" json:"piezas_por_empaque"`
-	TotalPiezas          int        `gorm:"not null" json:"total_piezas"`
-	PiezasDanadas        int        `gorm:"not null;default:0" json:"piezas_danadas"`
-	PiezasFaltantes      int        `gorm:"not null;default:0" json:"piezas_faltantes"`
-	PiezasBuenas         int        `gorm:"not null" json:"piezas_buenas"`
-	CajaSurtidaID        *uuid.UUID `gorm:"type:uuid" json:"caja_surtida_id,omitempty"`
-	CajaEmpaques         *int       `gorm:"type:integer" json:"caja_empaques,omitempty"`
-	CajaPiezasPorEmpaque *int       `gorm:"type:integer" json:"caja_piezas_por_empaque,omitempty"`
-	CajaSubtotal         *float64   `gorm:"type:numeric(14,2)" json:"caja_subtotal,omitempty"`
-	ImporteRenglon       *float64   `gorm:"type:numeric(14,2)" json:"importe_renglon,omitempty"`
-	CostoEmpaque         float64    `gorm:"type:numeric(14,2);not null" json:"costo_empaque"`
-	CostoPieza           float64    `gorm:"type:numeric(14,4);not null" json:"costo_pieza"`
-	Descuento            float64    `gorm:"type:numeric(14,2);not null;default:0" json:"descuento"`
-	Subtotal             float64    `gorm:"type:numeric(14,2);not null" json:"subtotal"`
-	NumeroLote           *string    `gorm:"type:varchar(120)" json:"numero_lote,omitempty"`
-	FechaCaducidad       *time.Time `gorm:"type:date" json:"fecha_caducidad,omitempty"`
-	ProductoNuevo        bool       `gorm:"not null;default:false" json:"producto_nuevo"`
+	ID                uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	CompraID          uuid.UUID `gorm:"type:uuid;not null;index" json:"compra_id"`
+	ProductoNegocioID uuid.UUID `gorm:"type:uuid;not null;index" json:"producto_negocio_id"`
+	UnidadMedidaID    uuid.UUID `gorm:"type:uuid;not null" json:"unidad_medida_id"`
+	CodigoBarras      *string   `gorm:"type:varchar(120)" json:"codigo_barras,omitempty"`
+	CantidadEmpaques  int       `gorm:"not null" json:"cantidad_empaques"`
+	PiezasPorEmpaque  int       `gorm:"not null" json:"piezas_por_empaque"`
+	TotalPiezas       int       `gorm:"not null" json:"total_piezas"`
+	PiezasDanadas     int       `gorm:"not null;default:0" json:"piezas_danadas"`
+	PiezasFaltantes   int       `gorm:"not null;default:0" json:"piezas_faltantes"`
+	PiezasBuenas      int       `gorm:"not null" json:"piezas_buenas"`
+	// A granel los empaques cuentan como piezas y lo que entra al inventario es el peso o medida real, en milésimas.
+	VentaPor             string           `gorm:"type:varchar(10);not null;default:PIEZA" json:"venta_por"`
+	CantidadMilesimas    *domain.Cantidad `gorm:"type:bigint" json:"cantidad_recibida,omitempty"`
+	CajaSurtidaID        *uuid.UUID       `gorm:"type:uuid" json:"caja_surtida_id,omitempty"`
+	CajaEmpaques         *int             `gorm:"type:integer" json:"caja_empaques,omitempty"`
+	CajaPiezasPorEmpaque *int             `gorm:"type:integer" json:"caja_piezas_por_empaque,omitempty"`
+	CajaSubtotal         *float64         `gorm:"type:numeric(14,2)" json:"caja_subtotal,omitempty"`
+	ImporteRenglon       *float64         `gorm:"type:numeric(14,2)" json:"importe_renglon,omitempty"`
+	CostoEmpaque         float64          `gorm:"type:numeric(14,2);not null" json:"costo_empaque"`
+	CostoPieza           float64          `gorm:"type:numeric(14,4);not null" json:"costo_pieza"`
+	Descuento            float64          `gorm:"type:numeric(14,2);not null;default:0" json:"descuento"`
+	Subtotal             float64          `gorm:"type:numeric(14,2);not null" json:"subtotal"`
+	NumeroLote           *string          `gorm:"type:varchar(120)" json:"numero_lote,omitempty"`
+	FechaCaducidad       *time.Time       `gorm:"type:date" json:"fecha_caducidad,omitempty"`
+	ProductoNuevo        bool             `gorm:"not null;default:false" json:"producto_nuevo"`
 	// ImpuestosPorRenglon marca las compras con IEPS e IVA propios por producto.
 	// Las compras anteriores quedan en false y siguen con el prorrateo de la compra.
 	ImpuestosPorRenglon bool    `gorm:"not null;default:false" json:"impuestos_por_renglon"`
@@ -122,6 +129,30 @@ func (CompraProveedorEvento) TableName() string { return "compras_proveedor_even
 func (e *CompraProveedorEvento) BeforeCreate(*gorm.DB) error {
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()
+	}
+	return nil
+}
+
+// Entrada es lo que el renglón suma al inventario: piezas buenas o la medida recibida a granel.
+func (d CompraProveedorDetalle) Entrada() domain.Cantidad {
+	if d.CantidadMilesimas != nil {
+		return *d.CantidadMilesimas
+	}
+	return domain.CantidadPiezas(d.PiezasBuenas)
+}
+
+// CompraFolioConsecutivo reserva por negocio el siguiente folio de las compras sin comprobante.
+type CompraFolioConsecutivo struct {
+	ID              uuid.UUID `gorm:"type:uuid;primaryKey"`
+	NegocioID       uuid.UUID `gorm:"type:uuid;not null;uniqueIndex"`
+	SiguienteNumero int64     `gorm:"not null"`
+	ActualizadoEn   time.Time `gorm:"autoUpdateTime"`
+}
+
+func (CompraFolioConsecutivo) TableName() string { return "compra_folio_consecutivos" }
+func (f *CompraFolioConsecutivo) BeforeCreate(*gorm.DB) error {
+	if f.ID == uuid.Nil {
+		f.ID = uuid.New()
 	}
 	return nil
 }

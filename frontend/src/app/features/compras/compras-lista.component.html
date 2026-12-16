@@ -95,7 +95,7 @@
             <td class="st-tabla__num st-tabla__fuerte st-compras-total">
               {{ compra.total | currency: 'MXN' }}
               @if (compra.total_documento != null) {
-                <span class="st-tabla__sub">Total del ticket {{ compra.total_documento | currency: 'MXN' }}</span>
+                <span class="st-tabla__sub">{{ textoTotalDocumento(compra.tipo_documento) }} {{ compra.total_documento | currency: 'MXN' }}</span>
               }
             </td>
             <td>

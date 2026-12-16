@@ -573,7 +573,7 @@ dialog.ventana.ventana--st::backdrop {
 
 .st-ventana-rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
 }
 
@@ -710,6 +710,10 @@ dialog.ventana.ventana--st::backdrop {
   border-radius: 18px;
 }
 
+.st-ventana-renglon--granel {
+  grid-template-columns: minmax(160px, 2fr) repeat(5, minmax(90px, 1fr));
+}
+
 .st-ventana-renglon__nombre {
   align-self: center;
 }
@@ -736,7 +740,8 @@ dialog.ventana.ventana--st::backdrop {
     padding: 8px 20px 22px;
   }
 
-  .st-ventana-renglon {
+  .st-ventana-renglon,
+  .st-ventana-renglon--granel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

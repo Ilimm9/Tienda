@@ -13,6 +13,7 @@ describe('NAVIGATION_ITEMS', () => {
       '/ventas',
       '/ventas/caja',
       '/catalogo/productos',
+      '/inventario/mermas',
       '/catalogo/marcas',
       '/catalogo/categorias',
       '/catalogo/unidades-medida',
@@ -70,7 +71,7 @@ describe('NAVIGATION_ITEMS', () => {
     const ocultas = new Set(['categorias', 'marcas']);
     const visibles = filtrarNavegacion(NAVIGATION_ITEMS, (item) => !item.vista || !ocultas.has(item.vista));
     expect(visibles.find((item) => item.label === 'Catálogo')?.children?.map((item) => item.label)).toEqual([
-      'Productos', 'Unidades de medida',
+      'Productos', 'Mermas', 'Unidades de medida',
     ]);
   });
 });

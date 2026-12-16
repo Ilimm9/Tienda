@@ -23,6 +23,9 @@
 .ticket-importes {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
 }
+.ticket-importes--granel {
+  grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.7fr) minmax(0, 1fr);
+}
 .ticket-proveedor {
   grid-column: span 2;
 }
@@ -77,7 +80,8 @@
   .ticket-datos summary {
     padding-top: 0.5rem;
   }
-  .ticket-importes {
+  .ticket-importes,
+  .ticket-importes--granel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ticket-importes > .st-compras-con-accion,
@@ -232,4 +236,10 @@
   .ticket-sabor label {
     flex-basis: 100%;
   }
+}
+
+/* Sin el bloque de impuestos la ventana queda baja y recortaría la lista de productos. */
+.ticket-sin-impuestos {
+  align-content: start;
+  min-height: 400px;
 }

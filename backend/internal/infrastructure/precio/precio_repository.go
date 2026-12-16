@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	precioapp "tienda/backend/internal/application/precio"
+	"tienda/backend/internal/domain"
 	preciodomain "tienda/backend/internal/domain/precio"
 )
 
@@ -21,7 +22,7 @@ func (r *Repository) ListPending(businessID, branchID uuid.UUID, filtro precioap
 	items := make([]precioapp.PropuestaResumen, 0)
 	query := r.db.Table("propuestas_costo_precio p").Select(`
 		p.id, p.negocio_id, p.sucursal_id, p.compra_detalle_id, p.producto_negocio_id,
-		d.piezas_buenas, ROUND((d.subtotal + CASE WHEN d.impuestos_por_renglon THEN d.ieps + d.iva WHEN c.subtotal > 0 THEN c.impuestos * d.subtotal / c.subtotal ELSE 0 END) / NULLIF(d.piezas_buenas, 0), 4) AS costo_capturado,
+		d.piezas_buenas, ROUND((d.subtotal + CASE WHEN d.impuestos_por_renglon THEN d.ieps + d.iva WHEN c.subtotal > 0 THEN c.impuestos * d.subtotal / c.subtotal ELSE 0 END) / NULLIF(COALESCE(d.cantidad_milesimas / 1000.0, d.piezas_buenas), 0), 4) AS costo_capturado,
 		ps.costo_vigente AS costo_anterior, COALESCE(ps.precio_venta, 0) AS precio_anterior,
 		COALESCE(ps.margen, p.margen_sugerido) AS margen_sugerido, p.precio_sugerido, p.estado,
 		p.costo_autorizado, p.precio_autorizado, p.margen_autorizado, p.autorizado_por_usuario_id, p.autorizado_en, p.creado_en,
@@ -29,6 +30,7 @@ func (r *Repository) ListPending(businessID, branchID uuid.UUID, filtro precioap
 		c.id AS compra_id, c.tipo_documento, c.folio_documento, c.proveedor_id, pro.nombre AS proveedor,
 		c.fecha_documento, c.fecha_recepcion, c.total AS total_compra, c.ieps AS compra_ieps, c.iva AS compra_iva,
 		d.codigo_barras, COALESCE(u.nombre, '') AS unidad, d.cantidad_empaques, d.piezas_danadas, d.piezas_faltantes, d.descuento,
+		d.venta_por, COALESCE(d.cantidad_milesimas, d.piezas_buenas * 1000) AS cantidad_recibida,
 		d.impuestos_por_renglon, d.tasa_ieps, d.tasa_iva, d.producto_nuevo`).
 		Joins("JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id").Joins("JOIN compras_proveedor c ON c.id = d.compra_id").
 		Joins("JOIN proveedores pro ON pro.id = c.proveedor_id").Joins("LEFT JOIN unidades_medida u ON u.id = d.unidad_medida_id").
@@ -62,6 +64,9 @@ func notaRenglon(item precioapp.PropuestaResumen) string {
 	partes := []string{}
 	if item.Unidad != "" {
 		partes = append(partes, fmt.Sprintf("%d × %s", item.CantidadEmpaques, item.Unidad))
+	}
+	if domain.EsGranel(item.VentaPor) {
+		partes = append(partes, item.CantidadRecibida.Texto(item.VentaPor))
 	}
 	if item.PiezasDanadas > 0 {
 		partes = append(partes, fmt.Sprintf("%d dañadas", item.PiezasDanadas))

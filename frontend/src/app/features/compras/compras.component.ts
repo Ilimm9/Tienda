@@ -7,6 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { forkJoin } from 'rxjs';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
+import { aMilesimas, esGranel, FORMAS_VENTA, resumenCantidades, simboloVenta, textoCantidad, unidadesVenta, VentaPor } from '../../shared/medida';
 import { ContextoService } from '../../contexto/contexto.service';
 import { calcularReparto, claveSabor, SaborCompra, saboresFamilia } from './caja-surtida';
 import {
@@ -16,6 +17,10 @@ import {
   PurchaseProduct,
   PurchaseProductGroup,
   PurchaseRow,
+  esSinComprobante,
+  textoTotalDocumento,
+  TipoDocumento,
+  TIPOS_DOCUMENTO,
 } from './compras.models';
 import { ComprasService } from './compras.service';
 import { PERMISOS } from '../../contexto/permisos';
@@ -84,7 +89,7 @@ export class ComprasComponent {
   readonly form = this.fb.nonNullable.group({
     proveedor_id: ['', Validators.required],
     sucursal_id: ['', Validators.required],
-    tipo_documento: ['TICKET' as 'TICKET' | 'FACTURA', Validators.required],
+    tipo_documento: ['TICKET' as TipoDocumento, Validators.required],
     folio_documento: ['', Validators.required],
     numero_cuenta: [''],
     fecha_documento: [this.today(), Validators.required],
@@ -120,6 +125,16 @@ export class ComprasComponent {
     this.calculationVersion();
     return ['TRANSFERENCIA', 'TARJETA'].includes(this.form.controls.forma_pago.value);
   });
+  readonly tiposDocumento = TIPOS_DOCUMENTO;
+  /** Compra sin papel: folio del sistema y sin impuestos. Las tasas capturadas se conservan por si se cambia el tipo. */
+  readonly sinComprobante = computed(() => {
+    this.calculationVersion();
+    return esSinComprobante(this.form.controls.tipo_documento.value);
+  });
+  readonly totalEtiqueta = computed(() => {
+    this.calculationVersion();
+    return textoTotalDocumento(this.form.controls.tipo_documento.value);
+  });
   readonly packagingUnits = computed(() =>
     this.units().filter(
       (unit) => unit.tipo === 'EMPAQUE' && Number.isInteger(Number(unit.factor_a_base)) && unit.factor_a_base >= 1,
@@ -150,10 +165,18 @@ export class ComprasComponent {
   readonly sucursalEtiqueta = computed(() => this.context.sucursal()?.nombre ?? '');
   /** Texto del buscador del encabezado; la lista filtra con él. */
   readonly busqueda = signal('');
-  readonly totalPiezas = computed(() => {
+  /** «12 piezas · 48.500 kg». */
+  readonly totalRecibido = computed(() => {
     this.calculationVersion();
-    return this.details.controls.reduce((n, d) => n + this.pieces(d), 0);
+    return resumenCantidades(
+      this.details.controls.map((d) => ({ cantidad: this.pieces(d), ventaPor: d.controls.venta_por.value })),
+    );
   });
+  readonly formasVenta = FORMAS_VENTA;
+  readonly esGranel = esGranel;
+  readonly simboloVenta = simboloVenta;
+  readonly unidadesVenta = unidadesVenta;
+  readonly textoCantidad = textoCantidad;
   readonly subtotal = computed(() => {
     this.calculationVersion();
     return money(this.details.controls.reduce((n, d) => n + this.detailSubtotal(d), 0));
@@ -211,6 +234,12 @@ export class ComprasComponent {
     this.form.controls.forma_pago.valueChanges.subscribe((forma) => {
       if (!['TRANSFERENCIA', 'TARJETA'].includes(forma)) this.form.controls.numero_cuenta.setValue('');
     });
+    // Deshabilitado no se valida, y conserva lo escrito si se regresa a ticket o factura.
+    this.form.controls.tipo_documento.valueChanges.subscribe((tipo) => {
+      const folio = this.form.controls.folio_documento;
+      if (esSinComprobante(tipo)) folio.disable();
+      else folio.enable();
+    });
     if (this.createMode) {
       this.loadForm();
     } else {
@@ -254,6 +283,8 @@ export class ComprasComponent {
       numero_lote: [''],
       fecha_caducidad: [''],
       producto_nuevo: [false],
+      venta_por: ['PIEZA' as VentaPor],
+      cantidad_recibida: new FormControl<number | null>(null),
       nombre_producto_nuevo: [''],
       codigo_barras_nuevo: [''],
       aplica_ieps: [false],
@@ -426,12 +457,18 @@ export class ComprasComponent {
       sabores: [],
       producto_negocio_id: id,
       producto_nuevo: nuevo,
+      venta_por: product?.venta_por ?? 'PIEZA',
+      cantidad_recibida: null,
       nombre_producto_nuevo: '',
       codigo_barras_nuevo: '',
       aplica_ieps: ieps > 0,
       tasa_ieps: ieps > 0 ? Math.round(ieps * 10) / 10 : 8,
       tasa_iva: Math.round((product?.tasa_iva ?? 0.16) * 100),
     });
+  }
+  /** Lo dañado o faltante a granel ya no viene en el peso recibido. */
+  cambiarVentaPor(): void {
+    this.borrador.patchValue({ cantidad_recibida: null, piezas_danadas: 0, piezas_faltantes: 0 });
   }
   readonly errorFamilia = signal<string | null>(null);
   activarCaja(): void {
@@ -566,6 +603,12 @@ export class ComprasComponent {
     if (!(this.bruto(this.borrador) > 0)) return 'Captura el importe del renglón.';
     if (d.descuento < 0 || this.detailSubtotal(this.borrador) <= 0) return 'Revisa el descuento.';
     if (d.surtida) return this.validarCaja();
+    if (esGranel(d.venta_por)) {
+      const recibida = Number(d.cantidad_recibida);
+      if (!(recibida > 0)) return `Captura los ${unidadesVenta(d.venta_por).toLowerCase()} recibidos.`;
+      if (aMilesimas(recibida) / 1000 !== recibida) return 'Usa hasta 3 decimales en lo recibido.';
+      return this.borrador.invalid ? 'Revisa los datos del producto.' : '';
+    }
     if (
       ![d.piezas_danadas || 0, d.piezas_faltantes || 0].every((n) => Number.isInteger(n) && n >= 0) ||
       !this.pieces(this.borrador)
@@ -624,8 +667,10 @@ export class ComprasComponent {
   selectedUnit(detail: DetalleCompra) {
     return this.units().find((u) => u.id === detail.controls.unidad_medida_id.value);
   }
+  /** Lo que entra al inventario: piezas buenas o, a granel, el peso o medida recibida. */
   pieces(detail: DetalleCompra) {
     const d = detail.getRawValue();
+    if (esGranel(d.venta_por)) return Math.max(0, Number(d.cantidad_recibida) || 0);
     return Math.max(
       0,
       (d.cantidad_empaques || 0) * Number(this.selectedUnit(detail)?.factor_a_base ?? 0) -
@@ -645,8 +690,8 @@ export class ComprasComponent {
     return {
       subtotal: this.detailSubtotal(detail),
       piezas: this.pieces(detail),
-      tasaIeps: d.aplica_ieps ? d.tasa_ieps : 0,
-      tasaIva: d.tasa_iva,
+      tasaIeps: d.aplica_ieps && !this.sinComprobante() ? d.tasa_ieps : 0,
+      tasaIva: this.sinComprobante() ? 0 : d.tasa_iva,
     };
   }
   calculoBorrador() {
@@ -688,22 +733,26 @@ export class ComprasComponent {
     if (this.form.invalid || !this.cuadra() || this.saving() || this.iepsInvalido()) return;
     const value = this.form.getRawValue();
     const { ajustar_ieps, ieps_ajustado, ...rest } = value;
+    const sinComprobante = this.sinComprobante();
     this.saving.set(true);
     this.error.set(null);
     this.service
       .create(this.businessId, {
         ...rest,
+        folio_documento: sinComprobante ? '' : value.folio_documento,
         total_documento: this.documento(),
         // Las casillas globales quedan en el modelo por compatibilidad; los impuestos van por renglón.
         incluye_ieps: false,
         ieps: 0,
         incluye_iva: false,
-        ieps_ajustado: ajustar_ieps ? money(Number(ieps_ajustado)) : null,
+        ieps_ajustado: ajustar_ieps && !sinComprobante ? money(Number(ieps_ajustado)) : null,
         numero_cuenta: value.numero_cuenta || null,
         observaciones: value.observaciones || null,
         detalles: value.detalles.map(
           ({ surtida, familia, sabores, por_precio, aplica_ieps, tasa_ieps, tasa_iva, ...d }) => ({
             ...d,
+            venta_por: d.producto_nuevo ? d.venta_por : undefined,
+            cantidad_recibida: esGranel(d.venta_por) ? Number(d.cantidad_recibida) : undefined,
             reparto: surtida
               ? sabores
                   .filter((v) => v.piezas > 0)
@@ -719,8 +768,8 @@ export class ComprasComponent {
               : money(Number(d.importe_renglon) / d.cantidad_empaques),
             nombre_producto_nuevo: d.nombre_producto_nuevo.trim(),
             codigo_barras_nuevo: d.codigo_barras_nuevo.trim(),
-            tasa_ieps: aplica_ieps ? Number(tasa_ieps) / 100 : 0,
-            tasa_iva: Number(tasa_iva) / 100,
+            tasa_ieps: aplica_ieps && !sinComprobante ? Number(tasa_ieps) / 100 : 0,
+            tasa_iva: sinComprobante ? 0 : Number(tasa_iva) / 100,
             numero_lote: d.numero_lote || null,
             fecha_caducidad: d.fecha_caducidad || null,
           }),

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { aMilesimas, esGranel } from '../../shared/medida';
 import { FiltroPeriodo } from '../../shared/ui/periodo/periodo.component';
 import {
   LineaVenta,
@@ -103,8 +104,9 @@ function esLineaValida(valor: unknown): valor is LineaVenta {
     typeof linea?.productoNegocioId === 'string' &&
     typeof linea.nombre === 'string' &&
     Number.isInteger(linea.precioCentavos) &&
-    Number.isInteger(linea.cantidad) &&
     linea.cantidad > 0 &&
-    Number.isInteger(linea.existencia)
+    (esGranel(linea.ventaPor)
+      ? aMilesimas(linea.cantidad) / 1000 === linea.cantidad && Number.isFinite(linea.existencia)
+      : Number.isInteger(linea.cantidad) && Number.isInteger(linea.existencia))
   );
 }

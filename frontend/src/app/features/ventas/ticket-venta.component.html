@@ -58,8 +58,8 @@
               @for (linea of v.lineas ?? []; track linea.id) {
                 <tr>
                   <td class="producto">{{ linea.nombre }}</td>
-                  <td class="numero">{{ linea.cantidad }}</td>
-                  <td class="numero">{{ dinero(linea.precio_unitario) }}</td>
+                  <td class="numero">{{ cantidadVendida(linea) }}</td>
+                  <td class="numero">{{ precioVendido(linea, dinero(linea.precio_unitario)) }}</td>
                   <td class="numero importe">{{ dinero(linea.importe) }}</td>
                 </tr>
               }
@@ -140,7 +140,9 @@
         <p class="aviso aviso--atencion">
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>
-            Se regresarán {{ v.piezas }} {{ v.piezas === 1 ? 'pieza' : 'piezas' }} al inventario y
+            Se regresarán
+            {{ conGranel() ? 'los productos' : v.piezas + (v.piezas === 1 ? ' pieza' : ' piezas') }}
+            al inventario y
             el ticket quedará tachado. No se puede deshacer.
           </span>
         </p>

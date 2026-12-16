@@ -80,7 +80,7 @@ func TestCaja(t *testing.T) {
 	cent := func(v int64) *domain.Centavos { c := domain.Centavos(v); return &c }
 	vender := func(usuario uuid.UUID, piezas int, sesion *uuid.UUID) (ventadomain.Venta, error) {
 		return ventas.Registrar(negocio.ID, usuario, ventaapp.RegistrarInput{SucursalID: sucursal.String(), FormaPago: ventadomain.PagoEfectivo,
-			Recibido: cent(int64(piezas) * 10000), CajaSesionID: sesion, Lineas: []ventaapp.LineaInput{{ProductoNegocioID: oferta.ID.String(), Cantidad: piezas}}})
+			Recibido: cent(int64(piezas) * 10000), CajaSesionID: sesion, Lineas: []ventaapp.LineaInput{{ProductoNegocioID: oferta.ID.String(), Cantidad: domain.CantidadPiezas(piezas)}}})
 	}
 	cancelar := func(v ventadomain.Venta) {
 		t.Helper()

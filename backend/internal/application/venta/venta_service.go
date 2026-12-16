@@ -17,7 +17,7 @@ import (
 
 const (
 	MaxLineas           = 200
-	MaxCantidadLinea    = 9999
+	MaxCantidadLinea    = 9999 * domain.UnaUnidad
 	MaxResultados       = 20
 	MinDigitosCodigo    = 6
 	MaxLongitudBusqueda = 120
@@ -34,6 +34,8 @@ var (
 	ErrSucursalInvalida     = errors.New("la sucursal no existe o está inactiva")
 	ErrCajaCerrada          = errors.New("la caja elegida ya se cerró; vuelve a cobrar con la caja abierta")
 	ErrElegirCaja           = errors.New("hay varias cajas abiertas; elige en cuál cobras")
+	ErrImporteCero          = errors.New("la cantidad de un producto es tan pequeña que su importe es $0.00")
+	ErrVentaPorCambio       = errors.New("un producto de esta venta ya se vende con otra medida; no se puede regresar al inventario")
 	ErrReferenciaLarga      = errors.New("la referencia es demasiado larga")
 )
 
@@ -43,7 +45,8 @@ type ProductoVendible struct {
 	Nombre            string          `json:"nombre"`
 	CodigoBarras      *string         `json:"codigo_barras"`
 	Precio            venta.Centavos  `json:"precio"`
-	Existencia        int             `json:"existencia"`
+	VentaPor          string          `json:"venta_por"`
+	Existencia        domain.Cantidad `json:"existencia"`
 	Agotado           bool            `json:"agotado"`
 	ExistenciaBaja    bool            `json:"existencia_baja"`
 	Costo             *venta.Centavos `json:"costo,omitempty"`
@@ -58,7 +61,8 @@ type ResultadoBusqueda struct {
 
 type LineaInput struct {
 	ProductoNegocioID string `json:"producto_negocio_id"`
-	Cantidad          int    `json:"cantidad"`
+	// Cantidad en piezas o, a granel, en kilos, litros o metros con hasta tres decimales.
+	Cantidad domain.Cantidad `json:"cantidad"`
 }
 
 type RegistrarInput struct {
@@ -76,7 +80,7 @@ type RegistrarInput struct {
 // LineaSolicitada es una línea validada y agrupada por producto.
 type LineaSolicitada struct {
 	ProductoNegocioID uuid.UUID
-	Cantidad          int
+	Cantidad          domain.Cantidad
 }
 
 type RegistrarComando struct {

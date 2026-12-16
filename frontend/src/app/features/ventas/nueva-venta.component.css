@@ -366,6 +366,32 @@
   font-size: 12px;
 }
 
+.cantidad--peso {
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cantidad--peso:hover {
+  background: var(--surface-hover);
+}
+
+.cantidad--peso:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+
+.cantidad--peso .pi {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .cantidad output {
   min-width: 28px;
   color: var(--text);

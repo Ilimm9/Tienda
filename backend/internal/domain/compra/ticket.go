@@ -43,7 +43,11 @@ func (d *CompraProveedorDetalle) CalcularImporte() error {
 		base = d.Subtotal
 	}
 	d.CostoEmpaque = Money(d.CostoEmpaque)
-	d.CostoPieza = Money4(base / float64(d.TotalPiezas))
+	unidades := float64(d.TotalPiezas)
+	if d.CantidadMilesimas != nil {
+		unidades = d.CantidadMilesimas.Stock()
+	}
+	d.CostoPieza = Money4(base / unidades)
 	d.Descuento = Money(d.Descuento)
 	return nil
 }

@@ -16,6 +16,8 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
 import { TicketImpresoComponent } from './ticket-impreso.component';
+import { esGranel } from '../../shared/medida';
+import { cantidadVendida, precioVendido } from './venta-calculos';
 import { fechaHoraLarga, horaVenta } from './venta-fechas';
 import {
   ErrorVenta,
@@ -36,6 +38,11 @@ const formatoDinero = new Intl.NumberFormat('es-MX', { style: 'currency', curren
   styleUrls: ['./ventas-colores.css', './ticket-venta.component.css'],
 })
 export class TicketVentaComponent {
+  readonly cantidadVendida = cantidadVendida;
+  readonly precioVendido = precioVendido;
+  readonly conGranel = computed(() =>
+    (this.venta()?.lineas ?? []).some((linea) => esGranel(linea.venta_por)),
+  );
   readonly motivos = MOTIVOS_CANCELACION;
   readonly formasPago = FORMAS_PAGO;
   private readonly service = inject(VentasService);

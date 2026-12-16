@@ -59,7 +59,7 @@ func Init(db *gorm.DB) error {
 		&domain.ProductoUnidad{}, &domain.ProductoNegocio{}, &domain.ProductoSKUConsecutivo{}, &domain.Impuesto{},
 		&domain.ProductoImpuesto{}, &domain.InventarioSucursal{}, &domain.Proveedor{},
 		&domain.ProductoProveedor{}, &domain.Lote{}, &domain.MovimientoInventario{},
-		&compradomain.CompraProveedor{}, &compradomain.CompraProveedorDetalle{}, &compradomain.CompraProveedorEvento{},
+		&compradomain.CompraProveedor{}, &compradomain.CompraProveedorDetalle{}, &compradomain.CompraProveedorEvento{}, &compradomain.CompraFolioConsecutivo{},
 		&preciodomain.Propuesta{}, &preciodomain.PrecioSucursal{}, &preciodomain.HistorialCostoPrecioSucursal{}, &preciodomain.ConfiguracionSucursal{},
 		&cajadomain.Caja{}, &cajadomain.CajaUsuario{}, &cajadomain.Sesion{}, &cajadomain.Movimiento{},
 		&ventadomain.Venta{}, &ventadomain.VentaLinea{}, &ventadomain.VentaFolioConsecutivo{},
@@ -152,7 +152,9 @@ func Init(db *gorm.DB) error {
 		`ALTER TABLE ventas DROP CONSTRAINT IF EXISTS chk_ventas_estado`,
 		`ALTER TABLE ventas ADD CONSTRAINT chk_ventas_estado CHECK (estado IN ('PAGADA', 'CANCELADA') AND forma_pago IN ('EFECTIVO', 'TARJETA', 'TRANSFERENCIA'))`,
 		`ALTER TABLE venta_lineas DROP CONSTRAINT IF EXISTS chk_venta_lineas_cantidad`,
-		`ALTER TABLE venta_lineas ADD CONSTRAINT chk_venta_lineas_cantidad CHECK (cantidad > 0 AND precio_unitario_centavos >= 0 AND importe_centavos = precio_unitario_centavos * cantidad)`,
+		`ALTER TABLE venta_lineas ADD CONSTRAINT chk_venta_lineas_cantidad CHECK (cantidad > 0 AND precio_unitario_centavos >= 0 AND CASE
+			WHEN cantidad_milesimas IS NULL THEN importe_centavos = precio_unitario_centavos * cantidad
+			ELSE cantidad = 1 AND cantidad_milesimas > 0 AND importe_centavos = div(precio_unitario_centavos::numeric * cantidad_milesimas + 500, 1000) END)`,
 		`CREATE INDEX IF NOT EXISTS idx_ventas_negocio_creado ON ventas (negocio_id, creado_en DESC)`,
 		// Caja: un nombre por sucursal y una sola sesión abierta por caja.
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_cajas_sucursal_nombre ON cajas (sucursal_id, lower(nombre))`,

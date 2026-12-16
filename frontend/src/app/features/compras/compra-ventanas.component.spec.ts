@@ -194,4 +194,50 @@ describe('CompraVentanasComponent', () => {
       expect.objectContaining({ total_documento: null, folio_documento: 'NUEVO' }),
     );
   });
+
+  it('cambia a sin comprobante: quita los impuestos y no manda folio', async () => {
+    const fixture = await abrir('editar', vista({ total_documento: 601.34, renglones: [fila('1')] }));
+    const component = fixture.componentInstance;
+    component.cambiarTipo('SIN_COMPROBANTE');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('no se separan impuestos');
+    expect(fixture.nativeElement.textContent).toContain('Total pagado');
+    component.guardarEdicion();
+    expect(service.edit).toHaveBeenCalledWith(
+      'n-1',
+      'c-1',
+      expect.objectContaining({
+        tipo_documento: 'SIN_COMPROBANTE',
+        folio_documento: '',
+        detalles: [expect.objectContaining({ tasa_ieps: 0, tasa_iva: 0 })],
+      }),
+    );
+  });
+
+  it('de sin comprobante a ticket pide el folio impreso', async () => {
+    const compra = vista({ tipo_documento: 'SIN_COMPROBANTE', folio_documento: 'SC-000001', ieps: 0, iva: 0 });
+    const component = (await abrir('editar', compra)).componentInstance;
+    expect(component.titulo()).toBe('Editar Sin comprobante SC-000001');
+    component.cambiarTipo('TICKET');
+    component.guardarEdicion();
+    expect(component.error()).toBe('El folio es obligatorio.');
+    component.cambiarEncabezado('folio_documento', 'A-55');
+    component.guardarEdicion();
+    expect(service.edit).toHaveBeenCalledWith('n-1', 'c-1', expect.objectContaining({ folio_documento: 'A-55' }));
+  });
+
+  it('corrige los kilos recibidos y no los manda vacíos', async () => {
+    const kilos = fila('1', { venta_por: 'KILO', cantidad_recibida: 48.5, cantidad_empaques: 1, piezas_buenas: 1 });
+    const fixture = await abrir('editar', vista({ renglones: [kilos, fila('2')] }));
+    const component = fixture.componentInstance;
+    expect(component.recibido()).toBe('24 piezas · 48.500 kg');
+    component.cambiarRenglon(0, { recibida: 0 });
+    component.guardarEdicion();
+    expect(service.edit).not.toHaveBeenCalled();
+    expect(component.error()).toContain('Producto 1');
+    component.cambiarRenglon(0, { recibida: 47.25 });
+    component.guardarEdicion();
+    const [, , request] = service.edit.mock.calls[0] as unknown as [string, string, { detalles: { cantidad_recibida?: number }[] }];
+    expect(request.detalles.map((d) => d.cantidad_recibida)).toEqual([47.25, undefined]);
+  });
 });

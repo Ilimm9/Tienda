@@ -11,18 +11,24 @@ import (
 
 // ProductoReporte agrupa lo vendido de un producto por una persona.
 type ProductoReporte struct {
-	ProductoNegocioID uuid.UUID      `json:"producto_negocio_id"`
-	Nombre            string         `json:"nombre"`
-	Piezas            int            `json:"piezas"`
-	Vendido           venta.Centavos `json:"vendido"`
+	ProductoNegocioID uuid.UUID `json:"producto_negocio_id"`
+	Nombre            string    `json:"nombre"`
+	VentaPor          string    `json:"venta_por"`
+	// Cantidad en piezas o en la medida de VentaPor.
+	Cantidad domain.Cantidad `json:"cantidad"`
+	Vendido  venta.Centavos  `json:"vendido"`
 	// Utilidad solo se envía con `ventas.ver_costos`; suma las piezas con costo conocido.
 	Utilidad *venta.Centavos `json:"utilidad,omitempty"`
 }
 
 // TotalesReporte cuenta solo ventas pagadas; las cancelaciones van aparte.
 type TotalesReporte struct {
-	Tickets       int             `json:"tickets"`
+	Tickets int `json:"tickets"`
+	// Piezas cuenta cada renglón a granel como un artículo; sus cantidades van en Kilos, Litros y Metros.
 	Piezas        int             `json:"piezas"`
+	Kilos         domain.Cantidad `json:"kilos"`
+	Litros        domain.Cantidad `json:"litros"`
+	Metros        domain.Cantidad `json:"metros"`
 	Vendido       venta.Centavos  `json:"vendido"`
 	Efectivo      venta.Centavos  `json:"efectivo"`
 	Tarjeta       venta.Centavos  `json:"tarjeta"`
@@ -122,9 +128,24 @@ func (s *ReporteService) armar(negocioID uuid.UUID, sucursales []uuid.UUID, peri
 	return reporte, tickets, nil
 }
 
+// SumarMedida acumula lo vendido a granel en su medida.
+func (t *TotalesReporte) SumarMedida(ventaPor string, cantidad domain.Cantidad) {
+	switch ventaPor {
+	case domain.VentaPorKilo:
+		t.Kilos += cantidad
+	case domain.VentaPorLitro:
+		t.Litros += cantidad
+	case domain.VentaPorMetro:
+		t.Metros += cantidad
+	}
+}
+
 func (t *TotalesReporte) sumar(otro TotalesReporte) {
 	t.Tickets += otro.Tickets
 	t.Piezas += otro.Piezas
+	t.Kilos += otro.Kilos
+	t.Litros += otro.Litros
+	t.Metros += otro.Metros
 	t.Vendido += otro.Vendido
 	t.Efectivo += otro.Efectivo
 	t.Tarjeta += otro.Tarjeta

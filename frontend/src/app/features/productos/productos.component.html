@@ -147,7 +147,7 @@
       </div>
 
       <div class="tabla-desplazable">
-        <table class="tabla min-w-[960px]">
+        <table class="tabla min-w-[920px]">
           <thead>
             <tr>
               <th scope="col">Producto</th>
@@ -199,10 +199,10 @@
                   @if (conVariantes) {
                     <span class="tenue font-normal">Por variante</span>
                   } @else {
-                    {{ product.precio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+                    {{ product.precio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}{{ esGranel(product.venta_por) ? '/' + simboloVenta(product.venta_por) : '' }}
                   }
                 </td>
-                <td class="derecha tabular-nums">{{ conVariantes ? variantStockTotal(product) : product.stock }} und.</td>
+                <td class="derecha tabular-nums">{{ conVariantes ? variantStockTotal(product) + ' und.' : textoStock(product) }}</td>
                 <td>
                   <span class="pastilla" [class]="statusPill(product.estado)">{{ product.estado || 'Sin estado' }}</span>
                 </td>
@@ -211,6 +211,11 @@
                     <button *appPuede="P.catalogoGestionar" type="button" class="icono-accion" title="Editar" [attr.aria-label]="'Editar ' + product.nombre" (click)="navigateToEdit(product)">
                       <i class="pi pi-pencil" aria-hidden="true"></i>
                     </button>
+                    @if (!conVariantes) {
+                      <button *appPuede="P.inventarioAjustar" type="button" class="icono-accion" title="Registrar merma" [attr.aria-label]="'Registrar merma de ' + product.nombre" [disabled]="product.stock <= 0" (click)="abrirMerma(product)">
+                        <i class="pi pi-minus-circle" aria-hidden="true"></i>
+                      </button>
+                    }
                     <button
                       *appPuede="P.catalogoGestionar"
                       type="button"
@@ -242,7 +247,11 @@
                     <td class="derecha tabular-nums">{{ variant.precio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</td>
                     <td class="derecha tabular-nums">{{ variant.stock }} und.</td>
                     <td></td>
-                    <td></td>
+                    <td class="derecha">
+                      <button *appPuede="P.inventarioAjustar" type="button" class="icono-accion" title="Registrar merma" [attr.aria-label]="'Registrar merma de ' + variantAttributes(variant)" [disabled]="variant.stock <= 0" (click)="abrirMerma(product, variant)">
+                        <i class="pi pi-minus-circle" aria-hidden="true"></i>
+                      </button>
+                    </td>
                   </tr>
                 }
               }
@@ -390,6 +399,31 @@
               <small class="ayuda">El producto ya tiene variantes; no puede volver a ser simple.</small>
             }
           </div>
+
+          @if (!productForm.controls.tiene_variantes.value) {
+            <div class="campo-bloque">
+              <span class="etiqueta" id="pf-venta-por">Se vende por <span class="obligatorio" aria-hidden="true">*</span></span>
+              <div class="pf-medidas" role="radiogroup" aria-labelledby="pf-venta-por">
+                @for (forma of formasVenta; track forma.valor) {
+                  <label class="pf-tipo" [class.is-elegido]="productForm.controls.venta_por.value === forma.valor" [class.is-bloqueado]="ventaPorBloqueada()">
+                    <input
+                      type="radio"
+                      name="pf-venta-por"
+                      [checked]="productForm.controls.venta_por.value === forma.valor"
+                      [disabled]="ventaPorBloqueada()"
+                      (change)="elegirVentaPor(forma.valor)"
+                    />
+                    <span><strong>{{ forma.texto }}</strong></span>
+                  </label>
+                }
+              </div>
+              @if (ventaPorBloqueada()) {
+                <small class="ayuda">Para cambiarlo, el stock debe estar en 0 en todas las sucursales.</small>
+              } @else if (granel()) {
+                <small class="ayuda">El precio, el costo y el stock son{{ porUnidad() }}. Al vender se escribe la cantidad exacta.</small>
+              }
+            </div>
+          }
         </section>
 
         <section class="pf-seccion" aria-labelledby="pf-datos">
@@ -535,7 +569,7 @@
           <h3 id="pf-precio" class="pf-seccion__titulo">Precio e inventario</h3>
           <div class="pf-rejilla">
             <div class="campo-bloque" [class.field--error]="hasError('costo_proveedor')">
-              <label class="etiqueta" for="pf-costo">Costo proveedor <span class="obligatorio" aria-hidden="true">*</span></label>
+              <label class="etiqueta" for="pf-costo">Costo proveedor{{ porUnidad() }} <span class="obligatorio" aria-hidden="true">*</span></label>
               <span class="pf-moneda">
                 <span aria-hidden="true">$</span>
                 <input id="pf-costo" class="campo tabular-nums" type="number" formControlName="costo_proveedor" min="0" step="0.0001" placeholder="0.00" aria-required="true" [attr.aria-invalid]="hasError('costo_proveedor')" />
@@ -545,7 +579,7 @@
               }
             </div>
             <div class="campo-bloque" [class.field--error]="hasError('precio_venta')">
-              <label class="etiqueta" for="pf-precio-base">Precio base <span class="obligatorio" aria-hidden="true">*</span></label>
+              <label class="etiqueta" for="pf-precio-base">Precio base{{ porUnidad() }} <span class="obligatorio" aria-hidden="true">*</span></label>
               <span class="pf-moneda">
                 <span aria-hidden="true">$</span>
                 <input id="pf-precio-base" class="campo tabular-nums" type="number" formControlName="precio_venta" min="0" step="0.01" placeholder="0.00" aria-required="true" [attr.aria-invalid]="hasError('precio_venta')" />
@@ -580,11 +614,11 @@
             <div class="pf-rejilla">
               <div class="campo-bloque" [class.field--error]="hasError('stock_inicial')">
                 <label class="etiqueta" for="pf-stock">{{ editingProduct() ? 'Stock actual' : 'Stock inicial' }} <span class="obligatorio" aria-hidden="true">*</span></label>
-                <input id="pf-stock" class="campo tabular-nums" type="number" formControlName="stock_inicial" min="0" placeholder="0" aria-required="true" />
+                <input id="pf-stock" class="campo tabular-nums" type="number" formControlName="stock_inicial" min="0" [attr.step]="granel() ? 0.001 : 1" placeholder="0" aria-required="true" />
                 @if (editingProduct()) {
-                  <small class="ayuda">El stock corresponde a la sucursal activa.</small>
+                  <small class="ayuda">{{ granel() ? unidadesStock() + ' en' : 'El stock corresponde a' }} la sucursal activa.</small>
                 } @else {
-                  <small class="ayuda">Piezas en la sucursal activa.</small>
+                  <small class="ayuda">{{ unidadesStock() }} en la sucursal activa.</small>
                 }
               </div>
               @if (editingProduct()) {
@@ -796,6 +830,7 @@
             <p>
               <strong>{{ existente.nombre }}</strong> ya está en el catálogo del negocio, pero no en esta sucursal.
               Puedes agregarlo con el precio, costo y stock que capturaste, sin duplicarlo.
+              Conserva cómo se vende hoy: revisa que el precio y el stock estén en esa misma unidad.
             </p>
             <button class="boton boton--compacto" type="button" [disabled]="agregandoASucursal()" (click)="agregarExistenteASucursal()">
               {{ agregandoASucursal() ? 'Agregando...' : 'Agregar a esta sucursal' }}
@@ -982,4 +1017,14 @@
       }
     </ng-container>
   </app-modal>
+}
+
+@if (merma(); as producto) {
+  <app-merma-ventana
+    [negocioId]="negocioActivoId()"
+    [sucursalId]="sucursalActivaId()"
+    [producto]="producto"
+    (cerrar)="merma.set(null)"
+    (listo)="mermaRegistrada()"
+  />
 }

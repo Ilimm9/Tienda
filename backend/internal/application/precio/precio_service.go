@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"tienda/backend/internal/domain"
 	"tienda/backend/internal/domain/precio"
 )
 
@@ -20,19 +21,22 @@ type PropuestaResumen struct {
 	FechaRecepcion time.Time `json:"fecha_recepcion"`
 	TotalCompra    float64   `json:"total_compra"`
 	// Datos del renglón para la nota.
-	CodigoBarras        *string `json:"codigo_barras"`
-	Unidad              string  `json:"unidad"`
-	CantidadEmpaques    int     `json:"cantidad_empaques"`
-	PiezasDanadas       int     `json:"piezas_danadas"`
-	PiezasFaltantes     int     `json:"piezas_faltantes"`
-	Descuento           float64 `json:"descuento"`
-	ImpuestosPorRenglon bool    `json:"impuestos_por_renglon"`
-	TasaIEPS            float64 `json:"tasa_ieps"`
-	TasaIVA             float64 `json:"tasa_iva"`
-	CompraIEPS          float64 `json:"compra_ieps"`
-	CompraIVA           float64 `json:"compra_iva"`
-	ProductoNuevo       bool    `json:"producto_nuevo"`
-	Nota                string  `json:"nota"`
+	CodigoBarras     *string `json:"codigo_barras"`
+	Unidad           string  `json:"unidad"`
+	CantidadEmpaques int     `json:"cantidad_empaques"`
+	VentaPor         string  `json:"venta_por"`
+	// CantidadRecibida son piezas buenas o kilos, litros o metros.
+	CantidadRecibida    domain.Cantidad `json:"cantidad_recibida"`
+	PiezasDanadas       int             `json:"piezas_danadas"`
+	PiezasFaltantes     int             `json:"piezas_faltantes"`
+	Descuento           float64         `json:"descuento"`
+	ImpuestosPorRenglon bool            `json:"impuestos_por_renglon"`
+	TasaIEPS            float64         `json:"tasa_ieps"`
+	TasaIVA             float64         `json:"tasa_iva"`
+	CompraIEPS          float64         `json:"compra_ieps"`
+	CompraIVA           float64         `json:"compra_iva"`
+	ProductoNuevo       bool            `json:"producto_nuevo"`
+	Nota                string          `json:"nota"`
 }
 
 // AutorizarRenglonInput es un renglón de «Validar ticket».

@@ -49,4 +49,23 @@ describe('VentasService', () => {
     localStorage.setItem('tienda.venta.borrador.n1.s1', '{dañado');
     expect(service.leerBorrador('n1', 's1')).toEqual([]);
   });
+
+  it('conserva borradores anteriores por pieza y los kilos con tres decimales', () => {
+    const service = TestBed.inject(VentasService);
+    const base = {
+      productoNegocioId: 'p1',
+      nombre: 'Jitomate',
+      codigoBarras: null,
+      precioCentavos: 3200,
+      costoCentavos: null,
+      existencia: 48.5,
+      existenciaBaja: false,
+    };
+    const guardar = (lineas: unknown[]) =>
+      localStorage.setItem('tienda.venta.borrador.n1.s1', JSON.stringify(lineas));
+    const kilos = { ...base, ventaPor: 'KILO', cantidad: 0.35 };
+    const vieja = { ...base, existencia: 3, cantidad: 2 };
+    guardar([kilos, vieja, { ...vieja, cantidad: 1.5 }, { ...kilos, cantidad: 0.12345 }]);
+    expect(service.leerBorrador('n1', 's1')).toEqual([kilos, vieja]);
+  });
 });

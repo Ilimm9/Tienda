@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	compraapp "tienda/backend/internal/application/compra"
+	"tienda/backend/internal/domain"
 	compradomain "tienda/backend/internal/domain/compra"
 
 	"github.com/xuri/excelize/v2"
@@ -139,11 +140,17 @@ func escribirRenglon(f *excelize.File, e estilos, fila int, ticket string, compr
 	if compra.Estado == compradomain.EstadoSuspendida {
 		estado = "Suspendida"
 	}
+	unidad, porEmpaque := r.Unidad, any(r.PiezasPorEmpaque)
+	if domain.EsGranel(r.VentaPor) {
+		// A granel las columnas de piezas llevan kilos, litros o metros.
+		unidad += " (" + domain.SimboloVenta(r.VentaPor) + ")"
+		porEmpaque = compradomain.Money4(r.TotalPiezas.Stock() / float64(max(r.CantidadEmpaques, 1)))
+	}
 	valores := map[string]any{
 		"A": ticket, "B": compra.FechaRecepcion, "C": r.Codigo, "D": r.Producto, "E": compra.Proveedor, "F": ieps,
-		"G": r.Subtotal, "H": compradomain.Money(r.Subtotal + r.IEPS), "I": r.CantidadEmpaques, "J": r.Unidad, "K": r.PiezasPorEmpaque,
-		"L": r.TotalPiezas, "N": r.CostoFinal, "T": nuevo, "U": nombreNuevo, "V": r.Contenido, "X": r.PiezasDanadas,
-		"Y": r.PiezasFaltantes, "Z": r.PiezasBuenas, "AA": r.Descuento, "AB": r.IVA, "AC": r.EstadoValidacion, "AD": estado, "AF": r.CostoEmpaque, "AG": r.CajaSurtida,
+		"G": r.Subtotal, "H": compradomain.Money(r.Subtotal + r.IEPS), "I": r.CantidadEmpaques, "J": unidad, "K": porEmpaque,
+		"L": r.TotalPiezas.Stock(), "N": r.CostoFinal, "T": nuevo, "U": nombreNuevo, "V": r.Contenido, "X": r.PiezasDanadas,
+		"Y": r.PiezasFaltantes, "Z": r.PiezasBuenas.Stock(), "AA": r.Descuento, "AB": r.IVA, "AC": r.EstadoValidacion, "AD": estado, "AF": r.CostoEmpaque, "AG": r.CajaSurtida,
 	}
 	opcionales := map[string]*float64{"AE": r.ImporteRenglon, "AH": compra.TotalDocumento, "O": r.CostoAnterior, "R": r.PrecioAnterior, "S": r.PrecioNuevo, "W": r.PrecioAutorizado}
 	for col, value := range opcionales {

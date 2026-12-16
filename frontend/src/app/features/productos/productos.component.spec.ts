@@ -314,6 +314,28 @@ describe('ProductosComponent', () => {
     return body;
   };
 
+  it('con existencias no deja cambiar cómo se vende y con stock 0 sí', () => {
+    abrirEdicion(cafe);
+    expect(component.ventaPorBloqueada()).toBe(true);
+    component.elegirVentaPor('KILO');
+    expect(component.productForm.controls.venta_por.value).toBe('PIEZA');
+
+    abrirEdicion({ ...cafe, stock: 0, inventario: [{ sucursal_id: 'otra', sucursal: 'Otra', stock: 2 }] });
+    expect(component.ventaPorBloqueada()).toBe(true);
+
+    abrirEdicion({ ...cafe, stock: 0 });
+    component.elegirVentaPor('KILO');
+    expect(component.porUnidad()).toBe(' por kg');
+    expect(guardarEdicion().venta_por).toBe('KILO');
+  });
+
+  it('un producto con variantes siempre es por pieza', () => {
+    component.elegirVentaPor('LITRO');
+    expect(component.granel()).toBe(true);
+    component.elegirTipo(true);
+    expect(component.granel()).toBe(false);
+  });
+
   it('envía el precio editado con la sucursal activa y el motivo opcional', () => {
     abrirEdicion(cafe);
     expect(component.mostrarMotivoPrecio()).toBe(false);

@@ -19,13 +19,11 @@ import (
 // Edit cambia el documento y, si ningún costo está validado, los productos. Todo en una transacción;
 // cada diferencia de piezas agrega un movimiento COMPRA_AJUSTE y el COMPRA_ENTRADA original no se toca.
 func (r *Repository) Edit(businessID, userID, purchaseID uuid.UUID, input compraapp.EditarCompraInput) (compradomain.CompraProveedor, error) {
-	if input.TipoDocumento != compradomain.DocumentoTicket && input.TipoDocumento != compradomain.DocumentoFactura {
-		return compradomain.CompraProveedor{}, errors.New("el tipo de documento no es válido")
+	folio, err := compradomain.ValidarDocumento(input.TipoDocumento, input.FolioDocumento)
+	if err != nil {
+		return compradomain.CompraProveedor{}, err
 	}
-	folio := strings.TrimSpace(input.FolioDocumento)
-	if folio == "" {
-		return compradomain.CompraProveedor{}, errors.New("el folio es obligatorio")
-	}
+	sinComprobante := input.TipoDocumento == compradomain.DocumentoSinComprobante
 	if !validPayment(input.FormaPago) {
 		return compradomain.CompraProveedor{}, errors.New("la forma de pago no es válida")
 	}
@@ -50,6 +48,17 @@ func (r *Repository) Edit(businessID, userID, purchaseID uuid.UUID, input compra
 			return err
 		}
 		before := snapshot(purchase)
+		eraSinComprobante := purchase.TipoDocumento == compradomain.DocumentoSinComprobante
+		switch {
+		case sinComprobante && eraSinComprobante:
+			folio = purchase.FolioDocumento
+		case sinComprobante:
+			if folio, err = siguienteFolio(tx, businessID); err != nil {
+				return err
+			}
+		case eraSinComprobante && folio == purchase.FolioDocumento:
+			return errors.New("escribe el folio impreso en el comprobante")
+		}
 		var duplicated int64
 		if err := tx.Model(&compradomain.CompraProveedor{}).Where("negocio_id = ? AND proveedor_id = ? AND tipo_documento = ? AND folio_documento = ? AND id <> ?", businessID, purchase.ProveedorID, input.TipoDocumento, folio, purchase.ID).Count(&duplicated).Error; err != nil {
 			return err
@@ -60,6 +69,16 @@ func (r *Repository) Edit(businessID, userID, purchaseID uuid.UUID, input compra
 		if input.Detalles != nil {
 			if err := r.editDetails(tx, businessID, userID, &purchase, input); err != nil {
 				return err
+			}
+		}
+		// Con costos ya validados los impuestos no se pueden cambiar; solo se corrige el documento.
+		if sinComprobante && purchase.Impuestos != 0 {
+			authorized, err := costosValidados(tx, purchase.ID)
+			if err != nil {
+				return err
+			}
+			if authorized == 0 {
+				return errSinComprobanteImpuestos
 			}
 		}
 		documento := input.TotalDocumento
@@ -95,10 +114,17 @@ type cambioRenglon struct {
 	fila     compraapp.CrearDetalleInput
 }
 
+// costosValidados cuenta los costos de la compra que ya se autorizaron.
+func costosValidados(tx *gorm.DB, purchaseID uuid.UUID) (int64, error) {
+	var total int64
+	err := tx.Table("propuestas_costo_precio p").Joins("JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id").
+		Where("d.compra_id = ? AND p.estado = ?", purchaseID, preciodomain.EstadoAutorizada).Count(&total).Error
+	return total, err
+}
+
 func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purchase *compradomain.CompraProveedor, input compraapp.EditarCompraInput) error {
-	var authorized int64
-	if err := tx.Table("propuestas_costo_precio p").Joins("JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id").
-		Where("d.compra_id = ? AND p.estado = ?", purchase.ID, preciodomain.EstadoAutorizada).Count(&authorized).Error; err != nil {
+	authorized, err := costosValidados(tx, purchase.ID)
+	if err != nil {
 		return err
 	}
 	if authorized > 0 {
@@ -219,8 +245,10 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 			if err := r.createPriceProposal(tx, *purchase, detail); err != nil {
 				return err
 			}
-			if err := rememberRates(tx, detail); err != nil {
-				return err
+			if input.TipoDocumento != compradomain.DocumentoSinComprobante {
+				if err := rememberRates(tx, detail); err != nil {
+					return err
+				}
 			}
 		default:
 			detail := activos[activo]
@@ -228,8 +256,10 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 			if err := r.updateDetail(tx, *purchase, *cambio.anterior, detail, userID); err != nil {
 				return err
 			}
-			if err := rememberRates(tx, detail); err != nil {
-				return err
+			if input.TipoDocumento != compradomain.DocumentoSinComprobante {
+				if err := rememberRates(tx, detail); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -239,14 +269,17 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 // updateDetail guarda el renglón editado, ajusta el stock por la diferencia y actualiza lote y propuesta.
 func (r *Repository) updateDetail(tx *gorm.DB, purchase compradomain.CompraProveedor, before, after compradomain.CompraProveedorDetalle, userID uuid.UUID) error {
 	cost := compradomain.CostoFinal(purchase, after)
-	delta := float64(after.PiezasBuenas - before.PiezasBuenas)
+	if err := mismaMedida(tx, before); err != nil {
+		return err
+	}
+	delta := (after.Entrada() - before.Entrada()).Stock()
 	if delta != 0 {
 		if err := moveStock(tx, purchase, after, delta, compradomain.MovimientoCompraAjuste, &cost, userID, nil); err != nil {
 			return err
 		}
 	}
 	if after.LoteID != nil {
-		if err := tx.Model(&domain.Lote{}).Where("id = ?", *after.LoteID).Updates(map[string]any{"cantidad_inicial": float64(after.PiezasBuenas),
+		if err := tx.Model(&domain.Lote{}).Where("id = ?", *after.LoteID).Updates(map[string]any{"cantidad_inicial": after.Entrada().Stock(),
 			"cantidad_actual": gorm.Expr("GREATEST(cantidad_actual + ?, 0)", delta), "costo_unitario": cost, "numero_lote": after.NumeroLote, "fecha_caducidad": after.FechaCaducidad}).Error; err != nil {
 			return err
 		}
@@ -268,10 +301,10 @@ func (r *Repository) updateDetail(tx *gorm.DB, purchase compradomain.CompraProve
 // removeDetail cancela un renglón: salen sus piezas, baja su lote y su propuesta pasa a CANCELADA.
 func (r *Repository) removeDetail(tx *gorm.DB, purchase compradomain.CompraProveedor, detail compradomain.CompraProveedorDetalle, userID uuid.UUID) error {
 	cost := compradomain.CostoFinal(purchase, detail)
-	if err := moveStock(tx, purchase, detail, -float64(detail.PiezasBuenas), compradomain.MovimientoCompraAjuste, &cost, userID, nil); err != nil {
+	if err := moveStock(tx, purchase, detail, -detail.Entrada().Stock(), compradomain.MovimientoCompraAjuste, &cost, userID, nil); err != nil {
 		return err
 	}
-	if err := changeLot(tx, detail, -float64(detail.PiezasBuenas)); err != nil {
+	if err := changeLot(tx, detail, -detail.Entrada().Stock()); err != nil {
 		return err
 	}
 	if err := tx.Model(&compradomain.CompraProveedorDetalle{}).Where("id = ?", detail.ID).Update("cancelado", true).Error; err != nil {
@@ -304,10 +337,10 @@ func (r *Repository) Suspend(businessID, userID, purchaseID uuid.UUID, motivo st
 		before := snapshot(purchase)
 		for _, detail := range purchase.Detalles {
 			cost := compradomain.CostoFinal(purchase, detail)
-			if err := moveStock(tx, purchase, detail, -float64(detail.PiezasBuenas), compradomain.MovimientoCompraSuspension, &cost, userID, &motivo); err != nil {
+			if err := moveStock(tx, purchase, detail, -detail.Entrada().Stock(), compradomain.MovimientoCompraSuspension, &cost, userID, &motivo); err != nil {
 				return err
 			}
-			if err := changeLot(tx, detail, -float64(detail.PiezasBuenas)); err != nil {
+			if err := changeLot(tx, detail, -detail.Entrada().Stock()); err != nil {
 				return err
 			}
 		}
@@ -354,10 +387,10 @@ func (r *Repository) Reactivate(businessID, userID, purchaseID uuid.UUID, motivo
 		reason := trimPtr(&motivo)
 		for _, detail := range purchase.Detalles {
 			cost := compradomain.CostoFinal(purchase, detail)
-			if err := moveStock(tx, purchase, detail, float64(detail.PiezasBuenas), compradomain.MovimientoCompraReactivacion, &cost, userID, reason); err != nil {
+			if err := moveStock(tx, purchase, detail, detail.Entrada().Stock(), compradomain.MovimientoCompraReactivacion, &cost, userID, reason); err != nil {
 				return err
 			}
-			if err := changeLot(tx, detail, float64(detail.PiezasBuenas)); err != nil {
+			if err := changeLot(tx, detail, detail.Entrada().Stock()); err != nil {
 				return err
 			}
 		}
@@ -457,13 +490,13 @@ func ensureLots(tx *gorm.DB, purchase *compradomain.CompraProveedor) error {
 
 // checkStock rechaza la suspensión si algún producto ya no tiene las piezas que entraron; lista todos.
 func checkStock(tx *gorm.DB, purchase compradomain.CompraProveedor) error {
-	need := map[uuid.UUID]int{}
+	need := map[uuid.UUID]domain.Cantidad{}
 	order := []uuid.UUID{}
 	for _, detail := range purchase.Detalles {
 		if _, ok := need[detail.ProductoNegocioID]; !ok {
 			order = append(order, detail.ProductoNegocioID)
 		}
-		need[detail.ProductoNegocioID] += detail.PiezasBuenas
+		need[detail.ProductoNegocioID] += detail.Entrada()
 	}
 	missing := []string{}
 	for _, productID := range order {
@@ -471,8 +504,8 @@ func checkStock(tx *gorm.DB, purchase compradomain.CompraProveedor) error {
 		if err := tx.Raw(`SELECT COALESCE((SELECT stock_actual FROM inventario_sucursal WHERE sucursal_id = ? AND producto_negocio_id = ?), 0)`, purchase.SucursalID, productID).Scan(&stock).Error; err != nil {
 			return err
 		}
-		if stock < float64(need[productID]) {
-			missing = append(missing, fmt.Sprintf("%s (hay %g, salen %d)", productName(tx, productID), stock, need[productID]))
+		if domain.CantidadDeStock(stock) < need[productID] {
+			missing = append(missing, fmt.Sprintf("%s (hay %s, salen %s)", productName(tx, productID), domain.CantidadDeStock(stock).Numero(), need[productID].Numero()))
 		}
 	}
 	if len(missing) > 0 {
@@ -494,7 +527,10 @@ func moveStock(tx *gorm.DB, purchase compradomain.CompraProveedor, detail compra
 		return err
 	}
 	old := inventory.StockActual
-	next := old + delta
+	if err := mismaMedida(tx, detail); err != nil {
+		return err
+	}
+	next := (domain.CantidadDeStock(old) + domain.CantidadDeStock(delta)).Stock()
 	if next < 0 {
 		return fmt.Errorf("no hay existencias suficientes de %s: hay %g y salen %g; ya se vendieron piezas de esta compra", productName(tx, detail.ProductoNegocioID), old, -delta)
 	}

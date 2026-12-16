@@ -5,6 +5,8 @@ import { FeedbackService } from '../../shared/feedback/feedback.service';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { FiltroPeriodo, PeriodoComponent } from '../../shared/ui/periodo/periodo.component';
 import { guardarArchivo } from '../compras/compras.service';
+import { textoCantidad } from '../../shared/medida';
+import { medidasVendidas } from './venta-calculos';
 import { ReporteVentas } from './ventas.models';
 import { VentasService } from './ventas.service';
 
@@ -60,6 +62,8 @@ export class ReporteVentasComponent {
   readonly abierta = signal<string | null>(null);
   readonly conUtilidad = computed(() => this.reporte()?.totales.utilidad !== undefined);
   readonly columnas = computed(() => (this.conUtilidad() ? 10 : 9));
+  readonly medidas = medidasVendidas;
+  readonly textoCantidad = textoCantidad;
   private peticion?: Subscription;
 
   constructor() {

@@ -18,6 +18,9 @@ import { AgregarCatalogoComponent } from './agregar-catalogo.component';
 import { ImportReportComponent } from './import-report.component';
 import { ModalComponent } from '../../shared/ui/modal/modal.component';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
+import { esGranel, FORMAS_VENTA, simboloVenta, textoCantidad, unidadesVenta, VentaPor } from '../../shared/medida';
+import { MermaVentanaComponent } from '../inventario/merma-ventana.component';
+import { ProductoMerma } from '../inventario/mermas.service';
 import {
   CatalogOption,
   CreateUnitRequest,
@@ -61,6 +64,7 @@ type PageMode = 'list' | 'create' | 'edit' | 'import' | 'agregar';
     PuedeDirective,
     ImportReportComponent,
     AgregarCatalogoComponent,
+    MermaVentanaComponent,
     ModalComponent,
     CommonModule,
     FormsModule,
@@ -222,6 +226,7 @@ export class ProductosComponent {
     presentacion: ['', Validators.maxLength(100)],
     precio_venta: [0, [Validators.required, Validators.min(0)]],
     costo_proveedor: [0, [Validators.required, Validators.min(0)]],
+    venta_por: ['PIEZA' as VentaPor],
     stock_inicial: [0, [Validators.required, Validators.min(0)]],
     motivo_precio: ['', Validators.maxLength(200)],
   });
@@ -478,6 +483,7 @@ export class ProductosComponent {
       unidad_medida_id: product.unidad_medida_id ?? '',
       presentacion: product.presentacion ?? '',
       precio_venta: product.precio,
+      venta_por: product.venta_por ?? 'PIEZA',
       stock_inicial: currentStock,
       motivo_precio: '',
     });
@@ -1408,6 +1414,63 @@ export class ProductosComponent {
     this.onVariantsChanged();
   }
 
+  readonly formasVenta = FORMAS_VENTA;
+  readonly esGranel = esGranel;
+  readonly simboloVenta = simboloVenta;
+
+  /** El producto del formulario se vende por kilo, litro o metro. */
+  granel(): boolean {
+    const controls = this.productForm.controls;
+    return !controls.tiene_variantes.value && esGranel(controls.venta_por.value);
+  }
+
+  /** « por kg» en las etiquetas de costo y precio; vacío por pieza. */
+  porUnidad(): string {
+    return this.granel() ? ` por ${simboloVenta(this.productForm.controls.venta_por.value)}` : '';
+  }
+
+  unidadesStock(): string {
+    return this.granel() ? unidadesVenta(this.productForm.controls.venta_por.value) : 'Piezas';
+  }
+
+  /** Con existencias no se cambia: 50 piezas pasarían a ser 50 kilos. */
+  ventaPorBloqueada(): boolean {
+    const editing = this.editingProduct();
+    return !!editing && (editing.stock !== 0 || (editing.inventario ?? []).some((item) => item.stock !== 0));
+  }
+
+  elegirVentaPor(ventaPor: VentaPor): void {
+    const control = this.productForm.controls.venta_por;
+    if (this.ventaPorBloqueada() || control.value === ventaPor) return;
+    control.setValue(ventaPor);
+    control.markAsDirty();
+  }
+
+  /** «12 und.» o «48.500 kg». */
+  textoStock(product: ProductRow): string {
+    return esGranel(product.venta_por) ? textoCantidad(product.stock, product.venta_por) : `${product.stock} und.`;
+  }
+
+  readonly merma = signal<ProductoMerma | null>(null);
+  readonly negocioActivoId = computed(() => this.contexto.negocio()?.id ?? '');
+  readonly sucursalActivaId = computed(() => this.contexto.sucursal()?.id ?? '');
+
+  abrirMerma(product: ProductRow, variant?: ProductVariantRow): void {
+    this.merma.set({
+      id: product.id,
+      varianteId: variant?.id ?? null,
+      nombre: variant ? `${product.nombre} · ${this.variantAttributes(variant)}` : product.nombre,
+      ventaPor: product.venta_por ?? 'PIEZA',
+      existencia: variant?.stock ?? product.stock,
+    });
+  }
+
+  mermaRegistrada(): void {
+    this.merma.set(null);
+    this.feedback.success('Merma registrada');
+    this.loadProducts();
+  }
+
   /** Margen con el precio base y el costo del proveedor (gris si falta un dato). */
   margen(): { tono: 'gana' | 'pierde' | 'falta'; porcentaje: string; texto: string } {
     const costo = Number(this.productForm.controls.costo_proveedor.value);
@@ -1418,7 +1481,7 @@ export class ProductosComponent {
     const porcentaje = `${(((precio - costo) / costo) * 100).toFixed(1)}%`;
     const diferencia = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Math.abs(precio - costo));
     return precio >= costo
-      ? { tono: 'gana', porcentaje, texto: `Ganas ${diferencia} por pieza.` }
+      ? { tono: 'gana', porcentaje, texto: `Ganas ${diferencia} por ${this.granel() ? simboloVenta(this.productForm.controls.venta_por.value) : 'pieza'}.` }
       : { tono: 'pierde', porcentaje, texto: `Vendes ${diferencia} por debajo del costo.` };
   }
 
@@ -1576,6 +1639,7 @@ export class ProductosComponent {
     const value = this.productForm.getRawValue();
     const payload = {
       ...value,
+      venta_por: value.tiene_variantes ? ('PIEZA' as const) : value.venta_por,
       marca_id: value.marca_id || null,
       proveedor_id: value.proveedor_id || null,
       categoria_id: value.categoria_id || null,
@@ -1602,6 +1666,7 @@ export class ProductosComponent {
     const request = editing
       ? this.productosService.update(this.negocioID, editing.id, {
           nombre: payload.nombre,
+          venta_por: payload.venta_por,
           marca_id: payload.marca_id,
           proveedor_id: payload.proveedor_id,
           categoria_id: payload.categoria_id,

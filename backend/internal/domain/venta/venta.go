@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"tienda/backend/internal/domain"
+
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -70,11 +72,14 @@ type VentaLinea struct {
 	ProductoNegocioID uuid.UUID `gorm:"type:uuid;not null;index" json:"producto_negocio_id"`
 	CodigoBarras      *string   `gorm:"type:varchar(120)" json:"codigo_barras,omitempty"`
 	Nombre            string    `gorm:"type:varchar(300);not null" json:"nombre"`
-	Cantidad          int       `gorm:"not null" json:"cantidad"`
-	PrecioUnitario    Centavos  `gorm:"column:precio_unitario_centavos;type:bigint;not null" json:"precio_unitario"`
-	CostoUnitario     *Centavos `gorm:"column:costo_unitario_centavos;type:bigint" json:"costo_unitario,omitempty"`
-	Importe           Centavos  `gorm:"column:importe_centavos;type:bigint;not null" json:"importe"`
-	Orden             int       `gorm:"not null" json:"-"`
+	// Cantidad son piezas; a granel vale 1 y lo vendido está en CantidadMilesimas.
+	Cantidad          int              `gorm:"not null" json:"cantidad"`
+	VentaPor          string           `gorm:"type:varchar(10);not null;default:PIEZA" json:"venta_por"`
+	CantidadMilesimas *domain.Cantidad `gorm:"type:bigint" json:"cantidad_medida,omitempty"`
+	PrecioUnitario    Centavos         `gorm:"column:precio_unitario_centavos;type:bigint;not null" json:"precio_unitario"`
+	CostoUnitario     *Centavos        `gorm:"column:costo_unitario_centavos;type:bigint" json:"costo_unitario,omitempty"`
+	Importe           Centavos         `gorm:"column:importe_centavos;type:bigint;not null" json:"importe"`
+	Orden             int              `gorm:"not null" json:"-"`
 }
 
 // VentaFolioConsecutivo reserva el siguiente número de folio por negocio.
@@ -83,6 +88,14 @@ type VentaFolioConsecutivo struct {
 	NegocioID       uuid.UUID `gorm:"type:uuid;not null;uniqueIndex"`
 	SiguienteNumero int64     `gorm:"not null"`
 	ActualizadoEn   time.Time `gorm:"autoUpdateTime"`
+}
+
+// Vendido es la cantidad que salió del inventario, en piezas o en su medida.
+func (l VentaLinea) Vendido() domain.Cantidad {
+	if l.CantidadMilesimas != nil {
+		return *l.CantidadMilesimas
+	}
+	return domain.CantidadPiezas(l.Cantidad)
 }
 
 func (Venta) TableName() string                 { return "ventas" }
@@ -187,10 +200,15 @@ func MotivoCancelacion(codigo, detalle string) (string, error) {
 // ExistenciaInsuficienteError nombra el producto que ya no alcanza al confirmar.
 type ExistenciaInsuficienteError struct {
 	Producto   string
-	Disponible int
-	Solicitado int
+	VentaPor   string
+	Disponible domain.Cantidad
+	Solicitado domain.Cantidad
 }
 
 func (e *ExistenciaInsuficienteError) Error() string {
-	return fmt.Sprintf("Ya no hay existencias suficientes de %s: quedan %d y pediste %d", e.Producto, e.Disponible, e.Solicitado)
+	disponible, solicitado := e.Disponible.Numero(), e.Solicitado.Numero()
+	if domain.EsGranel(e.VentaPor) {
+		disponible, solicitado = e.Disponible.Texto(e.VentaPor), e.Solicitado.Texto(e.VentaPor)
+	}
+	return fmt.Sprintf("Ya no hay existencias suficientes de %s: quedan %s y pediste %s", e.Producto, disponible, solicitado)
 }

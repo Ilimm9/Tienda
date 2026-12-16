@@ -189,6 +189,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inventario/mermas',
+        canActivate: [contextoGuard, permisoGuard],
+        data: { breadcrumb: 'Mermas', permiso: PERMISOS.inventarioAjustar },
+        loadComponent: () =>
+          import('./features/inventario/mermas.component').then((module) => module.MermasComponent),
+      },
+      {
         path: 'compras',
         canActivate: [contextoGuard, permisoGuard],
         data: { breadcrumb: 'Compras', permiso: PERMISOS.compraVer },

@@ -317,6 +317,12 @@
   gap: 10px;
 }
 
+.pf-medidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
 .pf-tipo {
   display: flex;
   align-items: flex-start;

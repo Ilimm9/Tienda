@@ -41,26 +41,35 @@ func (c *Centavos) UnmarshalJSON(data []byte) error {
 
 // ParsePesos convierte "64", "64.5" o "64.50" a centavos; rechaza más de dos decimales y notación exponencial.
 func ParsePesos(texto string) (Centavos, error) {
+	valor, ok := parseDecimal(texto, 2)
+	if !ok {
+		return 0, ErrImporteInvalido
+	}
+	return Centavos(valor), nil
+}
+
+// parseDecimal convierte un texto decimal a un entero con `decimales` posiciones, sin pasar por flotantes.
+func parseDecimal(texto string, decimales int) (int64, bool) {
 	texto = strings.TrimSpace(texto)
 	negativo := strings.HasPrefix(texto, "-")
 	texto = strings.TrimPrefix(texto, "-")
 	entero, fraccion, conPunto := strings.Cut(texto, ".")
-	if entero == "" || !soloDigitos(entero) || (conPunto && (fraccion == "" || len(fraccion) > 2 || !soloDigitos(fraccion))) {
-		return 0, ErrImporteInvalido
+	if !soloDigitos(entero) || (conPunto && (len(fraccion) > decimales || !soloDigitos(fraccion))) {
+		return 0, false
 	}
-	for len(fraccion) < 2 {
-		fraccion += "0"
+	unidades, err := strconv.ParseInt(entero, 10, 64)
+	if err != nil || unidades > 1_000_000_000 {
+		return 0, false
 	}
-	pesos, err := strconv.ParseInt(entero, 10, 64)
-	if err != nil || pesos > 1_000_000_000 {
-		return 0, ErrImporteInvalido
+	fraccion += strings.Repeat("0", decimales-len(fraccion))
+	total, err := strconv.ParseInt(strconv.FormatInt(unidades, 10)+fraccion, 10, 64)
+	if err != nil {
+		return 0, false
 	}
-	centavos, _ := strconv.ParseInt(fraccion, 10, 64)
-	total := Centavos(pesos*100 + centavos)
 	if negativo {
 		total = -total
 	}
-	return total, nil
+	return total, true
 }
 
 func soloDigitos(texto string) bool {

@@ -156,6 +156,9 @@ describe('NuevaVentaComponent', () => {
     );
   });
 
+  // Sin esto el almacenamiento simulado se queda para las pruebas de otros archivos.
+  afterEach(() => vi.unstubAllGlobals());
+
   function abrirCobro(fixture: ComponentFixture<NuevaVentaComponent>): HTMLDialogElement {
     (fixture.nativeElement.querySelector('.resumen-venta .boton') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -492,5 +495,84 @@ describe('NuevaVentaComponent', () => {
     expect(filas(fixture)[0].querySelector('.existencia--baja')).not.toBeNull();
     escanear(fixture, '7501020565119');
     expect((borradores['negocio-1.sucursal-1'] as unknown[]).length).toBe(2);
+  });
+
+  describe('a granel', () => {
+    const jitomate: ProductoVendible = {
+      ...coca,
+      producto_negocio_id: 'jitomate',
+      nombre: 'Jitomate saladet',
+      codigo_barras: '200001',
+      venta_por: 'KILO',
+      precio: 32,
+      costo: 18.56,
+      existencia: 1.2,
+    };
+    beforeEach(() => (catalogo['200001'] = { items: [jitomate], por_codigo: true }));
+
+    const ventana = (fixture: ComponentFixture<NuevaVentaComponent>) =>
+      fixture.nativeElement.querySelector('app-pesar-ventana') as HTMLElement | null;
+    function escribir(fixture: ComponentFixture<NuevaVentaComponent>, peso: string): void {
+      const campo = ventana(fixture)!.querySelector('input') as HTMLInputElement;
+      campo.value = peso;
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+    const agregar = (fixture: ComponentFixture<NuevaVentaComponent>) =>
+      ventana(fixture)!.querySelector('button[type="submit"]') as HTMLButtonElement;
+    function aceptar(fixture: ComponentFixture<NuevaVentaComponent>): void {
+      ventana(fixture)!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    }
+
+    it('pide el peso, muestra el importe y manda los kilos exactos', async () => {
+      const fixture = await crear();
+      escanear(fixture, '200001');
+      expect(filas(fixture).length).toBe(0);
+      expect(agregar(fixture).disabled).toBe(true);
+      escribir(fixture, '0,350');
+      expect(ventana(fixture)!.textContent).toContain('$11.20');
+      aceptar(fixture);
+      expect(ventana(fixture)).toBeNull();
+      expect(filas(fixture)[0].textContent).toContain('0.350 kg');
+      expect(filas(fixture)[0].textContent).toContain('$32.00/kg');
+
+      const dialogo = abrirCobro(fixture);
+      expect(dialogo.textContent).toContain('1 pieza');
+      (dialogo.querySelector('.cobro__rapidos button') as HTMLButtonElement).click();
+      dialogo.querySelector('form')!.dispatchEvent(new Event('submit'));
+      expect(registrar.mock.calls[0][1]).toMatchObject({
+        recibido: '11.20',
+        lineas: [{ producto_negocio_id: 'jitomate', cantidad: 0.35 }],
+      });
+    });
+
+    it('suma la segunda pesada y no pasa de lo que queda', async () => {
+      const fixture = await crear();
+      escanear(fixture, '200001');
+      escribir(fixture, '0.7');
+      aceptar(fixture);
+      escanear(fixture, '200001');
+      escribir(fixture, '0.501');
+      expect(ventana(fixture)!.textContent).toContain('Solo quedan 1.200 kg');
+      aceptar(fixture);
+      expect(fixture.componentInstance.lineas()[0].cantidad).toBe(0.7);
+      escribir(fixture, '0.5');
+      aceptar(fixture);
+      expect(fixture.componentInstance.lineas()).toHaveLength(1);
+      expect(fixture.componentInstance.lineas()[0].cantidad).toBe(1.2);
+    });
+
+    it('corrige el peso de un renglón sin sumarlo', async () => {
+      const fixture = await crear();
+      escanear(fixture, '200001');
+      escribir(fixture, '1.1');
+      aceptar(fixture);
+      (fixture.nativeElement.querySelector('.cantidad--peso') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      escribir(fixture, '0.9');
+      aceptar(fixture);
+      expect(fixture.componentInstance.lineas()[0].cantidad).toBe(0.9);
+    });
   });
 });

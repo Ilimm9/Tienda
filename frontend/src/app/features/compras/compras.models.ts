@@ -1,3 +1,5 @@
+import { VentaPor } from '../../shared/medida';
+
 export interface CatalogOption {
   id: string;
   nombre: string;
@@ -7,6 +9,7 @@ export interface PurchaseProduct {
   nombre: string;
   sku: string | null;
   codigo_barras: string | null;
+  venta_por?: VentaPor;
   familia_producto_id?: string | null;
   familia_nombre?: string;
   costo_vigente?: number | null;
@@ -24,6 +27,10 @@ export interface PackagingUnit extends CatalogOption {
   factor_a_base: number;
 }
 export interface PurchaseDetail {
+  /** Solo con producto nuevo. */
+  venta_por?: VentaPor;
+  /** Peso o medida real que entró; solo a granel. */
+  cantidad_recibida?: number;
   reparto?: ParteCompra[];
   producto_negocio_id: string;
   unidad_medida_id: string;
@@ -42,11 +49,28 @@ export interface PurchaseDetail {
   tasa_ieps: number;
   tasa_iva: number;
 }
+/** «Sin comprobante» es una compra sin papel (mercado): el sistema asigna el folio y no lleva impuestos. */
+export type TipoDocumento = 'TICKET' | 'FACTURA' | 'SIN_COMPROBANTE';
+export const TIPOS_DOCUMENTO: { valor: TipoDocumento; texto: string }[] = [
+  { valor: 'TICKET', texto: 'Ticket' },
+  { valor: 'FACTURA', texto: 'Factura' },
+  { valor: 'SIN_COMPROBANTE', texto: 'Sin comprobante' },
+];
+export const esSinComprobante = (tipo: string): boolean => tipo === 'SIN_COMPROBANTE';
+export const textoTipoDocumento = (tipo: string): string =>
+  TIPOS_DOCUMENTO.find((t) => t.valor === tipo)?.texto ?? 'Ticket';
+/** «Ticket A1», «Sin comprobante SC-000001». */
+export const textoDocumento = (compra: { tipo_documento: string; folio_documento: string }): string =>
+  `${textoTipoDocumento(compra.tipo_documento)} ${compra.folio_documento}`;
+/** Cómo se llama el total según el documento. */
+export const textoTotalDocumento = (tipo: string): string =>
+  esSinComprobante(tipo) ? 'Total pagado' : tipo === 'FACTURA' ? 'Total de la factura' : 'Total del ticket';
+
 export interface CreatePurchaseRequest {
   total_documento: number;
   proveedor_id: string;
   sucursal_id: string;
-  tipo_documento: 'TICKET' | 'FACTURA';
+  tipo_documento: TipoDocumento;
   folio_documento: string;
   numero_cuenta: string | null;
   fecha_documento: string;
@@ -105,6 +129,9 @@ export interface PurchaseListResponse {
 
 /** Renglón del detalle de una compra. */
 export interface PurchaseViewRow {
+  venta_por?: VentaPor;
+  /** Peso o medida recibida; solo a granel, donde `piezas_buenas` son los empaques. */
+  cantidad_recibida?: number;
   caja_surtida_id?: string | null;
   caja_empaques?: number | null;
   caja_piezas_por_empaque?: number | null;
@@ -144,6 +171,7 @@ export interface PurchaseView extends PurchaseRow {
   renglones: PurchaseViewRow[];
 }
 export interface EditPurchaseDetail {
+  cantidad_recibida?: number;
   por_precio_empaque?: boolean;
   id?: string;
   quitar?: boolean;

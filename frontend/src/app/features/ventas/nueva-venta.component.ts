@@ -21,10 +21,12 @@ import { CajaDeEquipoService } from '../caja/caja-de-equipo.service';
 import { SesionCaja } from '../caja/caja.models';
 import { CajaService } from '../caja/caja.service';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
+import { aMilesimas, esGranel, simboloVenta, textoCantidad } from '../../shared/medida';
 import {
   aCentavos,
   aPesos,
   esCodigoEscaneado,
+  importeDe,
   lineaDesdeProducto,
   margen,
   nivelMargen,
@@ -38,6 +40,7 @@ import {
   ResultadoBusqueda,
   VentaRegistrada,
 } from './ventas.models';
+import { PesarVentanaComponent } from './pesar-ventana.component';
 import { TicketImpresoComponent } from './ticket-impreso.component';
 import { VentasService } from './ventas.service';
 
@@ -58,7 +61,7 @@ interface Aviso {
 @Component({
   selector: 'app-nueva-venta',
   standalone: true,
-  imports: [RouterLink, PuedeDirective, TicketImpresoComponent],
+  imports: [RouterLink, PesarVentanaComponent, PuedeDirective, TicketImpresoComponent],
   templateUrl: './nueva-venta.component.html',
   styleUrls: ['./ventas-colores.css', './nueva-venta.component.css'],
 })
@@ -94,6 +97,11 @@ export class NuevaVentaComponent {
       (linea) => nivelMargen(linea.precioCentavos, linea.costoCentavos) === 'negativo',
     ),
   );
+
+  /** Producto a granel en la ventana de peso; `llevas` es lo que ya está en la lista. */
+  readonly pesando = signal<{ linea: LineaVenta; llevas: number; corregir: boolean } | null>(null);
+  readonly esGranel = esGranel;
+  readonly textoCantidad = textoCantidad;
 
   readonly cobroAbierto = signal(false);
   readonly recibidoTexto = signal('');
@@ -147,6 +155,7 @@ export class NuevaVentaComponent {
         if (actual?.negocioId === negocioId && actual.sucursalId === sucursalId) return;
         this.lineas.set(this.service.leerBorrador(negocioId, sucursalId));
         this.borrador.set({ negocioId, sucursalId });
+        this.pesando.set(null);
         this.cajas.set(null);
         this.cajaElegida.set(this.equipo.cajaElegida(sucursalId));
         this.cargarCajas();
@@ -213,7 +222,16 @@ export class NuevaVentaComponent {
   utilidadDe(linea: LineaVenta): number | null {
     return linea.costoCentavos === null
       ? null
-      : (linea.precioCentavos - linea.costoCentavos) * linea.cantidad;
+      : this.importe(linea) - importeDe(linea.costoCentavos, linea.cantidad);
+  }
+
+  importe(linea: LineaVenta): number {
+    return importeDe(linea.precioCentavos, linea.cantidad);
+  }
+
+  /** «$32.00» o «$32.00/kg». */
+  precioDe(centavos: number, ventaPor: LineaVenta['ventaPor']): string {
+    return this.dinero(centavos) + (esGranel(ventaPor) ? `/${simboloVenta(ventaPor)}` : '');
   }
 
   alEscribir(valor: string): void {
@@ -334,15 +352,20 @@ export class NuevaVentaComponent {
     const existente = this.lineas().find(
       (linea) => linea.productoNegocioId === producto.producto_negocio_id,
     );
-    if (existente && existente.cantidad >= producto.existencia) {
+    if (existente && aMilesimas(existente.cantidad) >= aMilesimas(producto.existencia)) {
       this.aviso.set({
         tipo: 'atencion',
-        texto: `Ya agregaste todas las existencias de ${producto.nombre} (${producto.existencia} pz).`,
+        texto: `Ya agregaste todas las existencias de ${producto.nombre} (${textoCantidad(producto.existencia, producto.venta_por)}).`,
       });
       this.enfocar();
       return;
     }
     const nueva = lineaDesdeProducto(producto);
+    if (esGranel(nueva.ventaPor)) {
+      this.aviso.set(null);
+      this.pesando.set({ linea: nueva, llevas: existente?.cantidad ?? 0, corregir: false });
+      return;
+    }
     this.lineas.update((lineas) =>
       existente
         ? lineas.map((linea) =>
@@ -353,6 +376,31 @@ export class NuevaVentaComponent {
     this.ultima.set(producto.producto_negocio_id);
     this.aviso.set(null);
     this.enfocar();
+  }
+
+  corregirPeso(linea: LineaVenta): void {
+    this.pesando.set({ linea, llevas: 0, corregir: true });
+  }
+
+  cerrarPeso(): void {
+    this.pesando.set(null);
+    setTimeout(() => this.enfocar());
+  }
+
+  /** Guarda la cantidad total del renglón; si el producto ya estaba, actualiza también su precio y existencia. */
+  guardarPeso(cantidad: number): void {
+    const linea = this.pesando()?.linea;
+    if (!linea) return;
+    const nueva = { ...linea, cantidad };
+    this.lineas.update((lineas) =>
+      lineas.some((actual) => actual.productoNegocioId === linea.productoNegocioId)
+        ? lineas.map((actual) =>
+            actual.productoNegocioId === linea.productoNegocioId ? nueva : actual,
+          )
+        : [...lineas, nueva],
+    );
+    this.ultima.set(linea.productoNegocioId);
+    this.cerrarPeso();
   }
 
   cambiarCantidad(linea: LineaVenta, paso: number): void {
@@ -521,7 +569,7 @@ export class NuevaVentaComponent {
   /** F2 dentro de la captura regresa el foco al campo; tras cobrar empieza la siguiente venta. */
   @HostListener('document:keydown.f2')
   alPresionarF2(): void {
-    if (this.cobroAbierto()) return;
+    if (this.cobroAbierto() || this.pesando()) return;
     if (this.terminada()) this.nuevaVenta();
     else this.enfocar();
   }

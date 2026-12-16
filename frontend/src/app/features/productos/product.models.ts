@@ -1,3 +1,5 @@
+import { VentaPor } from '../../shared/medida';
+
 export type ProductStatus = 'En stock' | 'Agotado' | 'Bajo stock';
 
 export interface ProductRow {
@@ -5,6 +7,8 @@ export interface ProductRow {
   nombre: string;
   imagen_url: string | null;
   sku: string | null;
+  /** A granel el precio y el stock son por kg, L o m. */
+  venta_por?: VentaPor;
   precio: number;
   stock: number;
   categoria: string | null;
@@ -86,6 +90,8 @@ export interface CreateUnitRequest {
 }
 
 export interface CreateProductRequest {
+  /** Sin él, un producto nuevo es por pieza y uno existente no cambia. */
+  venta_por?: VentaPor;
   nombre: string;
   sku_interno: string;
   generar_sku_interno: boolean;
@@ -107,6 +113,8 @@ export interface CreateProductRequest {
 }
 
 export interface UpdateProductRequest {
+  /** Sin él, un producto nuevo es por pieza y uno existente no cambia. */
+  venta_por?: VentaPor;
   nombre: string;
   marca_id: string | null;
   proveedor_id: string | null;

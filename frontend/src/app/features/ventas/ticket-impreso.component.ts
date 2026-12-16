@@ -1,6 +1,8 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { ContextoService } from '../../contexto/contexto.service';
 import { FechaMexicoPipe } from '../../shared/fecha-mexico.pipe';
+import { esGranel } from '../../shared/medida';
+import { cantidadVendida, precioVendido } from './venta-calculos';
 import { VentaRegistrada } from './ventas.models';
 
 const formatoDinero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
@@ -26,7 +28,14 @@ const formatoDinero = new Intl.NumberFormat('es-MX', { style: 'currency', curren
         <tbody>
           @for (linea of v.lineas ?? []; track linea.id) {
             <tr>
-              <td>{{ linea.cantidad }} × {{ linea.nombre }}</td>
+              <td>
+                @if (esGranel(linea.venta_por)) {
+                  {{ cantidadVendida(linea) }} ×
+                  {{ precioVendido(linea, dinero(linea.precio_unitario)) }} {{ linea.nombre }}
+                } @else {
+                  {{ linea.cantidad }} × {{ linea.nombre }}
+                }
+              </td>
               <td>{{ dinero(linea.importe) }}</td>
             </tr>
           }
@@ -63,6 +72,9 @@ const formatoDinero = new Intl.NumberFormat('es-MX', { style: 'currency', curren
 export class TicketImpresoComponent {
   private readonly contexto = inject(ContextoService);
   readonly venta = input.required<VentaRegistrada>();
+  readonly esGranel = esGranel;
+  readonly cantidadVendida = cantidadVendida;
+  readonly precioVendido = precioVendido;
   readonly negocio = this.contexto.negocio;
   /** La sucursal de la venta, que puede no ser la activa al reimprimir. */
   readonly sucursal = computed(

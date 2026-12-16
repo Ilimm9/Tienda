@@ -37,7 +37,7 @@ describe('ReporteVentasComponent', () => {
           utilidad,
           usuario_id: 'ana',
           nombre: 'Ana',
-          productos: [{ producto_negocio_id: 'p1', nombre: 'Refresco', piezas: 5, vendido: 300, utilidad }],
+          productos: [{ producto_negocio_id: 'p1', nombre: 'Refresco', cantidad: 5, vendido: 300, utilidad }],
         },
       ],
     };
@@ -119,5 +119,27 @@ describe('ReporteVentasComponent', () => {
     expect(service['exportarReporte']).toHaveBeenCalledWith('n1', 's1', { periodo: 'hoy' });
     expect(feedback.error).toHaveBeenCalled();
     expect(f.componentInstance.descargando()).toBe(false);
+  });
+
+  it('muestra los kilos aparte de las piezas', async () => {
+    const f = await crear();
+    const reporte = f.componentInstance.reporte()!;
+    const granel = { ...reporte.totales, kilos: 3.2, litros: 0 };
+    f.componentInstance.reporte.set({
+      ...reporte,
+      totales: granel,
+      personas: [
+        {
+          ...reporte.personas[0],
+          ...granel,
+          productos: [{ producto_negocio_id: 'j', nombre: 'Jitomate', venta_por: 'KILO', cantidad: 3.2, vendido: 102.4 }],
+        },
+      ],
+    });
+    f.detectChanges();
+    pulsar(f, 'Ana');
+    expect(texto(f)).toContain('A granel: 3.200 kg');
+    expect(texto(f)).not.toContain('0.000 L');
+    expect(f.nativeElement.querySelector('.detalle')?.textContent).toContain('3.200 kg');
   });
 });

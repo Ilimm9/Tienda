@@ -22,7 +22,7 @@ type Repository struct{ db *gorm.DB }
 func NewRepository(db *gorm.DB) *Repository { return &Repository{db: db} }
 
 // vendibleSQL arma productos activos con precio mayor a 0 en la sucursal; la existencia
-// se redondea hacia abajo a piezas completas y es baja al llegar al mínimo de la sucursal. Montos en centavos para no usar flotantes.
+// va en milésimas, redondeada hacia abajo a piezas completas salvo a granel, y es baja al llegar al mínimo de la sucursal. Montos en centavos para no usar flotantes.
 const vendibleSQL = `SELECT pn.id AS producto_negocio_id,
 	COALESCE(p.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS nombre,
 	(SELECT pc.codigo FROM producto_codigos pc
@@ -30,8 +30,11 @@ const vendibleSQL = `SELECT pn.id AS producto_negocio_id,
 		ORDER BY pc.es_principal DESC, pc.codigo LIMIT 1) AS codigo_barras,
 	round(ps.precio_venta * 100)::bigint AS precio,
 	CASE WHEN ps.costo_vigente > 0 THEN round(ps.costo_vigente * 100)::bigint END AS costo,
-	GREATEST(floor(COALESCE(i.stock_actual, 0)), 0)::bigint AS existencia,
-	GREATEST(ceil(COALESCE(i.stock_minimo, 0)), 0)::bigint AS stock_minimo
+	COALESCE(p.venta_por, vp.venta_por) AS venta_por,
+	GREATEST(CASE WHEN COALESCE(p.venta_por, vp.venta_por) = 'PIEZA' THEN floor(COALESCE(i.stock_actual, 0)) * 1000
+		ELSE round(COALESCE(i.stock_actual, 0) * 1000) END, 0)::bigint AS existencia,
+	GREATEST(CASE WHEN COALESCE(p.venta_por, vp.venta_por) = 'PIEZA' THEN ceil(COALESCE(i.stock_minimo, 0)) * 1000
+		ELSE round(COALESCE(i.stock_minimo, 0) * 1000) END, 0)::bigint AS stock_minimo
 FROM producto_negocio pn
 JOIN precios_sucursal ps ON ps.producto_negocio_id = pn.id AND ps.sucursal_id = @sucursal AND ps.negocio_id = pn.negocio_id
 LEFT JOIN inventario_sucursal i ON i.producto_negocio_id = pn.id AND i.sucursal_id = ps.sucursal_id
@@ -50,13 +53,14 @@ type filaVendible struct {
 	CodigoBarras      *string
 	Precio            int64
 	Costo             *int64
-	Existencia        int64
-	StockMinimo       int64
+	VentaPor          string
+	Existencia        domain.Cantidad
+	StockMinimo       domain.Cantidad
 }
 
 func (f filaVendible) aVendible() ventaapp.ProductoVendible {
 	item := ventaapp.ProductoVendible{ProductoNegocioID: f.ProductoNegocioID, Nombre: f.Nombre, CodigoBarras: f.CodigoBarras,
-		Precio: ventadomain.Centavos(f.Precio), Existencia: int(f.Existencia), Agotado: f.Existencia <= 0,
+		Precio: ventadomain.Centavos(f.Precio), VentaPor: f.VentaPor, Existencia: f.Existencia, Agotado: f.Existencia <= 0,
 		ExistenciaBaja: f.Existencia > 0 && f.Existencia <= f.StockMinimo}
 	if f.Costo != nil {
 		costo := ventadomain.Centavos(*f.Costo)
@@ -133,9 +137,8 @@ func (r *Repository) Registrar(comando ventaapp.RegistrarComando) (ventadomain.V
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("sucursal_id = ? AND producto_negocio_id = ?", comando.SucursalID, linea.ProductoNegocioID).Limit(1).Find(&filas).Error; err != nil {
 				return err
 			}
-			sinInventario := len(filas) == 0
 			var inventario domain.InventarioSucursal
-			if !sinInventario {
+			if len(filas) > 0 {
 				inventario = filas[0]
 			}
 			producto, ok, err := r.vendible(tx, comando.NegocioID, comando.SucursalID, linea.ProductoNegocioID)
@@ -145,12 +148,14 @@ func (r *Repository) Registrar(comando ventaapp.RegistrarComando) (ventadomain.V
 			if !ok {
 				return ventaapp.ErrProductoNoDisponible
 			}
-			disponible := 0
-			if !sinInventario && inventario.StockActual > 0 {
-				disponible = int(inventario.StockActual)
+			granel := domain.EsGranel(producto.VentaPor)
+			if !granel && !linea.Cantidad.Entera() {
+				return ventaapp.ErrVentaInvalida
 			}
+			// `vendible` leyó la existencia con el inventario ya bloqueado.
+			disponible := producto.Existencia
 			if disponible < linea.Cantidad {
-				return &ventadomain.ExistenciaInsuficienteError{Producto: producto.Nombre, Disponible: disponible, Solicitado: linea.Cantidad}
+				return &ventadomain.ExistenciaInsuficienteError{Producto: producto.Nombre, VentaPor: producto.VentaPor, Disponible: disponible, Solicitado: linea.Cantidad}
 			}
 			productos[linea.ProductoNegocioID] = producto
 			inventarios[linea.ProductoNegocioID] = inventario
@@ -162,16 +167,25 @@ func (r *Repository) Registrar(comando ventaapp.RegistrarComando) (ventadomain.V
 		for i, linea := range comando.Lineas {
 			producto := productos[linea.ProductoNegocioID]
 			precio := ventadomain.Centavos(producto.Precio)
-			importe := precio * ventadomain.Centavos(linea.Cantidad)
+			importe := linea.Cantidad.Importe(precio)
+			if importe == 0 {
+				return ventaapp.ErrImporteCero
+			}
+			unidades := linea.Cantidad.Piezas()
+			var medida *domain.Cantidad
+			if domain.EsGranel(producto.VentaPor) {
+				valor := linea.Cantidad
+				unidades, medida = 1, &valor
+			}
 			var costo *ventadomain.Centavos
 			if producto.Costo != nil {
 				valor := ventadomain.Centavos(*producto.Costo)
 				costo = &valor
 			}
 			lineas = append(lineas, ventadomain.VentaLinea{ProductoNegocioID: linea.ProductoNegocioID, CodigoBarras: producto.CodigoBarras, Nombre: producto.Nombre,
-				Cantidad: linea.Cantidad, PrecioUnitario: precio, CostoUnitario: costo, Importe: importe, Orden: i})
+				Cantidad: unidades, VentaPor: producto.VentaPor, CantidadMilesimas: medida, PrecioUnitario: precio, CostoUnitario: costo, Importe: importe, Orden: i})
 			total += importe
-			piezas += linea.Cantidad
+			piezas += unidades
 		}
 		recibido, cambio, err := ventadomain.Cobro(comando.FormaPago, total, comando.Recibido)
 		if err != nil {
@@ -203,7 +217,16 @@ func (r *Repository) Registrar(comando ventaapp.RegistrarComando) (ventadomain.V
 		}
 		return nil
 	})
-	return creada, err
+	if err != nil {
+		return creada, err
+	}
+	// El ticket recién cobrado lleva el nombre de quien atendió. La venta ya quedó guardada: si esta
+	// consulta falla no se avisa como error, porque la persona volvería a cobrar.
+	items := []ventadomain.Venta{creada}
+	if r.completar(items) == nil {
+		creada = items[0]
+	}
+	return creada, nil
 }
 
 // Cancelar marca la venta como cancelada y regresa sus piezas con movimientos positivos.
@@ -243,12 +266,20 @@ func (r *Repository) Cancelar(comando ventaapp.CancelarComando) (ventadomain.Ven
 			if err != nil {
 				return err
 			}
+			var ventaPor string
+			if err := tx.Raw(`SELECT COALESCE(p.venta_por, 'PIEZA') FROM producto_negocio pn LEFT JOIN productos p ON p.id = pn.producto_id
+				WHERE pn.id = ?`, linea.ProductoNegocioID).Scan(&ventaPor).Error; err != nil {
+				return err
+			}
+			if ventaPor != linea.VentaPor {
+				return ventaapp.ErrVentaPorCambio
+			}
 			var costo *int64
 			if linea.CostoUnitario != nil {
 				valor := int64(*linea.CostoUnitario)
 				costo = &valor
 			}
-			if err := moverInventario(tx, inventario, linea.Cantidad, ventadomain.MovimientoVentaCancelacion, costo, cancelada.Folio, &comando.Motivo, comando.UsuarioID); err != nil {
+			if err := moverInventario(tx, inventario, linea.Vendido(), ventadomain.MovimientoVentaCancelacion, costo, cancelada.Folio, &comando.Motivo, comando.UsuarioID); err != nil {
 				return err
 			}
 		}
@@ -330,9 +361,9 @@ func devolverEfectivo(tx *gorm.DB, cancelada ventadomain.Venta, comando ventaapp
 		destino, cancelada.Total, "Cancelación de "+cancelada.Folio, cancelada.ID, comando.UsuarioID).Error
 }
 
-func moverInventario(tx *gorm.DB, inventario domain.InventarioSucursal, cantidad int, tipo string, costo *int64, folio string, motivo *string, usuarioID uuid.UUID) error {
+func moverInventario(tx *gorm.DB, inventario domain.InventarioSucursal, cantidad domain.Cantidad, tipo string, costo *int64, folio string, motivo *string, usuarioID uuid.UUID) error {
 	anterior := inventario.StockActual
-	nuevo := anterior + float64(cantidad)
+	nuevo := (domain.CantidadDeStock(anterior) + cantidad).Stock()
 	if err := tx.Model(&inventario).Update("stock_actual", nuevo).Error; err != nil {
 		return err
 	}
@@ -342,7 +373,7 @@ func moverInventario(tx *gorm.DB, inventario domain.InventarioSucursal, cantidad
 		costoPesos = &valor
 	}
 	return tx.Create(&domain.MovimientoInventario{SucursalID: inventario.SucursalID, ProductoNegocioID: inventario.ProductoNegocioID, Tipo: tipo,
-		Cantidad: float64(cantidad), StockAnterior: anterior, StockNuevo: nuevo, CostoUnitario: costoPesos, Motivo: motivo, Referencia: &folio, UsuarioID: &usuarioID}).Error
+		Cantidad: cantidad.Stock(), StockAnterior: anterior, StockNuevo: nuevo, CostoUnitario: costoPesos, Motivo: motivo, Referencia: &folio, UsuarioID: &usuarioID}).Error
 }
 
 const zonaNegocio = infrastructure.ZonaNegocio

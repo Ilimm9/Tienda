@@ -8,7 +8,7 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// HojaExcel es una tabla con encabezados; cada celda es texto, número, fecha local o `domain.Centavos`.
+// HojaExcel es una tabla con encabezados; cada celda es texto, número, fecha local, `domain.Centavos` o `domain.Cantidad`.
 type HojaExcel struct {
 	Nombre      string
 	Encabezados []string
@@ -74,6 +74,8 @@ func LibroExcel(hojas ...HojaExcel) ([]byte, error) {
 					if v != nil {
 						celdas[c] = excelize.Cell{StyleID: dinero, Value: float64(*v) / 100}
 					}
+				case domain.Cantidad:
+					celdas[c] = v.Stock()
 				case time.Time:
 					celdas[c] = nil
 					if !v.IsZero() {

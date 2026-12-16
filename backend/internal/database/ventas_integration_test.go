@@ -135,7 +135,7 @@ func TestVentas(t *testing.T) {
 		return service.Registrar(negocio.ID, usuarioID, ventaapp.RegistrarInput{SucursalID: sucursal.ID.String(), FormaPago: forma, Recibido: recibido, Lineas: lineas})
 	}
 	linea := func(id uuid.UUID, cantidad int) ventaapp.LineaInput {
-		return ventaapp.LineaInput{ProductoNegocioID: id.String(), Cantidad: cantidad}
+		return ventaapp.LineaInput{ProductoNegocioID: id.String(), Cantidad: domain.CantidadPiezas(cantidad)}
 	}
 
 	t.Run("busca por código exacto, también corto, sin mezclar negocios", func(t *testing.T) {
@@ -144,7 +144,7 @@ func TestVentas(t *testing.T) {
 			t.Fatalf("código exacto: %+v %v", resultado, err)
 		}
 		item := resultado.Items[0]
-		if item.Precio != 1850 || item.Existencia != 50 || item.Agotado || item.Costo == nil || *item.Costo != 1200 {
+		if item.Precio != 1850 || item.Existencia != domain.CantidadPiezas(50) || item.Agotado || item.Costo == nil || *item.Costo != 1200 {
 			t.Fatalf("precio, existencia y costo en centavos: %+v", item)
 		}
 		if item.ExistenciaBaja {
@@ -245,7 +245,7 @@ func TestVentas(t *testing.T) {
 			t.Fatalf("agotado nombra el producto: %v", err)
 		}
 		_, err = vender(cajeroA, ventadomain.PagoEfectivo, efectivo("10000"), linea(leche, 5))
-		if !errors.As(err, &existencia) || existencia.Disponible != 4 {
+		if !errors.As(err, &existencia) || existencia.Disponible != domain.CantidadPiezas(4) {
 			t.Fatalf("más de lo disponible: %v", err)
 		}
 		if _, err := vender(cajeroA, ventadomain.PagoEfectivo, efectivo("18.49"), linea(coca, 1)); !errors.Is(err, ventadomain.ErrPagoInsuficiente) {

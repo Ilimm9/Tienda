@@ -35,13 +35,13 @@
               <tr>
                 <th scope="col">Producto</th>
                 <th scope="col">Empaques</th>
-                <th scope="col" class="st-tabla__num">Piezas buenas</th>
+                <th scope="col" class="st-tabla__num">Recibido</th>
                 <th scope="col" class="st-tabla__num">Costo por empaque</th>
                 <th scope="col" class="st-tabla__num">Importe del renglón</th>
                 <th scope="col" class="st-tabla__num">Subtotal</th>
                 <th scope="col" class="st-tabla__num">IEPS</th>
                 <th scope="col" class="st-tabla__num">IVA</th>
-                <th scope="col" class="st-tabla__num">Costo por pieza</th>
+                <th scope="col" class="st-tabla__num">Costo unitario</th>
                 <th scope="col">Costo</th>
               </tr>
             </thead>
@@ -74,7 +74,7 @@
                       {{ r.cantidad_empaques }} × {{ r.unidad }}
                     }
                   </td>
-                  <td class="st-tabla__num">{{ r.piezas_buenas }}</td>
+                  <td class="st-tabla__num">{{ esGranel(r.venta_por) ? entrada(r) : entrada(r) + ' pz' }}</td>
                   <td class="st-tabla__num">{{ r.costo_empaque | currency: 'MXN' : 'symbol-narrow' }}</td>
                   <td class="st-tabla__num">
                     {{ r.importe_renglon != null ? (r.importe_renglon | currency: 'MXN' : 'symbol-narrow') : '—' }}
@@ -82,7 +82,10 @@
                   <td class="st-tabla__num">{{ r.subtotal | currency: 'MXN' : 'symbol-narrow' }}</td>
                   <td class="st-tabla__num">{{ r.ieps | currency: 'MXN' : 'symbol-narrow' }}</td>
                   <td class="st-tabla__num">{{ r.iva | currency: 'MXN' : 'symbol-narrow' }}</td>
-                  <td class="st-tabla__num">{{ r.costo_final | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}</td>
+                  <td class="st-tabla__num">
+                    {{ r.costo_final | currency: 'MXN' : 'symbol-narrow' : '1.2-4'
+                    }}{{ esGranel(r.venta_por) ? '/' + simboloVenta(r.venta_por) : '' }}
+                  </td>
                   <td>
                     <span class="st-estado" [class]="'st-estado--' + tonoCosto(r.estado_costo)">{{
                       etiquetaCosto(r.estado_costo)
@@ -116,7 +119,7 @@
           </div>
           @if (c.total_documento != null) {
             <div>
-              <dt>Total del ticket</dt>
+              <dt>{{ textoTotalDocumento(c.tipo_documento) }}</dt>
               <dd>
                 {{ c.total_documento | currency: 'MXN' : 'symbol-narrow' }} ·
                 {{ c.total_documento === c.total ? 'Cuadra' : 'No cuadra' }}
@@ -134,22 +137,33 @@
               <select
                 class="st-control"
                 [ngModel]="encabezado().tipo_documento"
-                (ngModelChange)="cambiarEncabezado('tipo_documento', $event)"
+                (ngModelChange)="cambiarTipo($event)"
               >
-                @for (tipoDocumento of documentTypes; track tipoDocumento) {
-                  <option [value]="tipoDocumento">{{ tipoDocumento === 'FACTURA' ? 'Factura' : 'Ticket' }}</option>
+                @for (tipoDocumento of tiposDocumento; track tipoDocumento.valor) {
+                  <option [value]="tipoDocumento.valor">{{ tipoDocumento.texto }}</option>
                 }
               </select>
             </label>
+            @if (sinComprobante()) {
+              <label class="st-campo"
+                ><span class="st-etiqueta">Folio</span
+                ><input
+                  class="st-control"
+                  readonly
+                  placeholder="Se asigna al guardar"
+                  [value]="c.tipo_documento === 'SIN_COMPROBANTE' ? c.folio_documento : ''"
+              /></label>
+            } @else {
+              <label class="st-campo"
+                ><span class="st-etiqueta">Folio</span
+                ><input
+                  class="st-control"
+                  [ngModel]="encabezado().folio_documento"
+                  (ngModelChange)="cambiarEncabezado('folio_documento', $event)"
+              /></label>
+            }
             <label class="st-campo"
-              ><span class="st-etiqueta">Folio</span
-              ><input
-                class="st-control"
-                [ngModel]="encabezado().folio_documento"
-                (ngModelChange)="cambiarEncabezado('folio_documento', $event)"
-            /></label>
-            <label class="st-campo"
-              ><span class="st-etiqueta">Fecha del documento</span
+              ><span class="st-etiqueta">{{ sinComprobante() ? 'Fecha de compra' : 'Fecha del documento' }}</span
               ><input
                 class="st-control"
                 type="date"
@@ -190,7 +204,7 @@
               <input class="st-control" [value]="c.proveedor" readonly />
             </label>
             <label class="st-campo"
-              >Total del ticket<input
+              >{{ textoTotalDocumento(encabezado().tipo_documento) }}<input
                 class="st-control"
                 type="number"
                 min="0.01"
@@ -209,7 +223,8 @@
               (ngModelChange)="cambiarEncabezado('observaciones', $event)"
           /></label>
           <span class="st-ayuda"
-            >El proveedor no se cambia. Si el folio ya existe para este proveedor y tipo, no se podrá guardar.</span
+            >El proveedor no se cambia.
+            {{ sinComprobante() ? '' : 'Si el folio ya existe para este proveedor y tipo, no se podrá guardar.' }}</span
           >
         </div>
         <div class="st-ventana-seccion">
@@ -226,11 +241,17 @@
           @if (tieneCaja()) {
             <p class="st-aviso">Para corregir una caja surtida, suspende la compra y regístrala de nuevo.</p>
           }
+          @if (quitaImpuestos()) {
+            <p class="st-aviso">
+              Sin comprobante no se separan impuestos. Escribe en cada producto lo que pagaste; la suma debe dar el total
+              pagado.
+            </p>
+          }
           @for (r of renglones(); track r.fila.id; let i = $index) {
-            <div class="st-ventana-renglon">
+            <div class="st-ventana-renglon" [class.st-ventana-renglon--granel]="esGranel(r.fila.venta_por)">
               <span class="st-ventana-renglon__nombre"
                 ><strong>{{ r.fila.producto }}</strong
-                ><span class="st-tabla__sub">{{ r.fila.unidad }} · {{ r.fila.piezas_buenas }} piezas buenas</span></span
+                ><span class="st-tabla__sub">{{ r.fila.unidad }} · {{ esGranel(r.fila.venta_por) ? entrada(r.fila) + ' recibidos' : entrada(r.fila) + ' piezas buenas' }}</span></span
               >
               <label class="st-campo"
                 ><span class="st-etiqueta">{{ r.fila.caja_surtida_id ? 'Piezas' : 'Empaques' }}</span
@@ -242,6 +263,19 @@
                   [ngModel]="r.empaques"
                   (ngModelChange)="cambiarRenglon(i, { empaques: $event })"
               /></label>
+              @if (esGranel(r.fila.venta_por)) {
+                <label class="st-campo"
+                  ><span class="st-etiqueta">Recibido en {{ simboloVenta(r.fila.venta_por) }}</span
+                  ><input
+                    class="st-control"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    [disabled]="bloqueada()"
+                    [ngModel]="r.recibida"
+                    (ngModelChange)="cambiarRenglon(i, { recibida: $event })"
+                /></label>
+              }
               <label class="st-campo"
                 ><span class="st-etiqueta">{{ r.porPrecio ? 'Precio por empaque' : 'Importe' }}</span
                 ><input
@@ -253,33 +287,35 @@
                   [ngModel]="r.costo"
                   (ngModelChange)="cambiarRenglon(i, { costo: $event })"
               /></label>
-              <label class="st-campo">
-                <span class="st-etiqueta">IEPS</span>
-                <select
-                  class="st-control"
-                  [disabled]="bloqueada() || !!r.fila.caja_surtida_id"
-                  [ngModel]="r.ieps"
-                  (ngModelChange)="cambiarRenglon(i, { ieps: +$event })"
-                >
-                  <option [ngValue]="0">Sin IEPS</option>
-                  @for (tasa of tasasIeps; track tasa) {
-                    <option [ngValue]="tasa">{{ tasa }} %</option>
-                  }
-                </select>
-              </label>
-              <label class="st-campo">
-                <span class="st-etiqueta">IVA</span>
-                <select
-                  class="st-control"
-                  [disabled]="bloqueada() || !!r.fila.caja_surtida_id"
-                  [ngModel]="r.iva"
-                  (ngModelChange)="cambiarRenglon(i, { iva: +$event })"
-                >
-                  @for (tasa of tasasIva; track tasa) {
-                    <option [ngValue]="tasa">{{ tasa }} %</option>
-                  }
-                </select>
-              </label>
+              @if (!sinComprobante() || bloqueada()) {
+                <label class="st-campo">
+                  <span class="st-etiqueta">IEPS</span>
+                  <select
+                    class="st-control"
+                    [disabled]="bloqueada() || !!r.fila.caja_surtida_id"
+                    [ngModel]="r.ieps"
+                    (ngModelChange)="cambiarRenglon(i, { ieps: +$event })"
+                  >
+                    <option [ngValue]="0">Sin IEPS</option>
+                    @for (tasa of tasasIeps; track tasa) {
+                      <option [ngValue]="tasa">{{ tasa }} %</option>
+                    }
+                  </select>
+                </label>
+                <label class="st-campo">
+                  <span class="st-etiqueta">IVA</span>
+                  <select
+                    class="st-control"
+                    [disabled]="bloqueada() || !!r.fila.caja_surtida_id"
+                    [ngModel]="r.iva"
+                    (ngModelChange)="cambiarRenglon(i, { iva: +$event })"
+                  >
+                    @for (tasa of tasasIva; track tasa) {
+                      <option [ngValue]="tasa">{{ tasa }} %</option>
+                    }
+                  </select>
+                </label>
+              }
             </div>
             @if (!bloqueada() && !r.fila.caja_surtida_id) {
               <button
@@ -293,7 +329,7 @@
           }
           @if (!bloqueada()) {
             <span class="st-ayuda"
-              >Si bajas piezas, salen del stock. Si ya se vendieron, no se podrá guardar. El costo por validar se
+              >Si bajas lo recibido, sale del stock. Si ya se vendió, no se podrá guardar. El costo por validar se
               recalcula.</span
             >
           }
@@ -315,9 +351,9 @@
           <p class="st-ventana-seccion__titulo">Qué pasa al suspender</p>
           <ul>
             <li>
-              Salen <strong>{{ piezas() }} piezas</strong> de la sucursal:
+              Salen <strong>{{ recibido() }}</strong> de la sucursal:
               @for (r of c.renglones; track r.id) {
-                <span>{{ r.producto }} · −{{ r.piezas_buenas }}</span>
+                <span>{{ r.producto }} · −{{ entrada(r) }}</span>
               }
             </li>
             @if (pendientes()) {
@@ -355,9 +391,9 @@
           <p class="st-ventana-seccion__titulo">Qué pasa al reactivar</p>
           <ul>
             <li>
-              Vuelven a entrar <strong>{{ piezas() }} piezas</strong> a la sucursal:
+              Vuelven a entrar <strong>{{ recibido() }}</strong> a la sucursal:
               @for (r of c.renglones; track r.id) {
-                <span>{{ r.producto }} · +{{ r.piezas_buenas }}</span>
+                <span>{{ r.producto }} · +{{ entrada(r) }}</span>
               }
             </li>
             @if (cancelados()) {

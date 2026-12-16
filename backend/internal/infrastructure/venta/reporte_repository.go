@@ -15,7 +15,7 @@ import (
 const (
 	nombrePersona = `COALESCE(NULLIF(btrim(COALESCE(p.nombres, '') || ' ' || COALESCE(p.primer_apellido, '')), ''), u.correo)`
 	// utilidadLinea es nula cuando la línea se vendió sin costo conocido.
-	utilidadLinea   = `(l.precio_unitario_centavos - l.costo_unitario_centavos) * l.cantidad`
+	utilidadLinea   = `(l.importe_centavos - round(l.costo_unitario_centavos * COALESCE(l.cantidad_milesimas / 1000.0, l.cantidad))::bigint)`
 	ventasDelFiltro = `v.negocio_id = @negocio AND v.sucursal_id IN @sucursales AND v.creado_en >= @desde AND v.creado_en < @hasta`
 )
 
@@ -59,22 +59,24 @@ func (r *Repository) Reporte(negocioID uuid.UUID, sucursales []uuid.UUID, period
 		var productos []struct {
 			UsuarioID, ProductoNegocioID uuid.UUID
 			Nombre                       string
-			Piezas                       int
+			VentaPor                     string
+			Cantidad                     domain.Cantidad
 			Vendido                      int64
 			Utilidad                     *int64
 		}
 		if err := tx.Raw(`SELECT v.usuario_id, l.producto_negocio_id, (array_agg(l.nombre ORDER BY v.creado_en DESC))[1] AS nombre,
-				SUM(l.cantidad) AS piezas, SUM(l.importe_centavos) AS vendido, SUM(`+utilidadLinea+`) AS utilidad
+				l.venta_por, SUM(COALESCE(l.cantidad_milesimas, l.cantidad * 1000))::bigint AS cantidad, SUM(l.importe_centavos) AS vendido, SUM(`+utilidadLinea+`) AS utilidad
 			FROM ventas v JOIN venta_lineas l ON l.venta_id = v.id
 			WHERE v.estado = 'PAGADA' AND `+ventasDelFiltro+`
-			GROUP BY v.usuario_id, l.producto_negocio_id ORDER BY vendido DESC, nombre`, filtro).Scan(&productos).Error; err != nil {
+			GROUP BY v.usuario_id, l.producto_negocio_id, l.venta_por ORDER BY vendido DESC, nombre`, filtro).Scan(&productos).Error; err != nil {
 			return err
 		}
 		for _, p := range productos {
 			persona := &reporte.Personas[posicion[p.UsuarioID]]
 			utilidad := centavosOpcionales(p.Utilidad)
 			persona.Productos = append(persona.Productos, ventaapp.ProductoReporte{ProductoNegocioID: p.ProductoNegocioID, Nombre: p.Nombre,
-				Piezas: p.Piezas, Vendido: ventadomain.Centavos(p.Vendido), Utilidad: utilidad})
+				VentaPor: p.VentaPor, Cantidad: p.Cantidad, Vendido: ventadomain.Centavos(p.Vendido), Utilidad: utilidad})
+			persona.SumarMedida(p.VentaPor, p.Cantidad)
 			if utilidad != nil {
 				if persona.Utilidad == nil {
 					persona.Utilidad = new(ventadomain.Centavos)

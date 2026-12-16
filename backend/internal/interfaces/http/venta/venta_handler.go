@@ -252,11 +252,13 @@ func responderError(c *gin.Context, err error) {
 		c.JSON(http.StatusNotFound, gin.H{"codigo": "VENTA_NO_ENCONTRADA", "mensaje": "Venta no encontrada"})
 	case errors.Is(err, ventaapp.ErrVentaYaCancelada):
 		c.JSON(http.StatusConflict, gin.H{"codigo": "VENTA_YA_CANCELADA", "mensaje": "La venta ya está cancelada"})
+	case errors.Is(err, ventaapp.ErrVentaPorCambio):
+		c.JSON(http.StatusConflict, gin.H{"codigo": "MEDIDA_CAMBIADA", "mensaje": err.Error()})
 	case errors.Is(err, ventaapp.ErrVentaFueraDePlazo):
 		c.JSON(http.StatusConflict, gin.H{"codigo": "VENTA_FUERA_DE_PLAZO", "mensaje": "Solo se pueden cancelar ventas del mismo día"})
 	case errors.Is(err, ventadomain.ErrMotivoInvalido), errors.Is(err, ventadomain.ErrDetalleRequerido), errors.Is(err, ventaapp.ErrMotivoRequerido):
 		c.JSON(http.StatusBadRequest, gin.H{"codigo": "MOTIVO_REQUERIDO", "mensaje": err.Error()})
-	case errors.Is(err, ventaapp.ErrVentaInvalida), errors.Is(err, ventaapp.ErrSucursalInvalida), errors.Is(err, ventaapp.ErrReferenciaLarga), errors.Is(err, ventadomain.ErrFormaPagoInvalida), errors.Is(err, ventadomain.ErrImporteInvalido):
+	case errors.Is(err, ventaapp.ErrVentaInvalida), errors.Is(err, ventaapp.ErrSucursalInvalida), errors.Is(err, ventaapp.ErrReferenciaLarga), errors.Is(err, ventaapp.ErrImporteCero), errors.Is(err, ventadomain.ErrFormaPagoInvalida), errors.Is(err, ventadomain.ErrImporteInvalido):
 		c.JSON(http.StatusBadRequest, gin.H{"codigo": "VENTA_INVALIDA", "mensaje": err.Error()})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"codigo": "ERROR_INTERNO", "mensaje": "No fue posible completar la venta"})

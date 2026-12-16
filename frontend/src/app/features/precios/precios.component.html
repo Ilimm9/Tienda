@@ -4,7 +4,7 @@
       <span class="antetitulo">Control de sucursal</span>
       <h1>Validar costos y precios</h1>
       <p class="descripcion">
-        La mercancía ya está en tu inventario. Revisa cada ticket: costo por pieza con impuestos y precio al público.
+        La mercancía ya está en tu inventario. Revisa cada ticket: costo por pieza, kg, L o m con impuestos y precio al público.
         El precio sugerido se redondea hacia arriba al peso; puedes escribir otro.
       </p>
     </div>
@@ -129,11 +129,11 @@
                 <tr>
                   <th scope="col"><span class="sr-only">Elegir</span></th>
                   <th scope="col">Producto</th>
-                  <th scope="col" class="validar-num">Piezas</th>
-                  <th scope="col">Costo por pieza</th>
+                  <th scope="col" class="validar-num">Recibido</th>
+                  <th scope="col">Costo unitario</th>
                   <th scope="col">Margen</th>
                   <th scope="col">Precio al público</th>
-                  <th scope="col" class="validar-num">Ganas por pieza</th>
+                  <th scope="col" class="validar-num">Ganas por unidad</th>
                   <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
               </thead>
@@ -150,14 +150,14 @@
                         <span class="pastilla pastilla--aceptada validar-nuevo">Producto nuevo</span>
                       }
                     </td>
-                    <td class="validar-num">{{ r.piezas }}</td>
+                    <td class="validar-num validar-cantidad">{{ cantidad(r.piezas, r.ventaPor) }}</td>
                     <td>
                       <span class="validar-costo">
                         @if (r.costoAnterior !== null) {
                           <span class="validar-costo__anterior">{{ r.costoAnterior | currency: 'MXN' }}</span>
                           <i class="pi pi-arrow-right" aria-hidden="true"></i>
                         }
-                        <strong>{{ r.costo | currency: 'MXN' : 'symbol' : '1.2-4' }}</strong>
+                        <strong>{{ r.costo | currency: 'MXN' : 'symbol' : '1.2-4' }}{{ porUnidad(r) }}</strong>
                       </span>
                       <span class="validar-cambio" [attr.data-tipo]="cambioCosto(r).tipo">{{ cambioCosto(r).texto }}</span>
                     </td>
@@ -172,10 +172,10 @@
                         <span aria-hidden="true">$</span>
                         <input type="number" step="1" min="0" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="cambiarPrecio(r, $event)" />
                       </span>
-                      <span class="validar-nota">Sugerido {{ r.sugerido | currency: 'MXN' }} (al peso) · hoy {{ r.precioAnterior | currency: 'MXN' }}</span>
+                      <span class="validar-nota">Sugerido {{ r.sugerido | currency: 'MXN' }}{{ porUnidad(r) }} (al peso) · hoy {{ r.precioAnterior | currency: 'MXN' }}</span>
                     </td>
                     <td class="validar-num">
-                      <strong class="validar-ganas" [class.validar-ganas--pierde]="ganancia(r) < 0">{{ ganancia(r) | currency: 'MXN' }}</strong>
+                      <strong class="validar-ganas" [class.validar-ganas--pierde]="ganancia(r) < 0">{{ ganancia(r) | currency: 'MXN' }}{{ porUnidad(r) }}</strong>
                       <span class="validar-nota">{{ gananciaTotalRenglon(r) | currency: 'MXN' }} en total</span>
                     </td>
                     <td>

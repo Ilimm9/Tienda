@@ -10,6 +10,7 @@ import (
 	compraapplication "tienda/backend/internal/application/compra"
 	correoapplication "tienda/backend/internal/application/correo"
 	cuentaapplication "tienda/backend/internal/application/cuenta"
+	inventarioapplication "tienda/backend/internal/application/inventario"
 	negocioapplication "tienda/backend/internal/application/negocio"
 	plataformaapplication "tienda/backend/internal/application/plataforma"
 	precioapplication "tienda/backend/internal/application/precio"
@@ -22,6 +23,7 @@ import (
 	comprainfra "tienda/backend/internal/infrastructure/compra"
 	correoinfra "tienda/backend/internal/infrastructure/correo"
 	cuentainfra "tienda/backend/internal/infrastructure/cuenta"
+	inventarioinfra "tienda/backend/internal/infrastructure/inventario"
 	negocioinfra "tienda/backend/internal/infrastructure/negocio"
 	plataformainfra "tienda/backend/internal/infrastructure/plataforma"
 	precioinfra "tienda/backend/internal/infrastructure/precio"
@@ -30,6 +32,7 @@ import (
 	cajahttp "tienda/backend/internal/interfaces/http/caja"
 	comprahttp "tienda/backend/internal/interfaces/http/compra"
 	cuentahttp "tienda/backend/internal/interfaces/http/cuenta"
+	inventariohttp "tienda/backend/internal/interfaces/http/inventario"
 	negociohttp "tienda/backend/internal/interfaces/http/negocio"
 	plataformahttp "tienda/backend/internal/interfaces/http/plataforma"
 	preciohttp "tienda/backend/internal/interfaces/http/precio"
@@ -124,6 +127,7 @@ func main() {
 	ventaHandler := ventahttp.NewHandler(ventaapplication.NewService(ventaRepo), contextoService, rolService)
 	ventaReporteHandler := ventahttp.NewReporteHandler(ventaHandler, ventaapplication.NewReporteService(ventaRepo, ventainfra.Excel{}))
 	cajaHandler := cajahttp.NewHandler(cajaapplication.NewService(cajainfra.NewRepository(db), cajainfra.Excel{}), contextoService, rolService)
+	mermaHandler := inventariohttp.NewMermaHandler(inventarioapplication.NewMermaService(inventarioinfra.NewMermaRepository(db)), contextoService, rolService)
 	plataformaHandler := plataformahttp.NewHandler(plataformaService)
 	router := gin.Default()
 	if err := router.SetTrustedProxies([]string{"127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
@@ -269,6 +273,9 @@ func main() {
 	negocioActual.PATCH("/precios/productos/:productoNegocioId", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AdjustPrice)
 	catalogoGestion.PATCH("/catalogo/productos/:productoId", productHandler.Update)
 	catalogoGestion.PATCH("/catalogo/productos/:productoId/inventario", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), productHandler.AdjustInventory)
+	// Registrar merma solo pide ajustar existencias; no exige gestionar el catálogo.
+	negocioActual.POST("/catalogo/productos/:productoId/merma", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), mermaHandler.Registrar)
+	negocioActual.GET("/inventario/mermas", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), mermaHandler.Listar)
 	catalogoGestion.DELETE("/catalogo/productos/:productoId", productHandler.Deactivate)
 	catalogoGestion.GET("/catalogo/productos/importacion/plantilla", productHandler.ProductImportTemplate)
 	catalogoGestion.POST("/catalogo/productos/validar-importacion", productHandler.SoloPropietario(), productHandler.PreviewProductImport)

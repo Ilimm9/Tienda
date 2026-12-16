@@ -47,6 +47,7 @@ type ProductRow struct {
 	UnidadMedida    *string              `json:"unidad_medida"`
 	UnidadMedidaID  *uuid.UUID           `json:"unidad_medida_id"`
 	CodigoBarras    *string              `json:"codigo_barras"`
+	VentaPor        string               `json:"venta_por"`
 	Inventario      []ProductBranchStock `json:"inventario" gorm:"-"`
 	Estado          string               `json:"estado"`
 	Variantes       []ProductVariantRow  `json:"variantes" gorm:"-"`
@@ -103,6 +104,7 @@ type CreateProductInput struct {
 	PrecioVenta       float64                     `json:"precio_venta"`
 	CostoProveedor    float64                     `json:"costo_proveedor"`
 	StockInicial      float64                     `json:"stock_inicial"`
+	VentaPor          string                      `json:"venta_por"`
 	CodigoBarras      *string                     `json:"codigo_barras"`
 	ImagenURL         *string                     `json:"imagen_url"`
 	Variantes         []CreateProductVariantInput `json:"variantes"`
@@ -116,20 +118,22 @@ type UpdateProductInput struct {
 	MotivoPrecio *string   `json:"motivo_precio"`
 	UsuarioID    uuid.UUID `json:"-"`
 	// PuedeCambiarPrecio is resolved by the handler from precios.autorizar.
-	PuedeCambiarPrecio bool                        `json:"-"`
-	Nombre             string                      `json:"nombre" binding:"required"`
-	MarcaID            *uuid.UUID                  `json:"marca_id"`
-	ProveedorID        *uuid.UUID                  `json:"proveedor_id"`
-	CategoriaID        *uuid.UUID                  `json:"categoria_id"`
-	Descripcion        *string                     `json:"descripcion"`
-	Contenido          *float64                    `json:"contenido"`
-	UnidadContenido    *string                     `json:"unidad_contenido"`
-	UnidadMedidaID     *uuid.UUID                  `json:"unidad_medida_id"`
-	Presentacion       *string                     `json:"presentacion"`
-	PrecioVenta        float64                     `json:"precio_venta"`
-	CodigoBarras       *string                     `json:"codigo_barras"`
-	ImagenURL          *string                     `json:"imagen_url"`
-	Variantes          []UpdateProductVariantInput `json:"variantes"`
+	PuedeCambiarPrecio bool       `json:"-"`
+	Nombre             string     `json:"nombre" binding:"required"`
+	MarcaID            *uuid.UUID `json:"marca_id"`
+	ProveedorID        *uuid.UUID `json:"proveedor_id"`
+	CategoriaID        *uuid.UUID `json:"categoria_id"`
+	Descripcion        *string    `json:"descripcion"`
+	Contenido          *float64   `json:"contenido"`
+	UnidadContenido    *string    `json:"unidad_contenido"`
+	UnidadMedidaID     *uuid.UUID `json:"unidad_medida_id"`
+	Presentacion       *string    `json:"presentacion"`
+	PrecioVenta        float64    `json:"precio_venta"`
+	CodigoBarras       *string    `json:"codigo_barras"`
+	ImagenURL          *string    `json:"imagen_url"`
+	// VentaPor sin enviar conserva la forma de venta actual.
+	VentaPor  *string                     `json:"venta_por"`
+	Variantes []UpdateProductVariantInput `json:"variantes"`
 }
 
 // UpdateProductVariantInput only changes commercial variant data. SKU and inventory stay owned by their respective flows.

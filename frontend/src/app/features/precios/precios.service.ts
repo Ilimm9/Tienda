@@ -2,12 +2,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { VentaPor } from '../../shared/medida';
 
 export interface PriceProposal {
   id: string;
   producto_negocio_id: string;
   producto: string;
   piezas_buenas: number | string;
+  venta_por?: VentaPor;
+  /** Piezas o, a granel, el peso o medida que entró. */
+  cantidad_recibida?: number | string;
   costo_capturado: number | string;
   costo_anterior: number | string | null;
   precio_anterior: number | string;

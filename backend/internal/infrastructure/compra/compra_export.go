@@ -6,6 +6,7 @@ import (
 	"time"
 
 	compraapp "tienda/backend/internal/application/compra"
+	"tienda/backend/internal/domain"
 	compradomain "tienda/backend/internal/domain/compra"
 	preciodomain "tienda/backend/internal/domain/precio"
 
@@ -111,9 +112,9 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 			item.Descuento = money(item.Descuento + detalle.Descuento)
 			renglon := compraapp.RenglonExportacion{CompraID: compra.ID, Producto: extra.Producto, TasaIEPS: detalle.TasaIEPS, ImpuestosPorRenglon: detalle.ImpuestosPorRenglon,
 				ImporteRenglon: detalle.ImporteRenglon, CostoEmpaque: detalle.CostoEmpaque, Subtotal: detalle.Subtotal, IEPS: detalle.IEPS, IVA: detalle.IVA, TasaIVA: detalle.TasaIVA, CantidadEmpaques: detalle.CantidadEmpaques, Unidad: extra.Unidad,
-				PiezasPorEmpaque: detalle.PiezasPorEmpaque, TotalPiezas: detalle.TotalPiezas, CostoFinal: compradomain.CostoFinal(compra, detalle), CostoAnterior: extra.CostoAnterior,
+				PiezasPorEmpaque: detalle.PiezasPorEmpaque, TotalPiezas: totalRecibido(detalle), VentaPor: detalle.VentaPor, CostoFinal: compradomain.CostoFinal(compra, detalle), CostoAnterior: extra.CostoAnterior,
 				PrecioAnterior: extra.PrecioAnterior, ProductoNuevo: detalle.ProductoNuevo, PiezasDanadas: detalle.PiezasDanadas, PiezasFaltantes: detalle.PiezasFaltantes,
-				PiezasBuenas: detalle.PiezasBuenas, Descuento: detalle.Descuento, Contenido: contenido(extra)}
+				PiezasBuenas: detalle.Entrada(), Descuento: detalle.Descuento, Contenido: contenido(extra)}
 			if detalle.CajaSurtidaID != nil && detalle.CajaEmpaques != nil && detalle.CajaSubtotal != nil {
 				renglon.CajaSurtida = fmt.Sprintf("%s · %s × %d · $%.2f", detalle.CajaSurtidaID.String()[:8], extra.Unidad, *detalle.CajaEmpaques, *detalle.CajaSubtotal)
 			}
@@ -131,8 +132,16 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 	return result, nil
 }
 
+// totalRecibido son las piezas con dañadas y faltantes o, a granel, la medida recibida.
+func totalRecibido(detalle compradomain.CompraProveedorDetalle) domain.Cantidad {
+	if detalle.CantidadMilesimas != nil {
+		return *detalle.CantidadMilesimas
+	}
+	return domain.CantidadPiezas(detalle.TotalPiezas)
+}
+
 func ticket(compra compradomain.CompraProveedor) string {
-	return compra.TipoDocumento + " " + compra.FolioDocumento
+	return compradomain.NombreDocumento(compra.TipoDocumento, compra.FolioDocumento)
 }
 
 func contenido(extra extraRenglon) string {

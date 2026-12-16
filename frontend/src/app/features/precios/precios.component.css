@@ -298,3 +298,7 @@
 .validar-ganas--pierde {
   color: var(--danger);
 }
+
+.validar-cantidad {
+  white-space: nowrap;
+}

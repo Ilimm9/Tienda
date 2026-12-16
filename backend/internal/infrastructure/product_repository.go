@@ -553,7 +553,14 @@ func (r *ProductRepository) ListBranches(businessID uuid.UUID) ([]domain.Catalog
 }
 
 func (r *ProductRepository) Create(businessID uuid.UUID, input domain.CreateProductInput) error {
+	ventaPor, err := domain.NormalizarVentaPor(input.VentaPor)
+	if err != nil {
+		return err
+	}
 	if len(input.Variantes) > 0 {
+		if domain.EsGranel(ventaPor) {
+			return errGranelConVariantes
+		}
 		return r.createProductFamily(businessID, input)
 	}
 	input.Nombre = strings.TrimSpace(input.Nombre)
@@ -642,7 +649,7 @@ func (r *ProductRepository) Create(businessID uuid.UUID, input domain.CreateProd
 		product := domain.Producto{
 			NegocioID: businessID, Nombre: input.Nombre, Descripcion: input.Descripcion, MarcaID: input.MarcaID, UnidadMedidaID: input.UnidadMedidaID,
 			Contenido: input.Contenido, UnidadContenido: input.UnidadContenido,
-			Presentacion: input.Presentacion, Activo: true,
+			Presentacion: input.Presentacion, VentaPor: ventaPor, Activo: true,
 		}
 		if err := tx.Create(&product).Error; err != nil {
 			return err
@@ -1146,8 +1153,13 @@ func (r *ProductRepository) Update(businessID, productID uuid.UUID, input domain
 				return errors.New("la unidad de medida no existe o está inactiva")
 			}
 		}
+		ventaPor, err := cambiarVentaPor(tx, product, input)
+		if err != nil {
+			return err
+		}
 		productValues := map[string]interface{}{
-			"nombre": input.Nombre, "descripcion": input.Descripcion, "marca_id": input.MarcaID,
+			"venta_por": ventaPor,
+			"nombre":    input.Nombre, "descripcion": input.Descripcion, "marca_id": input.MarcaID,
 			"unidad_medida_id": input.UnidadMedidaID, "contenido": input.Contenido,
 			"unidad_contenido": input.UnidadContenido, "presentacion": input.Presentacion,
 		}
@@ -1243,10 +1255,52 @@ func (r *ProductRepository) convertSimpleProductToFamily(tx *gorm.DB, businessID
 	return nil
 }
 
+var errGranelConVariantes = errors.New("un producto por kilo, litro o metro no puede tener variantes; registra cada uno como producto aparte")
+
+// cambiarVentaPor solo permite cambiar la forma de venta sin existencias ni costos por validar: de otro modo
+// 50 piezas pasarían a ser 50 kilos. Bloquea producto e inventario para que no entre ni salga mercancía a la vez.
+func cambiarVentaPor(tx *gorm.DB, product domain.Producto, input domain.UpdateProductInput) (string, error) {
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", product.ID).First(&product).Error; err != nil {
+		return "", err
+	}
+	actual, nueva := product.VentaPor, product.VentaPor
+	if input.VentaPor != nil {
+		var err error
+		if nueva, err = domain.NormalizarVentaPor(*input.VentaPor); err != nil {
+			return "", err
+		}
+	}
+	if domain.EsGranel(nueva) && (product.FamiliaProductoID != nil || len(input.Variantes) > 0) {
+		return "", errGranelConVariantes
+	}
+	if nueva == actual {
+		return actual, nil
+	}
+	ofertas := tx.Table("producto_negocio").Select("id").Where("producto_id = ?", product.ID)
+	var inventarios []domain.InventarioSucursal
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("producto_negocio_id IN (?)", ofertas).Order("id").Find(&inventarios).Error; err != nil {
+		return "", err
+	}
+	for _, inventario := range inventarios {
+		if domain.CantidadDeStock(inventario.StockActual) != 0 {
+			return "", errors.New("para cambiar cómo se vende, el stock debe estar en 0 en todas las sucursales")
+		}
+	}
+	var pendientes int64
+	if err := tx.Table("propuestas_costo_precio").Where("producto_negocio_id IN (?) AND estado = ?", ofertas, preciodomain.EstadoPendiente).Count(&pendientes).Error; err != nil {
+		return "", err
+	}
+	if pendientes > 0 {
+		return "", errors.New("valida primero los costos pendientes de este producto; después podrás cambiar cómo se vende")
+	}
+	return nueva, nil
+}
+
 func (r *ProductRepository) AdjustInventory(businessID, productID, userID uuid.UUID, input domain.AdjustInventoryInput) error {
 	if input.Stock < 0 {
 		return errors.New("el stock no puede ser negativo")
 	}
+	input.Stock = domain.CantidadDeStock(input.Stock).Stock()
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var product domain.Producto
 		if err := tx.Where("id = ? AND negocio_id = ? AND activo = TRUE", productID, businessID).First(&product).Error; err != nil {
@@ -1281,7 +1335,7 @@ func (r *ProductRepository) AdjustInventory(businessID, productID, userID uuid.U
 		} else if err := tx.Model(&inventory).Update("stock_actual", input.Stock).Error; err != nil {
 			return err
 		}
-		delta := input.Stock - previous
+		delta := domain.CantidadDeStock(input.Stock - previous).Stock()
 		return tx.Create(&domain.MovimientoInventario{SucursalID: input.SucursalID, ProductoNegocioID: commercial.ID, Tipo: "AJUSTE_MANUAL", Cantidad: delta, StockAnterior: previous, StockNuevo: input.Stock, UsuarioID: &userID}).Error
 	})
 }
@@ -2387,6 +2441,7 @@ func (r *ProductRepository) ListByBusiness(businessID, branchID uuid.UUID) ([]do
 			p.unidad_contenido,
 			u.nombre AS unidad_medida,
 			p.unidad_medida_id,
+			p.venta_por,
 			(SELECT pcodigo.codigo FROM producto_codigos pcodigo WHERE pcodigo.producto_id = p.id ORDER BY pcodigo.es_principal DESC LIMIT 1) AS codigo_barras,
 			CASE
 				WHEN COALESCE(existencias.stock, 0) <= 0 THEN 'Agotado'

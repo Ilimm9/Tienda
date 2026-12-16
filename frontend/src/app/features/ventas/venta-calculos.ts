@@ -1,4 +1,5 @@
-import { LineaVenta, NivelMargen, ProductoVendible } from './ventas.models';
+import { aMilesimas, esGranel, simboloVenta, textoCantidad } from '../../shared/medida';
+import { LineaVenta, NivelMargen, ProductoVendible, TotalesReporte, VentaLineaRegistrada } from './ventas.models';
 
 /** Convierte pesos de la API (máximo dos decimales) a centavos enteros. */
 export function aCentavos(pesos: number): number {
@@ -25,6 +26,11 @@ export function desgloseIVA(totalCentavos: number): { subtotal: number; iva: num
   return { subtotal, iva: totalCentavos - subtotal };
 }
 
+/** Misma regla que `Cantidad.Importe` del backend: al centavo, con la mitad hacia arriba. */
+export function importeDe(precioCentavos: number, cantidad: number): number {
+  return Math.floor((precioCentavos * aMilesimas(cantidad) + 500) / 1000);
+}
+
 export interface ResumenVenta {
   productos: number;
   piezas: number;
@@ -34,8 +40,12 @@ export interface ResumenVenta {
 }
 
 export function resumir(lineas: readonly LineaVenta[]): ResumenVenta {
-  const total = lineas.reduce((suma, linea) => suma + linea.precioCentavos * linea.cantidad, 0);
-  const piezas = lineas.reduce((suma, linea) => suma + linea.cantidad, 0);
+  const total = lineas.reduce((suma, linea) => suma + importeDe(linea.precioCentavos, linea.cantidad), 0);
+  // Cada renglón a granel cuenta como una pieza, igual que en el ticket guardado.
+  const piezas = lineas.reduce(
+    (suma, linea) => suma + (esGranel(linea.ventaPor) ? 1 : linea.cantidad),
+    0,
+  );
   return { productos: lineas.length, piezas, total, ...desgloseIVA(total) };
 }
 
@@ -64,8 +74,32 @@ export function lineaDesdeProducto(producto: ProductoVendible): LineaVenta {
     costoCentavos: producto.costo === undefined ? null : aCentavos(producto.costo),
     existencia: producto.existencia,
     existenciaBaja: producto.existencia_baja,
+    ventaPor: producto.venta_por ?? 'PIEZA',
     cantidad: 1,
   };
+}
+
+/** Cantidad de un renglón vendido: «2» o «0.350 kg». */
+export function cantidadVendida(linea: VentaLineaRegistrada): string {
+  return esGranel(linea.venta_por)
+    ? textoCantidad(linea.cantidad_medida ?? 0, linea.venta_por)
+    : `${linea.cantidad}`;
+}
+
+/** Precio de un renglón vendido: «$32.00» o «$32.00/kg». */
+export function precioVendido(linea: VentaLineaRegistrada, precio: string): string {
+  return esGranel(linea.venta_por) ? `${precio}/${simboloVenta(linea.venta_por)}` : precio;
+}
+
+/** Medidas vendidas a granel: «3.200 kg · 1.500 L»; vacío si no hubo. */
+export function medidasVendidas(totales: TotalesReporte): string {
+  return [
+    totales.kilos ? textoCantidad(totales.kilos, 'KILO') : '',
+    totales.litros ? textoCantidad(totales.litros, 'LITRO') : '',
+    totales.metros ? textoCantidad(totales.metros, 'METRO') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Un texto de solo dígitos con 6 o más se trata como lectura del lector de códigos. */

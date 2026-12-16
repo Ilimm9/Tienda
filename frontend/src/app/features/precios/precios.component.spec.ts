@@ -92,4 +92,14 @@ describe('PreciosComponent', () => {
     const fixture = await crear([]);
     expect(fixture.nativeElement.textContent).toContain('Todo validado');
   });
+
+  it('a granel calcula la ganancia con los kilos recibidos, no con las cajas', async () => {
+    const fixture = await crear([
+      propuesta('a', 'c1', { venta_por: 'KILO', piezas_buenas: 1, cantidad_recibida: 48.5, costo_capturado: '18.5', precio_sugerido: '32' }),
+    ]);
+    const [renglon] = fixture.componentInstance.renglones();
+    expect(fixture.componentInstance.gananciaTotalRenglon(renglon)).toBe(654.75);
+    expect(fixture.nativeElement.textContent).toContain('48.500 kg');
+    expect(fixture.nativeElement.textContent).toContain('$18.50/kg');
+  });
 });

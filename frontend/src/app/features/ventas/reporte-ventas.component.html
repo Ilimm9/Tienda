@@ -40,6 +40,9 @@
           <div class="st-cifra">
             <span class="st-cifra__rotulo">Tickets</span><span class="st-cifra__valor">{{ t.tickets }}</span>
             <span class="st-cifra__nota">{{ t.piezas }} piezas · {{ t.cancelaciones }} canceladas</span>
+            @if (medidas(t); as granel) {
+              <span class="st-cifra__nota">A granel: {{ granel }}</span>
+            }
           </div>
           <div class="st-cifra">
             <span class="st-cifra__rotulo">Ticket promedio</span><span class="st-cifra__valor">{{ dinero(t.promedio) }}</span>
@@ -91,7 +94,12 @@
                 </td>
                 <td class="st-tabla__num st-tabla__fuerte">{{ dinero(persona.vendido) }}</td>
                 <td class="st-tabla__num">{{ persona.tickets }}</td>
-                <td class="st-tabla__num">{{ persona.piezas }}</td>
+                <td class="st-tabla__num">
+                  {{ persona.piezas }}
+                  @if (medidas(persona); as granel) {
+                    <span class="st-tabla__sub">{{ granel }}</span>
+                  }
+                </td>
                 <td class="st-tabla__num">{{ dinero(persona.promedio) }}</td>
                 <td class="st-tabla__num">{{ dinero(persona.efectivo) }}</td>
                 <td class="st-tabla__num">{{ dinero(persona.tarjeta) }}</td>
@@ -109,7 +117,7 @@
                         <thead>
                           <tr>
                             <th scope="col">Producto</th>
-                            <th scope="col" class="st-tabla__num">Piezas</th>
+                            <th scope="col" class="st-tabla__num">Cantidad</th>
                             <th scope="col" class="st-tabla__num">Vendido</th>
                             @if (conUtilidad()) {
                               <th scope="col" class="st-tabla__num">Utilidad</th>
@@ -117,10 +125,10 @@
                           </tr>
                         </thead>
                         <tbody>
-                          @for (producto of persona.productos; track producto.producto_negocio_id) {
+                          @for (producto of persona.productos; track producto.producto_negocio_id + producto.venta_por) {
                             <tr>
                               <td>{{ producto.nombre }}</td>
-                              <td class="st-tabla__num">{{ producto.piezas }}</td>
+                              <td class="st-tabla__num">{{ textoCantidad(producto.cantidad, producto.venta_por) }}</td>
                               <td class="st-tabla__num">{{ dinero(producto.vendido) }}</td>
                               @if (conUtilidad()) {
                                 <td class="st-tabla__num">{{ dinero(producto.utilidad) }}</td>

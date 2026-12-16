@@ -4,8 +4,18 @@ import { FormsModule } from '@angular/forms';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
+import { aMilesimas, esGranel, resumenCantidades, simboloVenta, textoCantidad } from '../../shared/medida';
 import { money, TASAS_IEPS, TASAS_IVA } from './impuestos';
-import { EditPurchaseRequest, PurchaseRow, PurchaseView, PurchaseViewRow } from './compras.models';
+import {
+  EditPurchaseRequest,
+  esSinComprobante,
+  PurchaseRow,
+  PurchaseView,
+  PurchaseViewRow,
+  textoDocumento,
+  textoTotalDocumento,
+  TIPOS_DOCUMENTO,
+} from './compras.models';
 import { ComprasService, guardarArchivo } from './compras.service';
 import { VentanaCompraComponent } from './ventana-compra.component';
 
@@ -19,6 +29,8 @@ export interface AccionCompra {
 interface RenglonEditable {
   fila: PurchaseViewRow;
   empaques: number;
+  /** Peso o medida recibida; solo a granel. */
+  recibida: number | null;
   costo: number;
   porPrecio: boolean;
   ieps: number;
@@ -42,7 +54,8 @@ export class CompraVentanasComponent {
   readonly P = PERMISOS;
   readonly tasasIeps = TASAS_IEPS;
   readonly tasasIva = TASAS_IVA;
-  readonly documentTypes = ['TICKET', 'FACTURA'];
+  readonly tiposDocumento = TIPOS_DOCUMENTO;
+  readonly textoTotalDocumento = textoTotalDocumento;
   readonly paymentMethods = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'CREDITO', 'OTRO'];
   private readonly service = inject(ComprasService);
   private readonly context = inject(ContextoService);
@@ -80,14 +93,28 @@ export class CompraVentanasComponent {
   readonly cancelados = computed(
     () => this.compra()?.renglones.filter((r) => r.estado_costo === 'CANCELADA').length ?? 0,
   );
-  readonly piezas = computed(() => this.compra()?.renglones.reduce((total, r) => total + r.piezas_buenas, 0) ?? 0);
+  readonly esGranel = esGranel;
+  readonly simboloVenta = simboloVenta;
+  /** «12 piezas · 48.500 kg». */
+  readonly recibido = computed(() =>
+    resumenCantidades(
+      (this.compra()?.renglones ?? []).map((r) => ({
+        cantidad: r.cantidad_recibida ?? r.piezas_buenas,
+        ventaPor: r.venta_por,
+      })),
+    ),
+  );
   /** Con algún costo validado los productos quedan bloqueados; solo se corrige el documento. */
   readonly bloqueada = computed(() => this.validados() > 0);
+  /** El tipo elegido al editar: sin comprobante no hay folio que escribir ni impuestos. */
+  readonly sinComprobante = computed(() => esSinComprobante(this.encabezado().tipo_documento));
+  readonly quitaImpuestos = computed(() => {
+    const compra = this.compra();
+    return this.sinComprobante() && !this.bloqueada() && Number(compra?.ieps ?? 0) + Number(compra?.iva ?? 0) > 0;
+  });
   readonly titulo = computed(() => {
     const compra = this.compra();
-    const documento = compra
-      ? `${compra.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket'} ${compra.folio_documento}`
-      : 'Compra';
+    const documento = compra ? textoDocumento(compra) : 'Compra';
     switch (this.tipo()) {
       case 'editar':
         return `Editar ${documento}`;
@@ -148,6 +175,7 @@ export class CompraVentanasComponent {
       compra.renglones.map((fila) => ({
         fila,
         empaques: Number(fila.cantidad_empaques),
+        recibida: fila.cantidad_recibida ?? null,
         costo: Number(fila.importe_renglon ?? fila.costo_empaque),
         porPrecio: fila.importe_renglon == null,
         // Compra anterior sin tasas por renglón: arranca sin IEPS e IVA 16 %, lo más común.
@@ -155,6 +183,13 @@ export class CompraVentanasComponent {
         iva: fila.impuestos_por_renglon ? Math.round(Number(fila.tasa_iva) * 100) : 16,
       })),
     );
+  }
+
+  /** Lo que entró del renglón: «24» piezas o «48.500 kg». */
+  entrada(fila: PurchaseViewRow): string {
+    return esGranel(fila.venta_por)
+      ? textoCantidad(fila.cantidad_recibida ?? 0, fila.venta_por)
+      : `${fila.piezas_buenas}`;
   }
 
   ir(tipo: TipoAccion): void {
@@ -176,6 +211,18 @@ export class CompraVentanasComponent {
   cambiarEncabezado(campo: string, valor: string): void {
     this.encabezado.update((actual) => ({ ...actual, [campo]: valor }));
   }
+  cambiarTipo(tipo: string): void {
+    this.cambiarEncabezado('tipo_documento', tipo);
+    const compra = this.compra();
+    // El folio interno no es el impreso: al pasar a ticket o factura se escribe el del papel.
+    if (
+      compra &&
+      esSinComprobante(compra.tipo_documento) &&
+      !esSinComprobante(tipo) &&
+      this.encabezado().folio_documento === compra.folio_documento
+    )
+      this.cambiarEncabezado('folio_documento', '');
+  }
   cambiarRenglon(indice: number, cambios: Partial<RenglonEditable>): void {
     if (this.renglones()[indice]?.fila.caja_surtida_id || this.bloqueada()) return;
     this.productosModificados.set(true);
@@ -194,29 +241,42 @@ export class CompraVentanasComponent {
     const negocio = this.context.negocio()?.id;
     if (!compra || !negocio || this.guardando()) return;
     const encabezado = this.encabezado();
-    if (!encabezado.folio_documento.trim()) {
+    const sinComprobante = this.sinComprobante();
+    if (!sinComprobante && !encabezado.folio_documento.trim()) {
       this.error.set('El folio es obligatorio.');
       return;
     }
     const request: EditPurchaseRequest = {
       ...encabezado,
+      folio_documento: sinComprobante ? '' : encabezado.folio_documento,
       total_documento: this.documento(),
       numero_cuenta: encabezado.numero_cuenta || null,
       observaciones: encabezado.observaciones || null,
       motivo: this.motivo().trim() || null,
     };
     if ((compra.total_documento != null || this.documento() != null) && !(Number(this.documento()) > 0)) {
-      this.error.set('Captura el total del ticket.');
+      this.error.set(sinComprobante ? 'Captura el total pagado.' : 'Captura el total del ticket.');
       return;
     }
-    if (!this.bloqueada() && this.productosModificados()) {
+    if (!this.bloqueada() && (this.productosModificados() || this.quitaImpuestos())) {
+      const sinMedida = this.renglones().find(
+        ({ fila, recibida }) =>
+          esGranel(fila.venta_por) && !(Number(recibida) > 0 && aMilesimas(Number(recibida)) / 1000 === Number(recibida)),
+      );
+      if (sinMedida) {
+        this.error.set(
+          `Revisa lo recibido de ${sinMedida.fila.producto}: debe ser mayor a 0 y con hasta 3 decimales.`,
+        );
+        return;
+      }
       request.detalles = this.renglones()
         .filter((r) => !r.fila.caja_surtida_id)
-        .map(({ fila, empaques, costo, porPrecio, ieps, iva }) => ({
+        .map(({ fila, empaques, recibida, costo, porPrecio, ieps, iva }) => ({
           id: fila.id,
           producto_negocio_id: fila.producto_negocio_id,
           unidad_medida_id: fila.unidad_medida_id,
           cantidad_empaques: Number(empaques),
+          cantidad_recibida: esGranel(fila.venta_por) ? Number(recibida) : undefined,
           por_precio_empaque: porPrecio,
           importe_renglon: porPrecio ? null : Number(costo),
           costo_empaque: porPrecio ? Number(costo) : money(costo / empaques),
@@ -228,8 +288,8 @@ export class CompraVentanasComponent {
           producto_nuevo: false,
           nombre_producto_nuevo: '',
           codigo_barras_nuevo: '',
-          tasa_ieps: Number(ieps) / 100,
-          tasa_iva: Number(iva) / 100,
+          tasa_ieps: sinComprobante ? 0 : Number(ieps) / 100,
+          tasa_iva: sinComprobante ? 0 : Number(iva) / 100,
         }));
     }
     this.ejecutar(this.service.edit(negocio, compra.id, request), 'Compra actualizada.');

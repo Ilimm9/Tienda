@@ -3,6 +3,8 @@ package compra
 import (
 	"time"
 
+	"tienda/backend/internal/domain"
+
 	"github.com/google/uuid"
 )
 
@@ -34,7 +36,7 @@ type RenglonExportacion struct {
 	CantidadEmpaques    int
 	Unidad              string
 	PiezasPorEmpaque    int
-	TotalPiezas         int
+	TotalPiezas         domain.Cantidad
 	CostoFinal          float64
 	CostoAnterior       *float64
 	PrecioAnterior      *float64
@@ -44,7 +46,8 @@ type RenglonExportacion struct {
 	PrecioAutorizado    *float64
 	PiezasDanadas       int
 	PiezasFaltantes     int
-	PiezasBuenas        int
+	PiezasBuenas        domain.Cantidad
+	VentaPor            string
 	Descuento           float64
 	EstadoValidacion    string
 }

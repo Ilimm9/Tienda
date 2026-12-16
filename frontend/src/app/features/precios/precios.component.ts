@@ -7,7 +7,9 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
 import { margenDePrecio, precioSugerido } from './precio-sugerido';
+import { textoDocumento } from '../compras/compras.models';
 import { ComprasService, guardarArchivo } from '../compras/compras.service';
+import { esGranel, simboloVenta, textoCantidad, VentaPor } from '../../shared/medida';
 import { VentanaCompraComponent } from '../compras/ventana-compra.component';
 import { Autorizacion, FiltroPendientes, PriceHistoryItem, PriceProposal, PreciosService } from './precios.service';
 
@@ -19,6 +21,8 @@ export interface Renglon {
   producto: string;
   nota: string;
   nuevo: boolean;
+  ventaPor: VentaPor;
+  /** Piezas o, a granel, el peso o medida que entró. */
   piezas: number;
   costo: number;
   costoAnterior: number | null;
@@ -52,6 +56,7 @@ const porcentaje = (tasa: number): string => `${Math.round(tasa * 1000) / 10} %`
 })
 export class PreciosComponent {
   readonly P = PERMISOS;
+  readonly cantidad = textoCantidad;
   private readonly service = inject(PreciosService);
   private readonly context = inject(ContextoService);
   private readonly compras = inject(ComprasService);
@@ -138,7 +143,8 @@ export class PreciosComponent {
         producto: item.producto,
         nota: item.nota,
         nuevo: item.producto_nuevo,
-        piezas: numero(item.piezas_buenas),
+        ventaPor: item.venta_por ?? 'PIEZA',
+        piezas: numero(item.cantidad_recibida ?? item.piezas_buenas),
         costo,
         costoAnterior: item.costo_anterior === null || item.costo_anterior === undefined ? null : numero(item.costo_anterior),
         precioAnterior: numero(item.precio_anterior),
@@ -152,7 +158,7 @@ export class PreciosComponent {
       if (!ticket) {
         ticket = {
           compraId: item.compra_id,
-          documento: `${item.tipo_documento === 'FACTURA' ? 'Factura' : 'Ticket'} ${item.folio_documento}`,
+          documento: textoDocumento(item),
           proveedor: item.proveedor,
           impuestos: '',
           fechaRecepcion: item.fecha_recepcion,
@@ -203,6 +209,10 @@ export class PreciosComponent {
     this.renglones.update((renglones) => renglones.map((r) => (ids.has(r.id) ? { ...r, margen, precio: precioSugerido(r.costo, margen) } : r)));
   }
 
+  /** «/kg» junto al costo y al precio; vacío por pieza. */
+  porUnidad(r: Renglon): string {
+    return esGranel(r.ventaPor) ? `/${simboloVenta(r.ventaPor)}` : '';
+  }
   ganancia(r: Renglon): number {
     return Math.round((r.precio - r.costo) * 100) / 100;
   }

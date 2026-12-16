@@ -119,9 +119,11 @@
                     }
                   </span>
                   <span class="captura__existencia" [class.existencia--baja]="item.existencia_baja">
-                    {{ item.agotado ? 'Agotado' : item.existencia + ' pz' }}
+                    {{ item.agotado ? 'Agotado' : textoCantidad(item.existencia, item.venta_por) }}
                   </span>
-                  <span class="captura__precio">{{ dinero(centavos(item.precio)) }}</span>
+                  <span class="captura__precio">{{
+                    precioDe(centavos(item.precio), item.venta_por)
+                  }}</span>
                 </li>
               } @empty {
                 <li class="captura__vacio">No encontramos productos con «{{ texto() }}».</li>
@@ -213,9 +215,9 @@
                         }
                       </td>
                       <td class="numero" [class.existencia--baja]="linea.existenciaBaja">
-                        {{ linea.existencia }} pz
+                        {{ textoCantidad(linea.existencia, linea.ventaPor) }}
                       </td>
-                      <td class="numero">{{ dinero(linea.precioCentavos) }}</td>
+                      <td class="numero">{{ precioDe(linea.precioCentavos, linea.ventaPor) }}</td>
                       @if (mostrarCostos()) {
                         <td class="numero">
                           {{
@@ -234,33 +236,51 @@
                         </td>
                       }
                       <td class="centro">
-                        <span class="cantidad">
+                        @if (esGranel(linea.ventaPor)) {
                           <button
                             type="button"
-                            [disabled]="linea.cantidad <= 1"
-                            (click)="cambiarCantidad(linea, -1)"
-                            [attr.aria-label]="'Quitar una pieza de ' + linea.nombre"
-                          >
-                            <i class="pi pi-minus" aria-hidden="true"></i>
-                          </button>
-                          <output [attr.aria-label]="'Cantidad de ' + linea.nombre">{{
-                            linea.cantidad
-                          }}</output>
-                          <button
-                            type="button"
-                            [disabled]="linea.cantidad >= linea.existencia"
-                            (click)="cambiarCantidad(linea, 1)"
-                            [attr.aria-label]="'Agregar una pieza de ' + linea.nombre"
-                            [title]="
-                              linea.cantidad >= linea.existencia ? 'No hay más existencias' : ''
+                            class="cantidad cantidad--peso"
+                            title="Corregir cantidad"
+                            [attr.aria-label]="
+                              'Corregir cantidad de ' +
+                              linea.nombre +
+                              ': ' +
+                              textoCantidad(linea.cantidad, linea.ventaPor)
                             "
+                            (click)="corregirPeso(linea)"
                           >
-                            <i class="pi pi-plus" aria-hidden="true"></i>
+                            {{ textoCantidad(linea.cantidad, linea.ventaPor) }}
+                            <i class="pi pi-pencil" aria-hidden="true"></i>
                           </button>
-                        </span>
+                        } @else {
+                          <span class="cantidad">
+                            <button
+                              type="button"
+                              [disabled]="linea.cantidad <= 1"
+                              (click)="cambiarCantidad(linea, -1)"
+                              [attr.aria-label]="'Quitar una pieza de ' + linea.nombre"
+                            >
+                              <i class="pi pi-minus" aria-hidden="true"></i>
+                            </button>
+                            <output [attr.aria-label]="'Cantidad de ' + linea.nombre">{{
+                              linea.cantidad
+                            }}</output>
+                            <button
+                              type="button"
+                              [disabled]="linea.cantidad >= linea.existencia"
+                              (click)="cambiarCantidad(linea, 1)"
+                              [attr.aria-label]="'Agregar una pieza de ' + linea.nombre"
+                              [title]="
+                                linea.cantidad >= linea.existencia ? 'No hay más existencias' : ''
+                              "
+                            >
+                              <i class="pi pi-plus" aria-hidden="true"></i>
+                            </button>
+                          </span>
+                        }
                       </td>
                       <td class="numero importe">
-                        {{ dinero(linea.precioCentavos * linea.cantidad) }}
+                        {{ dinero(importe(linea)) }}
                       </td>
                       <td class="centro">
                         <button
@@ -332,6 +352,16 @@
         </div>
       </aside>
     </div>
+  }
+
+  @if (pesando(); as peso) {
+    <app-pesar-ventana
+      [linea]="peso.linea"
+      [llevas]="peso.llevas"
+      [corregir]="peso.corregir"
+      (cerrar)="cerrarPeso()"
+      (listo)="guardarPeso($event)"
+    />
   }
 
   <dialog

@@ -2,6 +2,7 @@ package venta
 
 import (
 	ventaapp "tienda/backend/internal/application/venta"
+	"tienda/backend/internal/domain"
 	ventadomain "tienda/backend/internal/domain/venta"
 	"tienda/backend/internal/infrastructure"
 )
@@ -13,10 +14,10 @@ var textoForma = map[string]string{ventadomain.PagoEfectivo: "Efectivo", ventado
 
 func (Excel) Ventas(reporte ventaapp.Reporte, tickets []ventaapp.TicketReporte, conUtilidad bool) ([]byte, error) {
 	personas := infrastructure.HojaExcel{Nombre: "Por persona",
-		Encabezados: []string{"Persona", "Tickets", "Piezas", "Vendido", "Efectivo", "Tarjeta", "Transferencia", "Ticket promedio", "Cancelaciones"},
-		Anchos:      []float64{30, 10, 10, 14, 14, 14, 15, 16, 14, 14}}
+		Encabezados: []string{"Persona", "Tickets", "Piezas", "Vendido", "Efectivo", "Tarjeta", "Transferencia", "Ticket promedio", "Cancelaciones", "Kilos", "Litros", "Metros"},
+		Anchos:      []float64{30, 10, 10, 14, 14, 14, 15, 16, 14, 10, 10, 10, 14}}
 	productos := infrastructure.HojaExcel{Nombre: "Productos por persona",
-		Encabezados: []string{"Persona", "Producto", "Piezas", "Vendido"}, Anchos: []float64{30, 42, 10, 14, 14}}
+		Encabezados: []string{"Persona", "Producto", "Cantidad", "Unidad", "Vendido"}, Anchos: []float64{30, 42, 10, 10, 14, 14}}
 	ventas := infrastructure.HojaExcel{Nombre: "Tickets",
 		Encabezados: []string{"Folio", "Fecha", "Sucursal", "Atendió", "Estado", "Forma de pago", "Piezas", "Total", "Motivo de cancelación"},
 		Anchos:      []float64{12, 18, 20, 30, 12, 15, 10, 14, 40, 14}}
@@ -32,9 +33,9 @@ func (Excel) Ventas(reporte ventaapp.Reporte, tickets []ventaapp.TicketReporte, 
 		return celdas
 	}
 	for _, p := range reporte.Personas {
-		personas.Filas = append(personas.Filas, fila(p.Utilidad, p.Nombre, p.Tickets, p.Piezas, p.Vendido, p.Efectivo, p.Tarjeta, p.Transferencia, p.Promedio, p.Cancelaciones))
+		personas.Filas = append(personas.Filas, fila(p.Utilidad, p.Nombre, p.Tickets, p.Piezas, p.Vendido, p.Efectivo, p.Tarjeta, p.Transferencia, p.Promedio, p.Cancelaciones, p.Kilos, p.Litros, p.Metros))
 		for _, producto := range p.Productos {
-			productos.Filas = append(productos.Filas, fila(producto.Utilidad, p.Nombre, producto.Nombre, producto.Piezas, producto.Vendido))
+			productos.Filas = append(productos.Filas, fila(producto.Utilidad, p.Nombre, producto.Nombre, producto.Cantidad, domain.SimboloVenta(producto.VentaPor), producto.Vendido))
 		}
 	}
 	for _, t := range tickets {

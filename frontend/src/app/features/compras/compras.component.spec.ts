@@ -164,6 +164,8 @@ describe('ComprasComponent', () => {
     expect(service.list).toHaveBeenCalledTimes(llamadas + 1);
   });
 
+  // Sin esto el almacenamiento simulado se queda para las pruebas de otros archivos.
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     let modo = '';
     vi.stubGlobal('localStorage', { getItem: () => modo, setItem: (_: string, v: string) => (modo = v) });
@@ -233,6 +235,45 @@ describe('ComprasComponent', () => {
       total_documento: 259.19,
       ieps_ajustado: 19.19,
       detalles: [{ importe_renglon: 240, tasa_ieps: 0.08, tasa_iva: 0 }],
+    });
+  });
+  it('sin comprobante no pide folio ni impuestos y los recupera al volver a ticket', async () => {
+    const f = await createFixture(),
+      c = f.componentInstance;
+    c.form.patchValue({ proveedor_id: 'prov', folio_documento: 'A1', total_documento: 900 });
+    agregar(c, 900, true, 16);
+    expect(c.cuadra()).toBe(false);
+    c.form.controls.tipo_documento.setValue('SIN_COMPROBANTE');
+    c.abrirProducto(0);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[formcontrolname="folio_documento"]')).toBeNull();
+    expect(el.querySelector('[formcontrolname="tasa_iva"]')).toBeNull();
+    expect(el.textContent).toContain('El sistema asigna el folio al guardar.');
+    expect(el.textContent).toContain('Total pagado');
+    expect(el.textContent).toContain('Fecha de compra');
+    c.cerrarVentana();
+    expect(c.total()).toBe(900);
+    expect(c.costoPieza(0)).toBe(75);
+    f.detectChanges();
+    expect((el.querySelector('aside button[type=submit]') as HTMLButtonElement).disabled).toBe(false);
+
+    c.form.controls.tipo_documento.setValue('TICKET');
+    expect(c.form.controls.folio_documento.value).toBe('A1');
+    expect([c.ieps(), c.iva()]).toEqual([72, 155.52]);
+    c.form.controls.folio_documento.setValue('');
+    expect(c.form.invalid).toBe(true);
+
+    c.form.controls.tipo_documento.setValue('SIN_COMPROBANTE');
+    expect(c.form.valid).toBe(true);
+    service.create.mockReturnValueOnce(of({}));
+    c.submit();
+    expect(service.create.mock.calls[0][1]).toMatchObject({
+      tipo_documento: 'SIN_COMPROBANTE',
+      folio_documento: '',
+      total_documento: 900,
+      ieps_ajustado: null,
+      detalles: [{ importe_renglon: 900, tasa_ieps: 0, tasa_iva: 0 }],
     });
   });
   it('crea un producto en línea y recuerda el precio por empaque', async () => {
@@ -454,5 +495,35 @@ describe('ComprasComponent', () => {
       piezas: 6,
       variante_nueva: { precio_venta: 15, atributos: [{ nombre: 'Sabor', valor: 'Mango' }] },
     });
+  });
+
+  it('a granel pide los kilos recibidos y calcula el costo por kg', async () => {
+    service.products.mockReturnValueOnce(
+      of([{ id: 'jitomate', nombre: 'Jitomate', venta_por: 'KILO', del_proveedor: true, tasa_iva: 0 }]) as never,
+    );
+    service.create.mockReturnValueOnce(of({}));
+    const fixture = await createFixture();
+    const c = fixture.componentInstance;
+    c.form.patchValue({ proveedor_id: 'prov', folio_documento: 'A1', total_documento: 900 });
+    c.loadProducts();
+    c.abrirProducto();
+    c.selectProduct('jitomate');
+    c.borrador.patchValue({ unidad_medida_id: 'caja-1', por_precio: false, importe_renglon: 900 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[formcontrolname="piezas_danadas"]')).toBeNull();
+    expect(c.motivoBloqueo()).toBe('Captura los kilos recibidos.');
+    const recibida: HTMLInputElement = fixture.nativeElement.querySelector('[formcontrolname="cantidad_recibida"]');
+    recibida.value = '48.5';
+    recibida.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(c.motivoBloqueo()).toBe('');
+    expect(c.calculoBorrador().costoPieza).toBe(18.5567);
+    expect(fixture.nativeElement.querySelector('.ticket-entrada')?.textContent).toContain('48.500 kg');
+    c.aceptarProducto();
+    expect(c.totalRecibido()).toBe('48.500 kg');
+    c.submit();
+    const [, compra] = service.create.mock.lastCall as [string, { detalles: Record<string, unknown>[] }];
+    expect(compra.detalles[0]).toMatchObject({ cantidad_empaques: 1, cantidad_recibida: 48.5 });
+    expect(compra.detalles[0]['venta_por']).toBeUndefined();
   });
 });

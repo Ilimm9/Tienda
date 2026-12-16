@@ -41,21 +41,22 @@ func TasaValida(tipo string, tasa float64) bool {
 	return false
 }
 
-// CostoFinal es el costo por pieza buena con impuestos que entra al inventario y a la propuesta.
+// CostoFinal es el costo por pieza buena, o por kilo, litro o metro recibido, con impuestos que entra al inventario y a la propuesta.
 // Renglón con impuestos propios: (subtotal + IEPS + IVA) ÷ piezas buenas.
 // Compra anterior: los impuestos de la compra se prorratean por subtotal, como siempre.
 func CostoFinal(compra CompraProveedor, detalle CompraProveedorDetalle) float64 {
-	if detalle.PiezasBuenas <= 0 {
+	entrada := detalle.Entrada()
+	if entrada <= 0 {
 		return 0
 	}
 	if detalle.ImpuestosPorRenglon {
-		return Money4((detalle.Subtotal + detalle.IEPS + detalle.IVA) / float64(detalle.PiezasBuenas))
+		return Money4((detalle.Subtotal + detalle.IEPS + detalle.IVA) / entrada.Stock())
 	}
 	prorrateo := 0.0
 	if compra.Subtotal > 0 {
 		prorrateo = compra.Impuestos * detalle.Subtotal / compra.Subtotal
 	}
-	return Money4((detalle.Subtotal + prorrateo) / float64(detalle.PiezasBuenas))
+	return Money4((detalle.Subtotal + prorrateo) / entrada.Stock())
 }
 
 // CalcularImpuestosRenglon llena IEPS e IVA de cada renglón con sus tasas. Si `iepsAjustado`
