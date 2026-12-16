@@ -253,6 +253,23 @@ func MigrateRolCajeroVentas(db *gorm.DB) error {
 			FROM roles r JOIN permisos p ON p.codigo IN ?
 			WHERE lower(r.codigo) = lower(?) AND r.es_rol_sistema = false
 			ON CONFLICT (rol_id, permiso_id) DO NOTHING`,
-			domain.PermisosRolCajero, domain.CodigoRolCajero).Error
+			[]string{domain.PermisoVentaRegistrar}, domain.CodigoRolCajero).Error
+	})
+}
+
+// MigrateRolCajeroCaja agrega una sola vez `caja.contar` a los roles Cajero existentes.
+// Los demás permisos no cambian y, si el negocio lo quita después, no se vuelve a agregar.
+func MigrateRolCajeroCaja(db *gorm.DB) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Exec(`INSERT INTO migraciones_aplicacion (clave) VALUES ('caja_rol_cajero_v1') ON CONFLICT DO NOTHING`)
+		if result.Error != nil || result.RowsAffected == 0 {
+			return result.Error
+		}
+		return tx.Exec(`INSERT INTO permisos_rol (id, rol_id, permiso_id, creado_en)
+			SELECT gen_random_uuid(), r.id, p.id, now()
+			FROM roles r JOIN permisos p ON p.codigo = ?
+			WHERE lower(r.codigo) = lower(?) AND r.es_rol_sistema = false
+			ON CONFLICT (rol_id, permiso_id) DO NOTHING`,
+			domain.PermisoCajaContar, domain.CodigoRolCajero).Error
 	})
 }

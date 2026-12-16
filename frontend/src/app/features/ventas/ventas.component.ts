@@ -24,7 +24,7 @@ const normalizar = (texto: string) =>
   standalone: true,
   imports: [RouterLink, PuedeDirective],
   templateUrl: './ventas.component.html',
-  styleUrl: './ventas.component.css',
+  styleUrls: ['./ventas-colores.css', './ventas.component.css'],
 })
 export class VentasComponent {
   readonly P = PERMISOS;

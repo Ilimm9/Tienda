@@ -1,0 +1,106 @@
+<main class="st-pagina">
+  <div class="st-pagina__contenido">
+    <app-encabezado titulo="Configurar cajas" [regreso]="{ ruta: '/ventas/caja', texto: 'Caja' }">
+      <button acciones type="button" class="st-boton st-boton--primario" [disabled]="!cajas()" (click)="nueva()">Agregar caja</button>
+    </app-encabezado>
+
+    @if (error(); as mensaje) {
+      <p class="st-aviso st-aviso--guinda" role="alert">
+        {{ mensaje }} <button type="button" class="st-enlace" (click)="cargar()">Reintentar</button>
+      </p>
+    } @else {
+      <div class="st-tarjeta st-tabla-desplazable">
+        <table class="st-tabla">
+          <thead>
+            <tr>
+              <th scope="col">Caja</th>
+              <th scope="col">Sucursal</th>
+              <th scope="col">Quién la usa</th>
+              <th scope="col" class="st-tabla__num">Fondo sugerido</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="st-oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (caja of cajas(); track caja.id) {
+              <tr>
+                <td class="st-tabla__fuerte">{{ caja.nombre }}</td>
+                <td>{{ nombreSucursal(caja.sucursal_id) }}</td>
+                <td>{{ nombresPersonas(caja) }}</td>
+                <td class="st-tabla__num">{{ dinero(caja.fondo_sugerido) }}</td>
+                <td>
+                  <span class="st-estado" [class]="caja.abierta ? 'st-estado--verde' : 'st-estado--neutro'">{{
+                    caja.abierta ? 'Abierta' : caja.activa ? 'Cerrada' : 'Desactivada'
+                  }}</span>
+                </td>
+                <td class="st-tabla__num">
+                  <button type="button" class="st-enlace" [attr.aria-label]="'Editar ' + caja.nombre" (click)="editar(caja)">Editar</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="st-tabla__vacia" colspan="6">
+                  {{ cajas() ? 'Aún no hay cajas. La primera también se crea sola al dejar el fondo.' : 'Cargando cajas…' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (formulario(); as f) {
+    <app-modal
+      variante="st"
+      [titulo]="f.id ? 'Editar caja' : 'Agregar caja'"
+      [ocupado]="guardando()"
+      (cerrar)="formulario.set(null)"
+    >
+      <form id="formulario-cajas" class="formulario" (submit)="$event.preventDefault(); guardar()">
+        <label class="st-campo">
+          <span class="st-etiqueta">Nombre</span>
+          <input #nombre class="st-control" type="text" maxlength="60" [value]="f.nombre" (input)="cambiar({ nombre: nombre.value })" />
+        </label>
+        @if (!f.id) {
+          <label class="st-campo">
+            <span class="st-etiqueta">Sucursal</span>
+            <select #sucursal class="st-control" (change)="cambiar({ sucursalId: sucursal.value })">
+              @for (item of sucursales(); track item.id) {
+                <option [value]="item.id" [selected]="item.id === f.sucursalId">{{ item.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+        <label class="st-campo">
+          <span class="st-etiqueta">Fondo sugerido</span>
+          <input #fondo class="st-control" type="text" inputmode="decimal" placeholder="0.00" [value]="f.fondo" (input)="cambiar({ fondo: fondo.value })" />
+          <span class="st-ayuda">Aparece escrito al abrir; se puede cambiar cada día.</span>
+        </label>
+        <fieldset class="personas">
+          <legend class="st-etiqueta">Quién la usa</legend>
+          <span class="st-ayuda">Sin nadie marcado, la usan todas las personas de la sucursal.</span>
+          @for (persona of personas(); track persona.id) {
+            <label class="st-casilla">
+              <input type="checkbox" [checked]="f.usuarios.has(persona.id)" (change)="alternarPersona(persona.id)" />
+              {{ persona.nombre }}
+            </label>
+          }
+        </fieldset>
+        @if (f.id) {
+          <label class="st-casilla">
+            <input type="checkbox" [checked]="f.activa" [disabled]="f.abierta" (change)="cambiar({ activa: !f.activa })" />
+            Caja activa{{ f.abierta ? ' (ciérrala para poder desactivarla)' : '' }}
+          </label>
+        }
+        @if (errorGuardar(); as mensaje) {
+          <p class="st-aviso st-aviso--guinda" role="alert">{{ mensaje }}</p>
+        }
+      </form>
+      <button modal-pie type="button" class="st-boton st-boton--secundario" [disabled]="guardando()" (click)="formulario.set(null)">Cancelar</button>
+      <button modal-pie type="submit" form="formulario-cajas" class="st-boton st-boton--primario" [disabled]="!valido() || guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar caja' }}
+      </button>
+    </app-modal>
+  }
+</main>

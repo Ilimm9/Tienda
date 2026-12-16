@@ -2,12 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { FiltroPeriodo } from '../../shared/ui/periodo/periodo.component';
 import {
   LineaVenta,
   ListadoVentas,
   MotivoCancelacion,
   PeriodoVentas,
   RegistrarVentaRequest,
+  ReporteVentas,
   ResultadoBusqueda,
   VentaRegistrada,
 } from './ventas.models';
@@ -34,6 +36,20 @@ export class VentasService {
   listar(negocioId: string, sucursalId: string, periodo: PeriodoVentas): Observable<ListadoVentas> {
     return this.http.get<ListadoVentas>(`${this.base(negocioId)}/ventas`, {
       params: { sucursal_id: sucursalId, periodo },
+    });
+  }
+
+  /** Sin sucursal incluye todas las que la persona puede ver. */
+  reporte(negocioId: string, sucursalId: string, filtro: FiltroPeriodo): Observable<ReporteVentas> {
+    return this.http.get<ReporteVentas>(`${this.base(negocioId)}/ventas/reporte`, {
+      params: { ...filtro, ...(sucursalId ? { sucursal_id: sucursalId } : {}) },
+    });
+  }
+
+  exportarReporte(negocioId: string, sucursalId: string, filtro: FiltroPeriodo): Observable<Blob> {
+    return this.http.get(`${this.base(negocioId)}/ventas/reporte/exportar`, {
+      params: { ...filtro, ...(sucursalId ? { sucursal_id: sucursalId } : {}) },
+      responseType: 'blob',
     });
   }
 

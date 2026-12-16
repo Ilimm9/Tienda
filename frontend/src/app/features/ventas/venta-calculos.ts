@@ -5,6 +5,16 @@ export function aCentavos(pesos: number): number {
   return Math.round(pesos * 100);
 }
 
+const formatoRecibido = /^\d{1,9}(\.\d{1,2})?$/;
+
+/** Convierte el texto capturado («100», «100.5») a centavos sin pasar por flotantes; null si no es válido. */
+export function recibidoEnCentavos(texto: string): number | null {
+  const limpio = texto.trim().replace(/^\$/, '').replace(/,/g, '');
+  if (!formatoRecibido.test(limpio)) return null;
+  const [pesos, fraccion = ''] = limpio.split('.');
+  return Number(pesos) * 100 + Number(fraccion.padEnd(2, '0'));
+}
+
 export function aPesos(centavos: number): number {
   return centavos / 100;
 }

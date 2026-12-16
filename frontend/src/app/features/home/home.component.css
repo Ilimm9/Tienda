@@ -2,6 +2,13 @@
   display: block;
 }
 
+/* «Nueva venta» con el verde global. */
+.boton {
+  --primary: var(--st-verde);
+  --primary-hover: var(--st-verde-hover);
+  --primary-border: var(--st-verde-claro);
+}
+
 .graficas,
 .cabecera {
   display: flex;

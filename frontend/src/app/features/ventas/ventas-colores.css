@@ -1,0 +1,44 @@
+/* Ventas con los colores globales «st-» (styles/sistema/tokens.css). Reasigna los tokens del kit
+   anterior solo dentro de estas pantallas; se borra cuando sus plantillas usen las clases st-. */
+:host {
+  color: var(--st-tinta);
+
+  --text: var(--st-tinta);
+  --text-body: var(--st-texto-2);
+  --text-muted: var(--st-texto-sec);
+  --text-subtle: var(--st-texto-tenue);
+  --brand-ink: var(--st-tinta);
+
+  --background: var(--st-fondo);
+  --surface-raised: var(--st-superficie);
+  --surface-hover: var(--st-superficie-suave);
+  --surface-row-hover: var(--st-hover);
+  --border: var(--st-linea);
+  --border-soft: var(--st-linea-suave);
+  --border-strong: var(--st-linea-fuerte);
+
+  --primary: var(--st-verde);
+  --primary-hover: var(--st-verde-hover);
+  --primary-soft: var(--st-verde-suave);
+  --primary-tint: var(--st-verde-suave);
+  --primary-border: var(--st-verde-claro);
+  --accent: var(--st-verde);
+
+  --danger: var(--st-guinda-texto);
+  --danger-soft: var(--st-guinda-suave);
+  --danger-border: var(--st-guinda-suave);
+  --success: var(--st-verde-texto);
+  --success-soft: var(--st-verde-suave);
+  --tone-sage: var(--st-verde-suave);
+  --tone-sage-strong: var(--st-verde-suave);
+  --tone-sage-text: var(--st-verde-texto);
+
+  /* El sistema global no tiene ámbar. */
+  --warning: var(--st-guinda-texto);
+  --warning-soft: var(--st-superficie-suave);
+  --warning-border: var(--st-linea);
+  --tone-neutral: var(--st-superficie-suave);
+
+  --focus-ring: var(--st-foco);
+  --shadow-dialog: var(--st-sombra-ventana);
+}

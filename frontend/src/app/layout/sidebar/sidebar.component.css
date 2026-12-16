@@ -17,10 +17,9 @@
   gap: 10px;
   margin-bottom: 20px;
   padding: 0 12px 0 16px;
-  color: #fff;
+  color: var(--st-sobre-verde);
   border-radius: 12px;
-  background: var(--primary);
-  box-shadow: 0 6px 16px rgb(79 70 200 / 28%);
+  background: var(--st-verde);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -28,12 +27,12 @@
 }
 
 .nueva-venta:hover {
-  background: var(--primary-hover);
+  background: var(--st-verde-hover);
 }
 
 .nueva-venta:focus-visible {
   outline: 0;
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--st-foco);
 }
 
 .nueva-venta .navigation-label {

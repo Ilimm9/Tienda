@@ -159,6 +159,7 @@
   color: var(--text-muted);
 }
 
+.productos-venta__tabla td.existencia--baja,
 .existencia--baja {
   color: var(--warning);
   font-weight: 600;
@@ -312,12 +313,12 @@
   background: var(--danger-soft);
 }
 
-.margen--negativo {
+.productos-venta__tabla td.margen--negativo {
   color: var(--danger);
   font-weight: 700;
 }
 
-.margen--bajo {
+.productos-venta__tabla td.margen--bajo {
   color: var(--warning);
   font-weight: 700;
 }
@@ -495,7 +496,7 @@
 }
 
 .cobro::backdrop {
-  background: rgb(44 46 106 / 45%);
+  background: var(--st-velo);
 }
 
 .cobro__contenido {
@@ -806,4 +807,27 @@
   .cobro__pie .boton-enlace {
     min-height: 40px;
   }
+}
+
+.nueva-venta__caja {
+  margin: 0 0 16px;
+}
+
+.cobro__caja select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--st-linea-fuerte);
+  border-radius: var(--st-radio-control);
+  color: var(--st-tinta);
+  background: var(--st-superficie);
+  font: inherit;
+}
+
+.cobro__imprimir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--st-texto-sec);
+  font-size: 13px;
 }

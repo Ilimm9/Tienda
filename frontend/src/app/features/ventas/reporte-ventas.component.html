@@ -1,0 +1,152 @@
+<main class="st-pagina">
+  <div class="st-pagina__contenido">
+    <app-encabezado titulo="Ventas por persona" [regreso]="{ ruta: '/ventas', texto: 'Ventas' }">
+      <button
+        acciones
+        type="button"
+        class="st-boton st-boton--primario"
+        [disabled]="!reporte()?.personas?.length || descargando()"
+        (click)="descargar()"
+      >
+        <i class="pi pi-download" aria-hidden="true"></i> {{ descargando() ? 'Preparando…' : 'Descargar Excel' }}
+      </button>
+    </app-encabezado>
+
+    <div class="filtros">
+      <app-periodo (cambio)="filtro.set($event)" />
+      @if (sucursales().length > 1) {
+        <label>
+          <span class="st-oculto">Sucursal</span>
+          <select #sucursal class="st-control st-control--chico sucursal" (change)="sucursalId.set(sucursal.value)">
+            <option value="">Todas las sucursales</option>
+            @for (item of sucursales(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === sucursalId()">{{ item.nombre }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+
+    @if (error(); as mensaje) {
+      <p class="st-aviso st-aviso--guinda" role="alert">
+        {{ mensaje }} <button type="button" class="st-enlace" (click)="cargar()">Reintentar</button>
+      </p>
+    } @else {
+      @if (reporte()?.totales; as t) {
+        <section class="st-cifras" aria-label="Total del periodo">
+          <div class="st-cifra">
+            <span class="st-cifra__rotulo">Vendido</span><span class="st-cifra__valor">{{ dinero(t.vendido) }}</span>
+          </div>
+          <div class="st-cifra">
+            <span class="st-cifra__rotulo">Tickets</span><span class="st-cifra__valor">{{ t.tickets }}</span>
+            <span class="st-cifra__nota">{{ t.piezas }} piezas · {{ t.cancelaciones }} canceladas</span>
+          </div>
+          <div class="st-cifra">
+            <span class="st-cifra__rotulo">Ticket promedio</span><span class="st-cifra__valor">{{ dinero(t.promedio) }}</span>
+          </div>
+          @if (conUtilidad()) {
+            <div class="st-cifra">
+              <span class="st-cifra__rotulo">Utilidad</span><span class="st-cifra__valor">{{ dinero(t.utilidad) }}</span>
+              <span class="st-cifra__nota">Solo productos con costo registrado</span>
+            </div>
+          }
+        </section>
+      }
+
+      <div class="st-tarjeta st-tabla-desplazable">
+        <table class="st-tabla">
+          <thead>
+            <tr>
+              <th scope="col">Persona</th>
+              <th scope="col" class="st-tabla__num">Vendido</th>
+              <th scope="col" class="st-tabla__num">Tickets</th>
+              <th scope="col" class="st-tabla__num">Piezas</th>
+              <th scope="col" class="st-tabla__num">Promedio</th>
+              <th scope="col" class="st-tabla__num">Efectivo</th>
+              <th scope="col" class="st-tabla__num">Tarjeta</th>
+              <th scope="col" class="st-tabla__num">Transferencia</th>
+              <th scope="col" class="st-tabla__num">Canceladas</th>
+              @if (conUtilidad()) {
+                <th scope="col" class="st-tabla__num">Utilidad</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (persona of reporte()?.personas; track persona.usuario_id) {
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="st-enlace persona"
+                    [attr.aria-expanded]="abierta() === persona.usuario_id"
+                    (click)="alternar(persona.usuario_id)"
+                  >
+                    <i
+                      class="pi"
+                      [class]="abierta() === persona.usuario_id ? 'pi-chevron-down' : 'pi-chevron-right'"
+                      aria-hidden="true"
+                    ></i>
+                    {{ persona.nombre }}
+                  </button>
+                </td>
+                <td class="st-tabla__num st-tabla__fuerte">{{ dinero(persona.vendido) }}</td>
+                <td class="st-tabla__num">{{ persona.tickets }}</td>
+                <td class="st-tabla__num">{{ persona.piezas }}</td>
+                <td class="st-tabla__num">{{ dinero(persona.promedio) }}</td>
+                <td class="st-tabla__num">{{ dinero(persona.efectivo) }}</td>
+                <td class="st-tabla__num">{{ dinero(persona.tarjeta) }}</td>
+                <td class="st-tabla__num">{{ dinero(persona.transferencia) }}</td>
+                <td class="st-tabla__num">{{ persona.cancelaciones }}</td>
+                @if (conUtilidad()) {
+                  <td class="st-tabla__num">{{ dinero(persona.utilidad) }}</td>
+                }
+              </tr>
+              @if (abierta() === persona.usuario_id) {
+                <tr>
+                  <td [attr.colspan]="columnas()">
+                    <div class="detalle">
+                      <table class="st-tabla st-tabla--compacta">
+                        <thead>
+                          <tr>
+                            <th scope="col">Producto</th>
+                            <th scope="col" class="st-tabla__num">Piezas</th>
+                            <th scope="col" class="st-tabla__num">Vendido</th>
+                            @if (conUtilidad()) {
+                              <th scope="col" class="st-tabla__num">Utilidad</th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (producto of persona.productos; track producto.producto_negocio_id) {
+                            <tr>
+                              <td>{{ producto.nombre }}</td>
+                              <td class="st-tabla__num">{{ producto.piezas }}</td>
+                              <td class="st-tabla__num">{{ dinero(producto.vendido) }}</td>
+                              @if (conUtilidad()) {
+                                <td class="st-tabla__num">{{ dinero(producto.utilidad) }}</td>
+                              }
+                            </tr>
+                          } @empty {
+                            <tr>
+                              <td class="st-tabla__vacia" [attr.colspan]="conUtilidad() ? 4 : 3">Solo tiene ventas canceladas.</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td class="st-tabla__vacia" [attr.colspan]="columnas()">
+                  {{ reporte() ? 'No hay ventas en este periodo.' : 'Cargando reporte…' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</main>

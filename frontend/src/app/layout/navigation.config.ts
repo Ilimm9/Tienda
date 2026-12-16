@@ -24,6 +24,12 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { label: 'Negocios', icon: 'pi pi-briefcase', route: '/negocios', acceso: 'ver-negocios' },
   { label: 'Ventas', icon: 'pi pi-shopping-cart', route: '/ventas', grupo: 'Operación' },
   {
+    label: 'Caja',
+    icon: 'pi pi-wallet',
+    route: '/ventas/caja',
+    algunPermiso: [PERMISOS.cajaContar, PERMISOS.cajaAdministrar],
+  },
+  {
     label: 'Catálogo',
     icon: 'pi pi-tags',
     children: [

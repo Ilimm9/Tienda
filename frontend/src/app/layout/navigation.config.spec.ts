@@ -11,6 +11,7 @@ describe('NAVIGATION_ITEMS', () => {
       '/inicio',
       '/negocios',
       '/ventas',
+      '/ventas/caja',
       '/catalogo/productos',
       '/catalogo/marcas',
       '/catalogo/categorias',

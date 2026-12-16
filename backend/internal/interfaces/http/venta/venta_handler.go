@@ -109,6 +109,7 @@ func (h *Handler) Registrar(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"mensaje": "No fue posible encontrar la sucursal solicitada"})
 		return
 	}
+	input.AdministraCaja = permisos[negociodomain.PermisoCajaAdministrar]
 	creada, err := h.service.Registrar(negocioID, usuarioID, input)
 	if err != nil {
 		responderError(c, err)
@@ -164,6 +165,9 @@ func (h *Handler) List(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible cargar las ventas"})
 		return
+	}
+	if !permisos[negociodomain.PermisoCajaAdministrar] {
+		listado.Resumen.Efectivo = nil
 	}
 	c.JSON(http.StatusOK, listado)
 }
@@ -240,6 +244,10 @@ func responderError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"codigo": "PAGO_INSUFICIENTE", "mensaje": "El importe recibido es menor al total"})
 	case errors.Is(err, ventaapp.ErrProductoNoDisponible):
 		c.JSON(http.StatusBadRequest, gin.H{"codigo": "PRODUCTO_NO_DISPONIBLE", "mensaje": "Uno de los productos ya no está disponible para venta en esta sucursal"})
+	case errors.Is(err, ventaapp.ErrCajaCerrada):
+		c.JSON(http.StatusConflict, gin.H{"codigo": "CAJA_CERRADA", "mensaje": "Esa caja ya no está abierta. Vuelve a confirmar el cobro."})
+	case errors.Is(err, ventaapp.ErrElegirCaja):
+		c.JSON(http.StatusConflict, gin.H{"codigo": "ELEGIR_CAJA", "mensaje": "Hay varias cajas abiertas. Elige en cuál cobras."})
 	case errors.Is(err, ventaapp.ErrVentaNoEncontrada):
 		c.JSON(http.StatusNotFound, gin.H{"codigo": "VENTA_NO_ENCONTRADA", "mensaje": "Venta no encontrada"})
 	case errors.Is(err, ventaapp.ErrVentaYaCancelada):

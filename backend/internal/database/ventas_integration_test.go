@@ -399,7 +399,7 @@ func TestVentas(t *testing.T) {
 				t.Fatal(err)
 			}
 			r := listado.Resumen
-			if int64(r.Vendido) != esperado.Vendido || int64(r.Tickets) != esperado.Tickets || int64(r.Efectivo) != esperado.Efectivo || int64(r.Cancelados) != esperado.Cancelados || esperado.Cancelados != 1 {
+			if int64(r.Vendido) != esperado.Vendido || int64(r.Tickets) != esperado.Tickets || int64(*r.Efectivo) != esperado.Efectivo || int64(r.Cancelados) != esperado.Cancelados || esperado.Cancelados != 1 {
 				t.Fatalf("%s: resumen %+v, esperado %+v", periodo, r, esperado)
 			}
 			if r.TicketPromedio != ventaapp.Promedio(r.Vendido, r.Tickets) || listado.Desde == nil || listado.Hasta == nil || !listado.Desde.Before(*listado.Hasta) {

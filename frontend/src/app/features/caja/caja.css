@@ -1,0 +1,111 @@
+:host {
+  display: block;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--st-letra-lg);
+  font-weight: 600;
+}
+
+.caja,
+.cortes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-espacio-4);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-espacio-3);
+}
+
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-espacio-2);
+}
+
+.tenue {
+  margin: 0;
+  color: var(--st-texto-sec);
+  font-size: var(--st-letra-sm);
+}
+
+.caja .st-cifra:not(.st-cifra--oscura) {
+  background: var(--st-superficie-suave);
+}
+
+.caja .st-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(7.5rem, 22%), 1fr));
+}
+
+.caja .st-cifra {
+  padding: 1rem 1.125rem;
+}
+
+.caja .st-cifra--oscura {
+  grid-column: 1 / -1;
+}
+
+.caja .st-cifra:not(.st-cifra--oscura) .st-cifra__valor {
+  font-size: var(--st-letra-lg);
+}
+
+/* Contiene el texto oculto de la última columna, que si no ensancha la página en móvil. */
+.st-tabla-desplazable {
+  position: relative;
+}
+
+.sin-caja {
+  background: var(--st-superficie);
+}
+
+.falta {
+  color: var(--st-guinda-texto);
+}
+
+.movimientos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movimientos li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--st-espacio-4);
+  padding: 10px 0;
+  border-top: 1px solid var(--st-linea-suave);
+  font-size: var(--st-letra-base);
+}
+
+.movimientos small {
+  display: block;
+  color: var(--st-texto-sec);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-espacio-4);
+}
+
+.personas {
+  display: grid;
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  gap: 10px;
+}
+
+.personas legend {
+  margin-bottom: 6px;
+}

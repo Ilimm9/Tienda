@@ -147,7 +147,7 @@
 }
 
 .cancelar::backdrop {
-  background: rgb(44 46 106 / 45%);
+  background: var(--st-velo);
 }
 
 .cancelar__contenido {

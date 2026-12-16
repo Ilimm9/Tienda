@@ -33,7 +33,7 @@ const formatoDinero = new Intl.NumberFormat('es-MX', { style: 'currency', curren
   standalone: true,
   imports: [RouterLink, TicketImpresoComponent],
   templateUrl: './ticket-venta.component.html',
-  styleUrl: './ticket-venta.component.css',
+  styleUrls: ['./ventas-colores.css', './ticket-venta.component.css'],
 })
 export class TicketVentaComponent {
   readonly motivos = MOTIVOS_CANCELACION;

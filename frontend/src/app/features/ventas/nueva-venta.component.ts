@@ -17,6 +17,9 @@ import { Subscription, timer } from 'rxjs';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
+import { CajaDeEquipoService } from '../caja/caja-de-equipo.service';
+import { SesionCaja } from '../caja/caja.models';
+import { CajaService } from '../caja/caja.service';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
 import {
   aCentavos,
@@ -25,6 +28,7 @@ import {
   lineaDesdeProducto,
   margen,
   nivelMargen,
+  recibidoEnCentavos,
   resumir,
 } from './venta-calculos';
 import {
@@ -45,15 +49,6 @@ const formatoPorcentaje = new Intl.NumberFormat('es-MX', {
 
 /** Billetes que se ofrecen como recibido rápido; solo los que cubren el total. */
 const billetes = [2000, 5000, 10000, 20000, 50000, 100000];
-const formatoRecibido = /^\d{1,9}(\.\d{1,2})?$/;
-
-/** Convierte el texto capturado («100», «100.5») a centavos sin pasar por flotantes; null si no es válido. */
-export function recibidoEnCentavos(texto: string): number | null {
-  const limpio = texto.trim().replace(/^\$/, '').replace(/,/g, '');
-  if (!formatoRecibido.test(limpio)) return null;
-  const [pesos, fraccion = ''] = limpio.split('.');
-  return Number(pesos) * 100 + Number(fraccion.padEnd(2, '0'));
-}
 
 interface Aviso {
   tipo: 'error' | 'atencion';
@@ -65,13 +60,15 @@ interface Aviso {
   standalone: true,
   imports: [RouterLink, PuedeDirective, TicketImpresoComponent],
   templateUrl: './nueva-venta.component.html',
-  styleUrl: './nueva-venta.component.css',
+  styleUrls: ['./ventas-colores.css', './nueva-venta.component.css'],
 })
 export class NuevaVentaComponent {
   readonly P = PERMISOS;
   private readonly service = inject(VentasService);
   private readonly contexto = inject(ContextoService);
   private readonly feedback = inject(FeedbackService);
+  private readonly cajaService = inject(CajaService);
+  readonly equipo = inject(CajaDeEquipoService);
   private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campo');
   private readonly dialogoCobro = viewChild<ElementRef<HTMLDialogElement>>('dialogoCobro');
   private readonly campoRecibido = viewChild<ElementRef<HTMLInputElement>>('campoRecibido');
@@ -115,11 +112,25 @@ export class NuevaVentaComponent {
       this.recibido() !== null &&
       this.falta() === 0 &&
       !this.cobrando() &&
+      !this.faltaElegirCaja() &&
       this.lineas().length > 0,
   );
   readonly billetesRapidos = computed(() =>
     billetes.filter((billete) => billete >= this.resumen().total).slice(0, 3),
   );
+
+  /** Cajas abiertas que puede usar esta persona; null mientras no se sabe. */
+  readonly cajas = signal<SesionCaja[] | null>(null);
+  private readonly cajaElegida = signal<string | null>(null);
+  readonly caja = computed(() => {
+    const cajas = this.cajas() ?? [];
+    return cajas.length === 1
+      ? cajas[0]
+      : (cajas.find((caja) => caja.caja_id === this.cajaElegida()) ?? null);
+  });
+  readonly faltaElegirCaja = computed(() => (this.cajas()?.length ?? 0) > 1 && !this.caja());
+  readonly puedeAbrirCaja = computed(() => this.contexto.puede(PERMISOS.cajaAdministrar));
+  private cajasEnCurso?: Subscription;
 
   /** Negocio y sucursal a los que pertenece la lista cargada; se cambian junto con ella. */
   private readonly borrador = signal<{ negocioId: string; sucursalId: string } | null>(null);
@@ -136,6 +147,9 @@ export class NuevaVentaComponent {
         if (actual?.negocioId === negocioId && actual.sucursalId === sucursalId) return;
         this.lineas.set(this.service.leerBorrador(negocioId, sucursalId));
         this.borrador.set({ negocioId, sucursalId });
+        this.cajas.set(null);
+        this.cajaElegida.set(this.equipo.cajaElegida(sucursalId));
+        this.cargarCajas();
         this.limpiarCampo();
       });
     });
@@ -148,7 +162,27 @@ export class NuevaVentaComponent {
     inject(DestroyRef).onDestroy(() => {
       this.busquedaDiferida?.unsubscribe();
       this.busquedaEnCurso?.unsubscribe();
+      this.cajasEnCurso?.unsubscribe();
     });
+  }
+
+  /** Si falla se cobra sin indicar caja y la API usa la única abierta. */
+  private cargarCajas(): void {
+    const borrador = this.borrador();
+    if (!borrador) return;
+    this.cajasEnCurso?.unsubscribe();
+    this.cajasEnCurso = this.cajaService
+      .abiertas(borrador.negocioId, borrador.sucursalId)
+      .subscribe({
+        next: ({ items }) => this.cajas.set(items),
+        error: () => this.cajas.set(null),
+      });
+  }
+
+  elegirCaja(cajaId: string): void {
+    const sucursalId = this.borrador()?.sucursalId;
+    this.cajaElegida.set(cajaId);
+    if (sucursalId) this.equipo.recordarCaja(sucursalId, cajaId);
   }
 
   dinero(centavos: number): string {
@@ -416,6 +450,7 @@ export class NuevaVentaComponent {
         sucursal_id: sucursalId,
         forma_pago: 'EFECTIVO',
         recibido: (recibido / 100).toFixed(2),
+        caja_sesion_id: this.caja()?.id,
         lineas: this.lineas().map((linea) => ({
           producto_negocio_id: linea.productoNegocioId,
           cantidad: linea.cantidad,
@@ -429,10 +464,16 @@ export class NuevaVentaComponent {
           this.ultima.set(null);
           this.cerrarCobro();
           // Con el foco en «Nueva venta», Enter empieza la siguiente sin tocar el mouse.
-          setTimeout(() => this.botonNuevaVenta()?.nativeElement.focus());
+          setTimeout(() => {
+            this.botonNuevaVenta()?.nativeElement.focus();
+            // Al imprimir, la impresora abre el cajón de dinero.
+            if (this.equipo.imprimirAlCobrar()) this.imprimir();
+          });
         },
         error: (respuesta: HttpErrorResponse) => {
           this.cobrando.set(false);
+          const codigo = (respuesta.error as ErrorVenta | null)?.codigo;
+          if (codigo === 'CAJA_CERRADA' || codigo === 'ELEGIR_CAJA') this.cargarCajas();
           this.errorCobro.set(this.mensajeDeError(respuesta.error as ErrorVenta | null));
         },
       });
@@ -444,6 +485,7 @@ export class NuevaVentaComponent {
 
   nuevaVenta(): void {
     this.terminada.set(null);
+    this.cargarCajas();
     this.limpiarCampo();
     this.aviso.set(null);
     setTimeout(() => this.enfocar());

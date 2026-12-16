@@ -8,7 +8,9 @@ import { Observable, of, throwError } from 'rxjs';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
-import { NuevaVentaComponent, recibidoEnCentavos } from './nueva-venta.component';
+import { CajaService } from '../caja/caja.service';
+import { NuevaVentaComponent } from './nueva-venta.component';
+import { recibidoEnCentavos } from './venta-calculos';
 import { ProductoVendible, ResultadoBusqueda, VentaRegistrada } from './ventas.models';
 import { VentasService } from './ventas.service';
 
@@ -63,6 +65,7 @@ describe('NuevaVentaComponent', () => {
   let catalogo: Record<string, ResultadoBusqueda>;
   let borradores: Record<string, unknown>;
   let permisos: Set<string>;
+  let cajas: { id: string; caja_id: string; caja: string }[];
   const feedback = { conAccion: vi.fn(), success: vi.fn(), confirmDanger: vi.fn(async () => true) };
 
   async function crear(): Promise<ComponentFixture<NuevaVentaComponent>> {
@@ -82,6 +85,7 @@ describe('NuevaVentaComponent', () => {
         provideRouter([]),
         { provide: VentasService, useValue: service },
         { provide: FeedbackService, useValue: feedback },
+        { provide: CajaService, useValue: { abiertas: () => of({ items: cajas }) } },
         {
           provide: ContextoService,
           useValue: {
@@ -118,6 +122,12 @@ describe('NuevaVentaComponent', () => {
       '123456': { items: [galletas], por_codigo: true },
     };
     borradores = {};
+    const guardado = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (clave: string) => guardado.get(clave) ?? null,
+      setItem: (clave: string, valor: string) => guardado.set(clave, valor),
+    });
+    cajas = [{ id: 'sesion-1', caja_id: 'caja-1', caja: 'Caja 1' }];
     permisos = new Set([PERMISOS.ventaRegistrar]);
     feedback.conAccion.mockClear();
     feedback.success.mockClear();
@@ -212,6 +222,7 @@ describe('NuevaVentaComponent', () => {
       sucursal_id: 'sucursal-1',
       forma_pago: 'EFECTIVO',
       recibido: '100.00',
+      caja_sesion_id: 'sesion-1',
       lineas: [
         { producto_negocio_id: 'coca', cantidad: 2 },
         { producto_negocio_id: 'leche', cantidad: 1 },
@@ -244,6 +255,60 @@ describe('NuevaVentaComponent', () => {
     expect(fixture.nativeElement.querySelector('.venta-terminada')).toBeNull();
     expect(filas(fixture).length).toBe(0);
     expect(fixture.nativeElement.querySelector('input[role="combobox"]')).not.toBeNull();
+  });
+
+  it('sin caja abierta avisa y deja vender', async () => {
+    cajas = [];
+    const fixture = await crear();
+    expect(texto(fixture)).toContain('No hay una caja abierta');
+    escanear(fixture, '7501055303038');
+    const dialogo = abrirCobro(fixture);
+    (dialogo.querySelector('.cobro__rapidos button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    confirmar(dialogo).click();
+    expect(registrar).toHaveBeenCalledWith(
+      'negocio-1',
+      expect.objectContaining({ caja_sesion_id: undefined }),
+    );
+  });
+
+  it('con varias cajas exige elegir una y este equipo la recuerda', async () => {
+    cajas.push({ id: 'sesion-2', caja_id: 'caja-2', caja: 'Caja 2' });
+    let fixture = await crear();
+    escanear(fixture, '7501055303038');
+    const dialogo = abrirCobro(fixture);
+    (dialogo.querySelector('.cobro__rapidos button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(confirmar(dialogo).disabled).toBe(true);
+    const elegir = fixture.nativeElement.querySelector('.cobro__caja select') as HTMLSelectElement;
+    elegir.value = 'caja-2';
+    elegir.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    confirmar(dialogo).click();
+    expect(registrar).toHaveBeenCalledWith(
+      'negocio-1',
+      expect.objectContaining({ caja_sesion_id: 'sesion-2' }),
+    );
+    TestBed.resetTestingModule();
+    fixture = await crear();
+    expect(fixture.componentInstance.caja()?.caja).toBe('Caja 2');
+  });
+
+  it('imprime al cobrar solo si este equipo lo tiene activado', async () => {
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    for (const activado of [false, true]) {
+      TestBed.resetTestingModule();
+      const fixture = await crear();
+      fixture.componentInstance.equipo.cambiarImprimir(activado);
+      escanear(fixture, '7501055303038');
+      const dialogo = abrirCobro(fixture);
+      (dialogo.querySelector('.cobro__rapidos button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      confirmar(dialogo).click();
+      await new Promise((resolver) => setTimeout(resolver, 5));
+      expect(imprimir).toHaveBeenCalledTimes(activado ? 1 : 0);
+    }
+    imprimir.mockRestore();
   });
 
   it('si otro cajero vendió la última pieza, avisa el producto y conserva la lista', async () => {

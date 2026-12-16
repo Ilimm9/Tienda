@@ -34,8 +34,8 @@ const CodigoRolPropietario = "PROPIETARIO"
 // CodigoRolCajero identifica el rol básico que se siembra al crear un negocio; es editable.
 const CodigoRolCajero = "CAJERO"
 
-// PermisosRolCajero son los permisos iniciales del rol Cajero: cobrar y ver sus propias ventas.
-var PermisosRolCajero = []string{PermisoVentaRegistrar}
+// PermisosRolCajero son los permisos iniciales del rol Cajero: cobrar, ver sus propias ventas y contar la caja al cerrar.
+var PermisosRolCajero = []string{PermisoVentaRegistrar, PermisoCajaContar}
 
 // PermisosRolCajeroAnteriores son los permisos que el rol Cajero tenía antes de ventas (capability 37).
 var PermisosRolCajeroAnteriores = []string{PermisoCatalogoVer, PermisoCompraVer, PermisoCompraRegistrar}

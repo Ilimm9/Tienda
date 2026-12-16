@@ -43,6 +43,8 @@ func DependenciasPermiso(codigo string) []string {
 		return []string{PermisoPrecioVer}
 	case PermisoVentaCancelar:
 		return []string{PermisoVentaVer}
+	case PermisoCajaAdministrar:
+		return []string{PermisoCajaContar}
 	case PermisoVentaVerCostos:
 		return []string{PermisoVentaRegistrar}
 	default:
@@ -88,6 +90,8 @@ const (
 	PermisoVentaVer          = "ventas.ver"
 	PermisoVentaCancelar     = "ventas.cancelar"
 	PermisoVentaVerCostos    = "ventas.ver_costos"
+	PermisoCajaContar        = "caja.contar"
+	PermisoCajaAdministrar   = "caja.administrar"
 )
 
 // CatalogoPermisos es la fuente del sembrado idempotente del catálogo global.
@@ -121,4 +125,6 @@ var CatalogoPermisos = []Permiso{
 	{Codigo: PermisoVentaVer, CodigoModulo: "ventas", Nombre: "Ver todas las ventas"},
 	{Codigo: PermisoVentaCancelar, CodigoModulo: "ventas", Nombre: "Cancelar ventas"},
 	{Codigo: PermisoVentaVerCostos, CodigoModulo: "ventas", Nombre: "Ver costos y margen al vender"},
+	{Codigo: PermisoCajaContar, CodigoModulo: "caja", Nombre: "Contar el dinero y cerrar la caja"},
+	{Codigo: PermisoCajaAdministrar, CodigoModulo: "caja", Nombre: "Dejar fondo, mover dinero y ver diferencias de caja"},
 }

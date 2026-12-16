@@ -37,6 +37,8 @@ export interface RegistrarVentaRequest {
   forma_pago: 'EFECTIVO';
   /** Pesos con dos decimales; la API los convierte a centavos sin redondeos flotantes. */
   recibido: string;
+  /** Caja abierta donde entra el dinero; sin ella la API usa la única disponible. */
+  caja_sesion_id?: string;
   lineas: { producto_negocio_id: string; cantidad: number }[];
 }
 
@@ -100,7 +102,8 @@ export interface ResumenVentas {
   vendido: number;
   tickets: number;
   ticket_promedio: number;
-  efectivo: number;
+  /** Solo para quien administra la caja. */
+  efectivo?: number;
   cancelados: number;
 }
 
@@ -125,4 +128,37 @@ export interface ErrorVenta {
   mensaje?: string;
   producto?: string;
   disponible?: number;
+}
+
+export interface TotalesReporte {
+  tickets: number;
+  piezas: number;
+  vendido: number;
+  efectivo: number;
+  tarjeta: number;
+  transferencia: number;
+  promedio: number;
+  cancelaciones: number;
+  /** Solo con `ventas.ver_costos`. */
+  utilidad?: number;
+}
+
+export interface PersonaReporte extends TotalesReporte {
+  usuario_id: string;
+  nombre: string;
+  productos: {
+    producto_negocio_id: string;
+    nombre: string;
+    piezas: number;
+    vendido: number;
+    utilidad?: number;
+  }[];
+}
+
+/** `GET /ventas/reporte`; `hasta` es exclusivo. */
+export interface ReporteVentas {
+  desde: string;
+  hasta: string;
+  totales: TotalesReporte;
+  personas: PersonaReporte[];
 }

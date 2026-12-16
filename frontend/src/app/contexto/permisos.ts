@@ -28,6 +28,8 @@ export const PERMISOS = {
   ventaVer: 'ventas.ver',
   ventaCancelar: 'ventas.cancelar',
   ventaVerCostos: 'ventas.ver_costos',
+  cajaContar: 'caja.contar',
+  cajaAdministrar: 'caja.administrar',
 } as const;
 
 export type CodigoPermiso = (typeof PERMISOS)[keyof typeof PERMISOS];

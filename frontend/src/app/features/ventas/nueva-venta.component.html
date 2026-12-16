@@ -50,6 +50,22 @@
       </a>
     </header>
 
+    @if (cajas()?.length === 0) {
+      <p class="aviso aviso--atencion nueva-venta__caja" role="status">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <span
+          >No hay una caja abierta. Puedes vender, pero estas ventas quedarán como «Sin caja».
+          @if (puedeAbrirCaja()) {
+            <a routerLink="/ventas/caja">Dejar fondo y abrir</a>
+          }
+        </span>
+      </p>
+    } @else if (caja(); as abierta) {
+      <p class="nueva-venta__caja">
+        Cobras en <strong>{{ abierta.caja }}</strong>
+      </p>
+    }
+
     <div class="nueva-venta__cuerpo">
       <section class="nueva-venta__captura">
         <div class="captura" [class.captura--abierta]="abierto()">
@@ -358,6 +374,20 @@
         </div>
       </fieldset>
 
+      @if ((cajas()?.length ?? 0) > 1) {
+        <label class="cobro__campo cobro__caja">
+          <span>Caja</span>
+          <select #cajaCobro [value]="caja()?.caja_id ?? ''" (change)="elegirCaja(cajaCobro.value)">
+            <option value="" disabled>Elige en cuál cobras</option>
+            @for (item of cajas(); track item.id) {
+              <option [value]="item.caja_id" [selected]="item.caja_id === caja()?.caja_id">
+                {{ item.caja }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+
       <label class="cobro__campo">
         <span>Recibido</span>
         <input
@@ -394,6 +424,15 @@
           <i class="pi pi-times-circle" aria-hidden="true"></i>{{ mensaje }}
         </p>
       }
+
+      <label class="cobro__imprimir">
+        <input
+          type="checkbox"
+          [checked]="equipo.imprimirAlCobrar()"
+          (change)="equipo.cambiarImprimir(!equipo.imprimirAlCobrar())"
+        />
+        Imprimir al cobrar en este equipo
+      </label>
 
       <footer class="cobro__pie">
         <button type="button" class="boton-enlace" [disabled]="cobrando()" (click)="cerrarCobro()">

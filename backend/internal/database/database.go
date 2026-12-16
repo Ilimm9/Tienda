@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"tienda/backend/internal/domain"
+	cajadomain "tienda/backend/internal/domain/caja"
 	compradomain "tienda/backend/internal/domain/compra"
 	cuentadomain "tienda/backend/internal/domain/cuenta"
 	negociodomain "tienda/backend/internal/domain/negocio"
@@ -60,6 +61,7 @@ func Init(db *gorm.DB) error {
 		&domain.ProductoProveedor{}, &domain.Lote{}, &domain.MovimientoInventario{},
 		&compradomain.CompraProveedor{}, &compradomain.CompraProveedorDetalle{}, &compradomain.CompraProveedorEvento{},
 		&preciodomain.Propuesta{}, &preciodomain.PrecioSucursal{}, &preciodomain.HistorialCostoPrecioSucursal{}, &preciodomain.ConfiguracionSucursal{},
+		&cajadomain.Caja{}, &cajadomain.CajaUsuario{}, &cajadomain.Sesion{}, &cajadomain.Movimiento{},
 		&ventadomain.Venta{}, &ventadomain.VentaLinea{}, &ventadomain.VentaFolioConsecutivo{},
 		&plataformadomain.RolPlataforma{}, &plataformadomain.RolUsuarioPlataforma{},
 		&plataformadomain.AuditoriaPlataforma{}, &plataformadomain.ActividadUsuarioDiaria{},
@@ -103,6 +105,9 @@ func Init(db *gorm.DB) error {
 		return err
 	}
 	if err := negocioinfra.MigrateRolCajeroVentas(db); err != nil {
+		return err
+	}
+	if err := negocioinfra.MigrateRolCajeroCaja(db); err != nil {
 		return err
 	}
 	if err := negocioinfra.MigratePhaseSeven(db); err != nil {
@@ -149,6 +154,9 @@ func Init(db *gorm.DB) error {
 		`ALTER TABLE venta_lineas DROP CONSTRAINT IF EXISTS chk_venta_lineas_cantidad`,
 		`ALTER TABLE venta_lineas ADD CONSTRAINT chk_venta_lineas_cantidad CHECK (cantidad > 0 AND precio_unitario_centavos >= 0 AND importe_centavos = precio_unitario_centavos * cantidad)`,
 		`CREATE INDEX IF NOT EXISTS idx_ventas_negocio_creado ON ventas (negocio_id, creado_en DESC)`,
+		// Caja: un nombre por sucursal y una sola sesión abierta por caja.
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_cajas_sucursal_nombre ON cajas (sucursal_id, lower(nombre))`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_caja_sesion_abierta ON caja_sesiones (caja_id) WHERE estado = 'ABIERTA'`,
 	} {
 		if err := db.Exec(statement).Error; err != nil {
 			return err

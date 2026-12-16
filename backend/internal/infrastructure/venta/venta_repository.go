@@ -10,6 +10,7 @@ import (
 	ventaapp "tienda/backend/internal/application/venta"
 	"tienda/backend/internal/domain"
 	ventadomain "tienda/backend/internal/domain/venta"
+	"tienda/backend/internal/infrastructure"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -177,6 +178,10 @@ func (r *Repository) Registrar(comando ventaapp.RegistrarComando) (ventadomain.V
 			return err
 		}
 		subtotal, iva := ventadomain.DesgloseIVA(total)
+		sesionID, err := cajaParaCobrar(tx, comando)
+		if err != nil {
+			return err
+		}
 
 		var folio struct{ Numero int64 }
 		if err := tx.Raw(`INSERT INTO venta_folio_consecutivos (id, negocio_id, siguiente_numero, actualizado_en)
@@ -187,7 +192,7 @@ func (r *Repository) Registrar(comando ventaapp.RegistrarComando) (ventadomain.V
 		}
 		creada = ventadomain.Venta{NegocioID: comando.NegocioID, SucursalID: comando.SucursalID, Numero: folio.Numero, Folio: ventadomain.FormatoFolio(folio.Numero),
 			UsuarioID: comando.UsuarioID, Subtotal: subtotal, IVA: iva, Total: total, Recibido: recibido, Cambio: cambio, Piezas: piezas,
-			FormaPago: comando.FormaPago, Referencia: comando.Referencia, Estado: ventadomain.EstadoPagada, Lineas: lineas}
+			FormaPago: comando.FormaPago, Referencia: comando.Referencia, Estado: ventadomain.EstadoPagada, CajaSesionID: sesionID, Lineas: lineas}
 		if err := tx.Create(&creada).Error; err != nil {
 			return err
 		}
@@ -247,6 +252,9 @@ func (r *Repository) Cancelar(comando ventaapp.CancelarComando) (ventadomain.Ven
 				return err
 			}
 		}
+		if err := devolverEfectivo(tx, cancelada, comando); err != nil {
+			return err
+		}
 		ahora := time.Now().UTC()
 		return tx.Model(&cancelada).Updates(map[string]any{"estado": ventadomain.EstadoCancelada, "motivo_cancelacion": comando.Motivo, "motivo_cancelacion_codigo": comando.MotivoCodigo,
 			"cancelada_por_usuario_id": comando.UsuarioID, "cancelada_en": ahora}).Error
@@ -255,6 +263,71 @@ func (r *Repository) Cancelar(comando ventaapp.CancelarComando) (ventadomain.Ven
 		return ventadomain.Venta{}, err
 	}
 	return r.Obtener(comando.NegocioID, comando.VentaID)
+}
+
+// cajaParaCobrar elige la sesión de caja donde entra la venta y la bloquea compartida: el cierre espera
+// a que termine y cualquier venta posterior ya la encuentra cerrada. Sin cajas abiertas se vende sin caja.
+func cajaParaCobrar(tx *gorm.DB, comando ventaapp.RegistrarComando) (*uuid.UUID, error) {
+	consulta := tx.Table("caja_sesiones s").Select("s.id").Clauses(clause.Locking{Strength: "SHARE"}).
+		Where("s.negocio_id = ? AND s.sucursal_id = ? AND s.estado = 'ABIERTA'", comando.NegocioID, comando.SucursalID)
+	if !comando.AdministraCaja {
+		consulta = consulta.Where(`(NOT EXISTS (SELECT 1 FROM caja_usuarios cu WHERE cu.caja_id = s.caja_id)
+			OR EXISTS (SELECT 1 FROM caja_usuarios cu WHERE cu.caja_id = s.caja_id AND cu.usuario_id = ?))`, comando.UsuarioID)
+	}
+	if comando.CajaSesionID != nil {
+		consulta = consulta.Where("s.id = ?", *comando.CajaSesionID)
+	}
+	var abiertas []struct{ ID uuid.UUID }
+	if err := consulta.Find(&abiertas).Error; err != nil {
+		return nil, err
+	}
+	switch {
+	case len(abiertas) == 1:
+		return &abiertas[0].ID, nil
+	case len(abiertas) > 1:
+		return nil, ventaapp.ErrElegirCaja
+	case comando.CajaSesionID != nil:
+		return nil, ventaapp.ErrCajaCerrada
+	}
+	return nil, nil
+}
+
+// devolverEfectivo ajusta la caja al cancelar. Si la sesión sigue abierta basta con que la venta deje de
+// estar pagada; si ya cerró, su corte no cambia y la salida se anota en la que está abierta ahora:
+// la misma caja o, si no, la única de la sucursal.
+func devolverEfectivo(tx *gorm.DB, cancelada ventadomain.Venta, comando ventaapp.CancelarComando) error {
+	if cancelada.CajaSesionID == nil || cancelada.FormaPago != ventadomain.PagoEfectivo {
+		return nil
+	}
+	var origen struct {
+		CajaID uuid.UUID
+		Estado string
+	}
+	if err := tx.Raw(`SELECT caja_id, estado FROM caja_sesiones WHERE id = ? FOR SHARE`, *cancelada.CajaSesionID).Scan(&origen).Error; err != nil {
+		return err
+	}
+	if origen.Estado == "ABIERTA" {
+		return nil
+	}
+	var abiertas []struct{ ID, CajaID uuid.UUID }
+	if err := tx.Raw(`SELECT id, caja_id FROM caja_sesiones WHERE sucursal_id = ? AND estado = 'ABIERTA' FOR SHARE`, cancelada.SucursalID).Scan(&abiertas).Error; err != nil {
+		return err
+	}
+	destino := uuid.Nil
+	if len(abiertas) == 1 {
+		destino = abiertas[0].ID
+	}
+	for _, abierta := range abiertas {
+		if abierta.CajaID == origen.CajaID {
+			destino = abierta.ID
+		}
+	}
+	if destino == uuid.Nil {
+		return nil
+	}
+	return tx.Exec(`INSERT INTO caja_movimientos (id, sesion_id, tipo, importe_centavos, motivo, venta_id, usuario_id, creado_en)
+		VALUES (gen_random_uuid(), ?, 'CANCELACION', ?, ?, ?, ?, now())`,
+		destino, cancelada.Total, "Cancelación de "+cancelada.Folio, cancelada.ID, comando.UsuarioID).Error
 }
 
 func moverInventario(tx *gorm.DB, inventario domain.InventarioSucursal, cantidad int, tipo string, costo *int64, folio string, motivo *string, usuarioID uuid.UUID) error {
@@ -272,23 +345,17 @@ func moverInventario(tx *gorm.DB, inventario domain.InventarioSucursal, cantidad
 		Cantidad: float64(cantidad), StockAnterior: anterior, StockNuevo: nuevo, CostoUnitario: costoPesos, Motivo: motivo, Referencia: &folio, UsuarioID: &usuarioID}).Error
 }
 
-// zonaNegocio es la zona horaria del negocio (`n` = negocios) para hablar de «hoy» en su calendario.
-const zonaNegocio = `COALESCE(NULLIF(n.zona_horaria, ''), 'America/Mexico_City')`
-
-var unidadesPeriodo = map[string]string{"hoy": "day", "semana": "week", "mes": "month"}
+const zonaNegocio = infrastructure.ZonaNegocio
 
 func (r *Repository) Listar(negocioID uuid.UUID, filtro ventaapp.Filtro) (ventaapp.ListadoVentas, error) {
 	listado := ventaapp.ListadoVentas{Items: []ventadomain.Venta{}}
-	if unidad, ok := unidadesPeriodo[filtro.Periodo]; ok {
-		var limites struct{ Desde, Hasta time.Time }
-		// La semana de PostgreSQL empieza el lunes, como el calendario en México.
-		if err := r.db.Raw(`SELECT date_trunc(@unidad, now() AT TIME ZONE `+zonaNegocio+`) AT TIME ZONE `+zonaNegocio+` AS desde,
-			(date_trunc(@unidad, now() AT TIME ZONE `+zonaNegocio+`) + ('1 ' || @unidad)::interval) AT TIME ZONE `+zonaNegocio+` AS hasta
-			FROM negocios n WHERE n.id = @negocio`, map[string]any{"unidad": unidad, "negocio": negocioID}).Scan(&limites).Error; err != nil {
+	if filtro.Periodo != "" {
+		desde, hasta, err := infrastructure.LimitesPeriodo(r.db, negocioID, domain.Periodo{Nombre: filtro.Periodo})
+		if err != nil {
 			return listado, err
 		}
-		filtro.Desde, filtro.Hasta = &limites.Desde, &limites.Hasta
-		listado.Desde, listado.Hasta = &limites.Desde, &limites.Hasta
+		filtro.Desde, filtro.Hasta = &desde, &hasta
+		listado.Desde, listado.Hasta = &desde, &hasta
 	}
 	// El resumen cubre el periodo y el alcance del usuario; folio, forma de pago y estado solo acotan la tabla.
 	alcance := func() *gorm.DB {
@@ -313,8 +380,9 @@ func (r *Repository) Listar(negocioID uuid.UUID, filtro ventaapp.Filtro) (ventaa
 		COUNT(*) FILTER (WHERE estado = 'CANCELADA') AS cancelados`).Scan(&resumen).Error; err != nil {
 		return listado, err
 	}
+	efectivo := ventadomain.Centavos(resumen.Efectivo)
 	listado.Resumen = ventaapp.ResumenVentas{Vendido: ventadomain.Centavos(resumen.Vendido), Tickets: int(resumen.Tickets),
-		Efectivo: ventadomain.Centavos(resumen.Efectivo), Cancelados: int(resumen.Cancelados),
+		Efectivo: &efectivo, Cancelados: int(resumen.Cancelados),
 		TicketPromedio: ventaapp.Promedio(ventadomain.Centavos(resumen.Vendido), int(resumen.Tickets))}
 
 	consulta := alcance()

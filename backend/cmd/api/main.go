@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tienda/backend/internal/application"
+	cajaapplication "tienda/backend/internal/application/caja"
 	compraapplication "tienda/backend/internal/application/compra"
 	correoapplication "tienda/backend/internal/application/correo"
 	cuentaapplication "tienda/backend/internal/application/cuenta"
@@ -17,6 +18,7 @@ import (
 	"tienda/backend/internal/database"
 	negociodomain "tienda/backend/internal/domain/negocio"
 	"tienda/backend/internal/infrastructure"
+	cajainfra "tienda/backend/internal/infrastructure/caja"
 	comprainfra "tienda/backend/internal/infrastructure/compra"
 	correoinfra "tienda/backend/internal/infrastructure/correo"
 	cuentainfra "tienda/backend/internal/infrastructure/cuenta"
@@ -25,6 +27,7 @@ import (
 	precioinfra "tienda/backend/internal/infrastructure/precio"
 	ventainfra "tienda/backend/internal/infrastructure/venta"
 	transporthttp "tienda/backend/internal/interfaces/http"
+	cajahttp "tienda/backend/internal/interfaces/http/caja"
 	comprahttp "tienda/backend/internal/interfaces/http/compra"
 	cuentahttp "tienda/backend/internal/interfaces/http/cuenta"
 	negociohttp "tienda/backend/internal/interfaces/http/negocio"
@@ -117,7 +120,10 @@ func main() {
 	compraRepo := comprainfra.NewRepository(db).ConAltaVariante(infrastructure.AltaVarianteCompra{Catalogo: productRepo})
 	compraHandler := comprahttp.NewHandler(compraapplication.NewService(compraRepo).ConExportador(comprainfra.NewExcel()), contextoService)
 	precioHandler := preciohttp.NewHandler(precioapplication.NewService(precioinfra.NewRepository(db)), contextoService)
-	ventaHandler := ventahttp.NewHandler(ventaapplication.NewService(ventainfra.NewRepository(db)), contextoService, rolService)
+	ventaRepo := ventainfra.NewRepository(db)
+	ventaHandler := ventahttp.NewHandler(ventaapplication.NewService(ventaRepo), contextoService, rolService)
+	ventaReporteHandler := ventahttp.NewReporteHandler(ventaHandler, ventaapplication.NewReporteService(ventaRepo, ventainfra.Excel{}))
+	cajaHandler := cajahttp.NewHandler(cajaapplication.NewService(cajainfra.NewRepository(db), cajainfra.Excel{}), contextoService, rolService)
 	plataformaHandler := plataformahttp.NewHandler(plataformaService)
 	router := gin.Default()
 	if err := router.SetTrustedProxies([]string{"127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
@@ -241,8 +247,21 @@ func main() {
 	negocioActual.GET("/ventas/productos", negociohttp.RequierePermiso(rolService, negociodomain.PermisoVentaRegistrar), ventaHandler.Productos)
 	negocioActual.POST("/ventas", negociohttp.RequierePermiso(rolService, negociodomain.PermisoVentaRegistrar), ventaHandler.Registrar)
 	negocioActual.GET("/ventas", ventaHandler.List)
+	negocioActual.GET("/ventas/reporte", ventaReporteHandler.Reporte)
+	negocioActual.GET("/ventas/reporte/exportar", ventaReporteHandler.Exportar)
 	negocioActual.GET("/ventas/:ventaId", ventaHandler.Get)
 	negocioActual.POST("/ventas/:ventaId/cancelar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoVentaCancelar), ventaHandler.Cancelar)
+	// Caja. El handler comprueba `caja.administrar` o `caja.contar` porque la respuesta cambia según el permiso.
+	negocioActual.GET("/cajas", cajaHandler.Cajas)
+	negocioActual.POST("/cajas", cajaHandler.Crear)
+	negocioActual.PATCH("/cajas/:cajaId", cajaHandler.Actualizar)
+	negocioActual.GET("/cajas/sesiones", cajaHandler.Abiertas)
+	negocioActual.POST("/cajas/sesiones", cajaHandler.Abrir)
+	negocioActual.POST("/cajas/sesiones/:sesionId/movimientos", cajaHandler.Mover)
+	negocioActual.POST("/cajas/sesiones/:sesionId/abrir-cajon", cajaHandler.AbrirCajon)
+	negocioActual.POST("/cajas/sesiones/:sesionId/cerrar", cajaHandler.Cerrar)
+	negocioActual.GET("/cajas/cortes", cajaHandler.Cortes)
+	negocioActual.GET("/cajas/cortes/exportar", cajaHandler.ExportarCortes)
 	negocioActual.GET("/precios/propuestas", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), precioHandler.ListPending)
 	negocioActual.GET("/precios/historial", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), precioHandler.ListHistory)
 	negocioActual.PATCH("/precios/propuestas/:propuestaId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.Authorize)

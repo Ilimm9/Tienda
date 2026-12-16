@@ -33,27 +33,29 @@ const (
 
 // Venta guarda el ticket cobrado con importes en centavos y la foto de cada línea.
 type Venta struct {
-	ID                      uuid.UUID    `gorm:"type:uuid;primaryKey" json:"id"`
-	NegocioID               uuid.UUID    `gorm:"type:uuid;not null;index;uniqueIndex:idx_venta_negocio_numero,priority:1" json:"negocio_id"`
-	SucursalID              uuid.UUID    `gorm:"type:uuid;not null;index" json:"sucursal_id"`
-	Numero                  int64        `gorm:"not null;uniqueIndex:idx_venta_negocio_numero,priority:2" json:"numero"`
-	Folio                   string       `gorm:"type:varchar(20);not null" json:"folio"`
-	UsuarioID               uuid.UUID    `gorm:"type:uuid;not null;index" json:"usuario_id"`
-	Subtotal                Centavos     `gorm:"column:subtotal_centavos;type:bigint;not null" json:"subtotal"`
-	IVA                     Centavos     `gorm:"column:iva_centavos;type:bigint;not null" json:"iva"`
-	Total                   Centavos     `gorm:"column:total_centavos;type:bigint;not null" json:"total"`
-	Recibido                Centavos     `gorm:"column:recibido_centavos;type:bigint;not null" json:"recibido"`
-	Cambio                  Centavos     `gorm:"column:cambio_centavos;type:bigint;not null" json:"cambio"`
-	Piezas                  int          `gorm:"not null" json:"piezas"`
-	FormaPago               string       `gorm:"type:varchar(20);not null" json:"forma_pago"`
-	Referencia              *string      `gorm:"type:varchar(120)" json:"referencia,omitempty"`
-	Estado                  string       `gorm:"type:varchar(20);not null;default:PAGADA" json:"estado"`
-	MotivoCancelacion       *string      `gorm:"type:text" json:"motivo_cancelacion,omitempty"`
-	MotivoCancelacionCodigo *string      `gorm:"type:varchar(30)" json:"motivo_cancelacion_codigo,omitempty"`
-	CanceladaPorUsuarioID   *uuid.UUID   `gorm:"type:uuid" json:"cancelada_por_usuario_id,omitempty"`
-	CanceladaEn             *time.Time   `json:"cancelada_en,omitempty"`
-	CreadoEn                time.Time    `gorm:"autoCreateTime;index" json:"creado_en"`
-	Lineas                  []VentaLinea `gorm:"foreignKey:VentaID" json:"lineas,omitempty"`
+	ID                      uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
+	NegocioID               uuid.UUID  `gorm:"type:uuid;not null;index;uniqueIndex:idx_venta_negocio_numero,priority:1" json:"negocio_id"`
+	SucursalID              uuid.UUID  `gorm:"type:uuid;not null;index" json:"sucursal_id"`
+	Numero                  int64      `gorm:"not null;uniqueIndex:idx_venta_negocio_numero,priority:2" json:"numero"`
+	Folio                   string     `gorm:"type:varchar(20);not null" json:"folio"`
+	UsuarioID               uuid.UUID  `gorm:"type:uuid;not null;index" json:"usuario_id"`
+	Subtotal                Centavos   `gorm:"column:subtotal_centavos;type:bigint;not null" json:"subtotal"`
+	IVA                     Centavos   `gorm:"column:iva_centavos;type:bigint;not null" json:"iva"`
+	Total                   Centavos   `gorm:"column:total_centavos;type:bigint;not null" json:"total"`
+	Recibido                Centavos   `gorm:"column:recibido_centavos;type:bigint;not null" json:"recibido"`
+	Cambio                  Centavos   `gorm:"column:cambio_centavos;type:bigint;not null" json:"cambio"`
+	Piezas                  int        `gorm:"not null" json:"piezas"`
+	FormaPago               string     `gorm:"type:varchar(20);not null" json:"forma_pago"`
+	Referencia              *string    `gorm:"type:varchar(120)" json:"referencia,omitempty"`
+	Estado                  string     `gorm:"type:varchar(20);not null;default:PAGADA" json:"estado"`
+	MotivoCancelacion       *string    `gorm:"type:text" json:"motivo_cancelacion,omitempty"`
+	MotivoCancelacionCodigo *string    `gorm:"type:varchar(30)" json:"motivo_cancelacion_codigo,omitempty"`
+	CanceladaPorUsuarioID   *uuid.UUID `gorm:"type:uuid" json:"cancelada_por_usuario_id,omitempty"`
+	CanceladaEn             *time.Time `json:"cancelada_en,omitempty"`
+	// CajaSesionID es nulo en ventas sin caja abierta y en las anteriores al control de caja.
+	CajaSesionID *uuid.UUID   `gorm:"type:uuid;index" json:"caja_sesion_id,omitempty"`
+	CreadoEn     time.Time    `gorm:"autoCreateTime;index" json:"creado_en"`
+	Lineas       []VentaLinea `gorm:"foreignKey:VentaID" json:"lineas,omitempty"`
 
 	// Datos de presentación que arma la consulta; no se guardan.
 	Atendio      string  `gorm:"-" json:"atendio"`

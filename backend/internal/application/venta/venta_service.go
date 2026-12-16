@@ -6,6 +6,7 @@ import (
 	"time"
 	"unicode"
 
+	"tienda/backend/internal/domain"
 	"tienda/backend/internal/domain/venta"
 
 	"github.com/google/uuid"
@@ -29,8 +30,10 @@ var (
 	ErrVentaYaCancelada     = errors.New("la venta ya está cancelada")
 	ErrMotivoRequerido      = errors.New("escribe el motivo de la cancelación")
 	ErrVentaFueraDePlazo    = errors.New("solo se pueden cancelar ventas del mismo día")
-	ErrPeriodoInvalido      = errors.New("el periodo no es válido")
+	ErrPeriodoInvalido      = domain.ErrPeriodoInvalido
 	ErrSucursalInvalida     = errors.New("la sucursal no existe o está inactiva")
+	ErrCajaCerrada          = errors.New("la caja elegida ya se cerró; vuelve a cobrar con la caja abierta")
+	ErrElegirCaja           = errors.New("hay varias cajas abiertas; elige en cuál cobras")
 	ErrReferenciaLarga      = errors.New("la referencia es demasiado larga")
 )
 
@@ -64,6 +67,10 @@ type RegistrarInput struct {
 	Recibido   *venta.Centavos `json:"recibido"`
 	Referencia *string         `json:"referencia"`
 	Lineas     []LineaInput    `json:"lineas"`
+	// CajaSesionID es la caja abierta donde entra el dinero; sin ella se usa la única disponible.
+	CajaSesionID *uuid.UUID `json:"caja_sesion_id"`
+	// AdministraCaja lo resuelve el handler por permisos.
+	AdministraCaja bool `json:"-"`
 }
 
 // LineaSolicitada es una línea validada y agrupada por producto.
@@ -73,13 +80,15 @@ type LineaSolicitada struct {
 }
 
 type RegistrarComando struct {
-	NegocioID  uuid.UUID
-	SucursalID uuid.UUID
-	UsuarioID  uuid.UUID
-	FormaPago  string
-	Recibido   *venta.Centavos
-	Referencia *string
-	Lineas     []LineaSolicitada
+	NegocioID      uuid.UUID
+	SucursalID     uuid.UUID
+	UsuarioID      uuid.UUID
+	FormaPago      string
+	Recibido       *venta.Centavos
+	Referencia     *string
+	Lineas         []LineaSolicitada
+	CajaSesionID   *uuid.UUID
+	AdministraCaja bool
 }
 
 type CancelarComando struct {
@@ -112,8 +121,9 @@ type ResumenVentas struct {
 	Vendido        venta.Centavos `json:"vendido"`
 	Tickets        int            `json:"tickets"`
 	TicketPromedio venta.Centavos `json:"ticket_promedio"`
-	Efectivo       venta.Centavos `json:"efectivo"`
-	Cancelados     int            `json:"cancelados"`
+	// Efectivo se omite a quien no administra la caja, para que cuente sin saber lo esperado.
+	Efectivo   *venta.Centavos `json:"efectivo,omitempty"`
+	Cancelados int             `json:"cancelados"`
 }
 
 type ListadoVentas struct {
@@ -248,7 +258,8 @@ func ValidarRegistro(negocioID, usuarioID uuid.UUID, input RegistrarInput) (Regi
 			referencia = &texto
 		}
 	}
-	return RegistrarComando{NegocioID: negocioID, SucursalID: sucursalID, UsuarioID: usuarioID, FormaPago: input.FormaPago, Recibido: input.Recibido, Referencia: referencia, Lineas: lineas}, nil
+	return RegistrarComando{NegocioID: negocioID, SucursalID: sucursalID, UsuarioID: usuarioID, FormaPago: input.FormaPago, Recibido: input.Recibido, Referencia: referencia, Lineas: lineas,
+		CajaSesionID: input.CajaSesionID, AdministraCaja: input.AdministraCaja}, nil
 }
 
 // EsCodigoEscaneado reconoce la lectura de un lector de códigos: solo dígitos, 6 o más.

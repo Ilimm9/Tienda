@@ -1,0 +1,195 @@
+<main class="st-pagina">
+  <div class="st-pagina__contenido">
+    <app-encabezado titulo="Caja" [contexto]="sucursal()?.nombre ?? null">
+      <ng-container acciones>
+        @if (administra()) {
+          <a class="st-boton st-boton--secundario" routerLink="/ventas/cajas">Configurar cajas</a>
+        }
+        @if (puedeAbrir()) {
+          <button type="button" class="st-boton st-boton--primario" (click)="abrirVentana('abrir')">
+            Dejar fondo y abrir
+          </button>
+        }
+      </ng-container>
+    </app-encabezado>
+
+    @if (error(); as mensaje) {
+      <p class="st-aviso st-aviso--guinda" role="alert">
+        {{ mensaje }} <button type="button" class="st-enlace" (click)="cargar()">Reintentar</button>
+      </p>
+    }
+
+    @if (abiertas()?.sin_caja; as sinCaja) {
+      @if (sinCaja.ventas) {
+        <p class="st-aviso sin-caja">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span
+            ><strong>Sin caja:</strong> hoy se cobraron {{ dinero(sinCaja.efectivo) }} en efectivo en
+            {{ sinCaja.ventas }} {{ sinCaja.ventas === 1 ? 'venta' : 'ventas' }} sin una caja abierta. No cuentan en
+            ningún corte.</span
+          >
+        </p>
+      }
+    }
+
+    @for (sesion of abiertas()?.items; track sesion.id) {
+      <section class="st-tarjeta st-tarjeta--relleno caja" [attr.aria-label]="sesion.caja">
+        <div class="fila">
+          <div>
+            <h2>{{ sesion.caja }}</h2>
+            <p class="tenue">
+              Abierta desde {{ sesion.abierta_en | fechaMexico: 'dd/MM/yyyy HH:mm' }} por {{ sesion.abierta_por }}
+            </p>
+          </div>
+          <div class="grupo">
+            @if (administra()) {
+              <button type="button" class="st-boton st-boton--secundario" (click)="abrirVentana('entrada', sesion)">Entrada</button>
+              <button type="button" class="st-boton st-boton--secundario" (click)="abrirVentana('retiro', sesion)">Retiro</button>
+            }
+            <button type="button" class="st-boton st-boton--secundario" (click)="abrirVentana('cajon', sesion)">Abrir cajón</button>
+            <button type="button" class="st-boton st-boton--primario" (click)="abrirVentana('cerrar', sesion)">Contar y cerrar</button>
+          </div>
+        </div>
+
+        @if (sesion.esperado !== undefined) {
+          <div class="st-cifras">
+            <div class="st-cifra st-cifra--oscura">
+              <span class="st-cifra__rotulo">Debería haber</span>
+              <span class="st-cifra__valor">{{ dinero(sesion.esperado) }}</span>
+              <span class="st-cifra__nota">{{ dinero(sobreFondo(sesion)) }} sobre el fondo</span>
+            </div>
+            <div class="st-cifra">
+              <span class="st-cifra__rotulo">Fondo</span>
+              <span class="st-cifra__valor">{{ dinero(sesion.fondo) }}</span>
+            </div>
+            <div class="st-cifra">
+              <span class="st-cifra__rotulo">Ventas en efectivo</span>
+              <span class="st-cifra__valor">{{ dinero(sesion.ventas_efectivo) }}</span>
+            </div>
+            <div class="st-cifra">
+              <span class="st-cifra__rotulo">Entradas</span>
+              <span class="st-cifra__valor">{{ dinero(sesion.entradas) }}</span>
+            </div>
+            <div class="st-cifra">
+              <span class="st-cifra__rotulo">Salidas</span>
+              <span class="st-cifra__valor">{{ dinero(sesion.salidas) }}</span>
+            </div>
+          </div>
+          @if (sesion.movimientos?.length) {
+            <ul class="movimientos" aria-label="Movimientos">
+              @for (movimiento of sesion.movimientos; track movimiento.id) {
+                <li>
+                  <span
+                    >{{ textoMovimiento(movimiento) }} · {{ movimiento.motivo }}
+                    <small>{{ movimiento.usuario }} · {{ movimiento.creado_en | fechaMexico: 'dd/MM/yyyy HH:mm' }}</small>
+                  </span>
+                  @if (movimiento.tipo !== 'APERTURA_CAJON') {
+                    <strong class="st-cifras-tabulares"
+                      >{{ movimiento.tipo === 'ENTRADA' ? '+' : '−' }}{{ dinero(movimiento.importe) }}</strong
+                    >
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+    } @empty {
+      @if (abiertas()) {
+        <section class="st-tarjeta st-vacio">
+          <div class="st-vacio__textos">
+            <p class="st-vacio__titulo">No hay una caja abierta</p>
+            <p class="st-vacio__texto">
+              {{
+                administra()
+                  ? 'Deja el fondo para empezar a saber cuánto debería haber.'
+                  : 'Pide a quien administra que deje el fondo. Mientras tanto puedes seguir vendiendo.'
+              }}
+            </p>
+          </div>
+        </section>
+      } @else if (!error()) {
+        <p class="tenue" role="status">Cargando caja…</p>
+      }
+    }
+
+    @if (administra()) {
+      <section class="cortes" aria-labelledby="titulo-cortes">
+        <div class="fila">
+          <h2 id="titulo-cortes">Cortes anteriores</h2>
+          <button type="button" class="st-boton st-boton--secundario" [disabled]="!cortes()?.length || descargando()" (click)="descargar()">
+            <i class="pi pi-download" aria-hidden="true"></i> {{ descargando() ? 'Preparando…' : 'Descargar Excel' }}
+          </button>
+        </div>
+        <app-periodo (cambio)="filtro.set($event)" />
+        @if (errorCortes(); as mensaje) {
+          <p class="st-aviso st-aviso--guinda" role="alert">
+            {{ mensaje }} <button type="button" class="st-enlace" (click)="cargarCortes()">Reintentar</button>
+          </p>
+        } @else {
+          <div class="st-tarjeta st-tabla-desplazable">
+            <table class="st-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Cierre</th>
+                  <th scope="col">Caja</th>
+                  <th scope="col">Contó</th>
+                  <th scope="col" class="st-tabla__num">Fondo</th>
+                  <th scope="col" class="st-tabla__num">Debería haber</th>
+                  <th scope="col" class="st-tabla__num">Contado</th>
+                  <th scope="col" class="st-tabla__num">Diferencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (corte of cortes(); track corte.id) {
+                  <tr>
+                    <td>{{ corte.cerrada_en | fechaMexico: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ corte.caja }}</td>
+                    <td>
+                      {{ corte.cerrada_por }}
+                      @if (corte.nota) {
+                        <span class="st-tabla__sub">{{ corte.nota }}</span>
+                      }
+                    </td>
+                    <td class="st-tabla__num">{{ dinero(corte.fondo) }}</td>
+                    <td class="st-tabla__num">{{ dinero(corte.esperado) }}</td>
+                    <td class="st-tabla__num">{{ dinero(corte.contado) }}</td>
+                    <td class="st-tabla__num st-tabla__fuerte">
+                      <span [class.falta]="(corte.diferencia ?? 0) < 0">{{ textoDiferencia(corte.diferencia ?? 0) }}</span>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="st-tabla__vacia" colspan="7">{{ cortes() ? 'No hay cortes en este periodo.' : 'Cargando cortes…' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  </div>
+
+  @if (ventana(); as v) {
+    <app-caja-ventana
+      [accion]="v.accion"
+      [sesion]="v.sesion"
+      [cajas]="porAbrir()"
+      [negocioId]="negocio()!.id"
+      [sucursalId]="sucursal()!.id"
+      (cerrar)="ventana.set(null)"
+      (listo)="alTerminar($event)"
+    />
+  }
+
+  @if (comprobante(); as c) {
+    <article class="ticket-imprimible" aria-hidden="true">
+      <h2>{{ negocio()?.nombre_comercial }}</h2>
+      <p>{{ sucursal()?.nombre }} · {{ c.caja }}</p>
+      <p><strong>Cajón abierto sin venta</strong></p>
+      <p>{{ c.fecha | fechaMexico: 'dd/MM/yyyy HH:mm' }}</p>
+      <p>Motivo: {{ c.motivo }}</p>
+    </article>
+  }
+</main>

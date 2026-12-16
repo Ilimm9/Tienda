@@ -165,3 +165,28 @@
     font-size: 22px;
   }
 }
+
+/* Tarjeta y transferencia en gris: el verde es para efectivo y el guinda para canceladas. */
+.pastilla--info,
+.pastilla--atencion {
+  color: var(--st-texto-2);
+  background: var(--st-superficie-suave);
+}
+
+.pastilla--info::before {
+  background: var(--st-tinta);
+}
+
+.pastilla--atencion::before {
+  background: var(--st-texto-tenue);
+}
+
+.ventas__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ventas .encabezado-pagina > div:first-child {
+  flex: 1 1 20rem;
+}

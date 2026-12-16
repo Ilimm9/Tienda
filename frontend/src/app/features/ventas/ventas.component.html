@@ -7,9 +7,14 @@
         Tickets cobrados en la sucursal. Abre uno para ver su detalle, reimprimirlo o cancelarlo.
       </p>
     </div>
-    <a *appPuede="P.ventaRegistrar" class="boton" routerLink="/ventas/nueva">
-      <i class="pi pi-plus" aria-hidden="true"></i> Nueva venta
-    </a>
+    <div class="ventas__acciones">
+      <a *appPuede="P.ventaVer" class="boton boton--secundario" routerLink="/ventas/reporte">
+        <i class="pi pi-users" aria-hidden="true"></i> Ventas por persona
+      </a>
+      <a *appPuede="P.ventaRegistrar" class="boton" routerLink="/ventas/nueva">
+        <i class="pi pi-plus" aria-hidden="true"></i> Nueva venta
+      </a>
+    </div>
   </header>
 
   <div class="ventas__periodo">
@@ -50,10 +55,12 @@
         <span>Ticket promedio</span>
         <strong>{{ resumen() ? dinero(resumen()!.ticket_promedio) : '—' }}</strong>
       </article>
-      <article class="tarjeta metrica">
-        <span>Efectivo en caja</span>
-        <strong>{{ resumen() ? dinero(resumen()!.efectivo) : '—' }}</strong>
-      </article>
+      @if (resumen()?.efectivo !== undefined) {
+        <article class="tarjeta metrica">
+          <span>Cobrado en efectivo</span>
+          <strong>{{ dinero(resumen()!.efectivo!) }}</strong>
+        </article>
+      }
     </section>
 
     <section class="tarjeta ventas__tabla" aria-label="Tickets">
