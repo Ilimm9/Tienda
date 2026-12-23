@@ -1,6 +1,15 @@
 <section class="st-pagina">
   <div class="st-pagina__contenido">
-    <app-encabezado [titulo]="'Buenos días' + (nombre() ? ', ' + nombre() : '')" [contexto]="fechaSaludo">
+    <app-encabezado [titulo]="titulo()" [contexto]="fecha()">
+      @if (tablero() === 'administrador') {
+        <div acciones class="st-segmentado" role="group" aria-label="Periodo">
+          @for (p of periodos; track p.valor) {
+            <button class="st-segmentado__opcion" type="button" [attr.aria-pressed]="p.valor === periodo()" (click)="periodo.set(p.valor)">
+              {{ p.texto }}
+            </button>
+          }
+        </div>
+      }
       <a acciones *appPuede="P.ventaRegistrar" class="boton" routerLink="/ventas/nueva" aria-keyshortcuts="F2">
         <i class="pi pi-plus" aria-hidden="true"></i> Nueva venta
         <kbd class="atajo-tecla">F2</kbd>
@@ -9,41 +18,18 @@
     @if (alta() !== 'listo') {
       <app-aviso-espacio />
     }
-    <div class="graficas">
-      <section class="st-tarjeta st-tarjeta--oscura semana" aria-labelledby="titulo-semana">
-        <div class="cabecera">
-          <div class="resumen">
-            <h2 id="titulo-semana">{{ serie() }} · últimos 7 días</h2>
-            <strong class="importe">{{ moneda(total()) }}</strong>
-            @let cambio = variacion();
-            @if (cambio !== null) {
-              <span class="variacion" [class.negativa]="cambio < 0">{{ cambio >= 0 ? '+' : '−' }}{{ (cambio >= 0 ? cambio : -cambio).toFixed(1) }} % contra la semana pasada</span>
-            }
-          </div>
-          <div class="st-segmentado" role="group" aria-label="Serie">
-            @for (s of series; track s) {
-              <button class="st-segmentado__opcion" type="button" [attr.aria-pressed]="s === serie()" (click)="serie.set(s)">{{ s }}</button>
-            }
-          </div>
-        </div>
-        <app-barras-3d [dias]="dias()" [tono]="serie() === 'Ventas' ? 'ventas' : 'compras'" [vacio]="serie() === 'Ventas' || !resumen().cantidad"/>
-      </section>
-      <section class="st-tarjeta categorias" aria-labelledby="titulo-categorias">
-        <h2 id="titulo-categorias">Productos por categoría</h2>
-        <app-dona-3d [rebanadas]="porCategoria()"/>
-      </section>
-    </div>
-    <section class="indicadores" aria-label="Indicadores">
-      @for (indicador of indicadores(); track indicador.clave) {
-        <article class="st-cifra">
-          <h2 class="st-cifra__rotulo">{{ indicador.titulo }}</h2>
-          <span class="st-cifra__valor">{{ indicador.cifra }}</span>
-          <app-tendencia [valores]="indicador.valores" [tono]="indicador.tono"/>
-          @if (indicador.clave === 'costos') {
-            <a *appPuede="P.precioVer" class="st-cifra__enlace" routerLink="/precios/validaciones">Validar costos</a>
-          }
-        </article>
+    @switch (tablero()) {
+      @case ('administrador') {
+        <app-tablero-administrador [periodo]="periodo()" />
       }
-    </section>
+      @case ('vendedor') {
+        <app-tablero-vendedor />
+      }
+      @default {
+        @if (alta() === 'listo') {
+          <p class="st-tarjeta sin-tablero">Usa el menú para ir a las secciones de tu trabajo.</p>
+        }
+      }
+    }
   </div>
 </section>

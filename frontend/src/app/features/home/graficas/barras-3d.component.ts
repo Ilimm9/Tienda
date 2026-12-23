@@ -48,8 +48,8 @@ function poligono(...vertices: Punto[]) {
       }
       @if (barras()[elegido()]; as b) {
         <g [attr.transform]="'translate(' + b.centro.x + ' ' + (b.centro.y - 52) + ')'">
-          <rect x="-48" width="96" height="30" rx="15" fill="var(--st-acento-suave)" />
-          <text y="20" text-anchor="middle" font-size="13" font-weight="600" fill="var(--st-accion-hover)">
+          <rect x="-48" width="96" height="30" rx="15" fill="var(--barra-suave)" />
+          <text y="20" text-anchor="middle" font-size="13" font-weight="600" fill="var(--barra-texto)">
             {{ b.monto }}
           </text>
         </g>
@@ -74,10 +74,18 @@ function poligono(...vertices: Punto[]) {
       }}</span>
     }
   `,
+  host: { '[class.azul]': "tono() === 'ventas'" },
   styles: `
     :host {
       display: block;
       min-width: 0;
+      --barra-suave: var(--st-acento-suave);
+      --barra-texto: var(--st-accion-hover);
+    }
+    /* Lo vendido va en azul; las compras siguen en malva. */
+    :host(.azul) {
+      --barra-suave: var(--st-graf-azul-suave);
+      --barra-texto: var(--st-graf-azul-lado);
     }
     /* Escala con la tarjeta (el alto sigue la proporción del viewBox) hasta 24rem de alto,
        para que en pantallas anchas no crezcan de más las letras ni la tarjeta. */
@@ -136,8 +144,8 @@ function poligono(...vertices: Punto[]) {
       color: var(--st-tinta);
     }
     button[aria-pressed='true'] {
-      background: var(--st-acento-suave);
-      color: var(--st-accion-hover);
+      background: var(--barra-suave);
+      color: var(--barra-texto);
     }
     strong {
       font-weight: 500;
@@ -177,9 +185,13 @@ export class Barras3dComponent {
       const fin = x + 40;
       const colores = this.vacio()
         ? caras('var(--st-linea)', 'var(--st-linea-fuerte)')
-        : i === this.elegido()
-          ? caras('var(--st-graf-1)', 'var(--st-graf-1-lado)')
-          : caras('var(--st-graf-barra)');
+        : this.tono() === 'ventas'
+          ? i === this.elegido()
+            ? caras('var(--st-graf-azul)', 'var(--st-graf-azul-lado)')
+            : caras('var(--st-graf-azul-barra)', 'var(--st-graf-azul-barra-lado)')
+          : i === this.elegido()
+            ? caras('var(--st-graf-1)', 'var(--st-graf-1-lado)')
+            : caras('var(--st-graf-barra)');
       return {
         etiqueta,
         colores,

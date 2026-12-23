@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription, timer } from 'rxjs';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
@@ -36,6 +36,7 @@ import {
 import {
   ErrorVenta,
   LineaVenta,
+  ESTADO_AGREGAR_PRODUCTO,
   ProductoVendible,
   ResultadoBusqueda,
   VentaRegistrada,
@@ -142,6 +143,9 @@ export class NuevaVentaComponent {
 
   /** Negocio y sucursal a los que pertenece la lista cargada; se cambian junto con ella. */
   private readonly borrador = signal<{ negocioId: string; sucursalId: string } | null>(null);
+  /** Producto que llega de «Consultar precio»; se agrega en cuanto se carga la lista. */
+  private pendiente =
+    (inject(Router).currentNavigation()?.extras.state?.[ESTADO_AGREGAR_PRODUCTO] as ProductoVendible | undefined) ?? null;
   private busquedaDiferida?: Subscription;
   private busquedaEnCurso?: Subscription;
 
@@ -160,6 +164,9 @@ export class NuevaVentaComponent {
         this.cajaElegida.set(this.equipo.cajaElegida(sucursalId));
         this.cargarCajas();
         this.limpiarCampo();
+        const pendiente = this.pendiente;
+        this.pendiente = null;
+        if (pendiente) this.agregar(pendiente);
       });
     });
     effect(() => {

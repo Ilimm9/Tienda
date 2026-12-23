@@ -55,7 +55,7 @@ describe('ComprasComponent', () => {
           useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal: signal({ id: 'sucursal-1' }) },
         },
         { provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'create' } } } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -89,7 +89,7 @@ describe('ComprasComponent', () => {
           useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal: signal({ id: 'sucursal-1' }) },
         },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -134,7 +134,7 @@ describe('ComprasComponent', () => {
           provide: ActivatedRoute,
           useValue: { snapshot: { data: {}, queryParamMap: convertToParamMap({ compra: 'compra-9' }) } },
         },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -150,7 +150,7 @@ describe('ComprasComponent', () => {
         { provide: ComprasService, useValue: service },
         { provide: ContextoService, useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal } },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -525,5 +525,52 @@ describe('ComprasComponent', () => {
     const [, compra] = service.create.mock.lastCall as [string, { detalles: Record<string, unknown>[] }];
     expect(compra.detalles[0]).toMatchObject({ cantidad_empaques: 1, cantidad_recibida: 48.5 });
     expect(compra.detalles[0]['venta_por']).toBeUndefined();
+  });
+
+  it('abre la compra preparada en el inicio con cantidades y sin importe, y no guarda sin él', async () => {
+    service.providers.mockReturnValueOnce(of([{ id: 'prov', nombre: 'Lala' }]) as never);
+    service.products.mockReturnValueOnce(
+      of([
+        { id: 'leche', nombre: 'Leche', venta_por: 'PIEZA', del_proveedor: true, tasa_iva: 0 },
+        { id: 'jamon', nombre: 'Jamón', venta_por: 'KILO', del_proveedor: true, tasa_iva: 0 },
+      ]) as never,
+    );
+    const preparada = {
+      proveedor_id: 'prov',
+      renglones: [
+        { producto_negocio_id: 'leche', nombre: 'Leche', venta_por: 'PIEZA', cantidad: 70 },
+        { producto_negocio_id: 'jamon', nombre: 'Jamón', venta_por: 'KILO', cantidad: 6.75 },
+        { producto_negocio_id: 'otro', nombre: 'Café', venta_por: 'PIEZA', cantidad: 3 },
+      ],
+    };
+    await TestBed.configureTestingModule({
+      imports: [ComprasComponent],
+      providers: [
+        { provide: ComprasService, useValue: service },
+        {
+          provide: ContextoService,
+          useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal: signal({ id: 'sucursal-1' }) },
+        },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'create' } } } },
+        {
+          provide: Router,
+          useValue: { navigate: vi.fn(), currentNavigation: () => ({ extras: { state: { compraPreparada: preparada } } }) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ComprasComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.form.controls.proveedor_id.value).toBe('prov');
+    expect(c.details.length).toBe(2);
+    expect(c.details.at(0).getRawValue()).toMatchObject({ producto_negocio_id: 'leche', cantidad_empaques: 70, importe_renglon: null });
+    expect(c.details.at(1).getRawValue()).toMatchObject({ producto_negocio_id: 'jamon', cantidad_empaques: 1, cantidad_recibida: 6.75 });
+    expect(c.preparadosFaltantes()).toEqual(['Café']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Falta el importe');
+    expect(fixture.nativeElement.textContent).toContain('No están en el catálogo de este proveedor');
+    c.submit();
+    expect(service.create).not.toHaveBeenCalled();
+    expect(c.error()).toBe('Captura el importe de cada producto antes de guardar.');
   });
 });

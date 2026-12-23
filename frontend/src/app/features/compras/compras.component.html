@@ -186,6 +186,12 @@
                   <i class="pi pi-plus" aria-hidden="true"></i>Agregar producto
                 </button>
               </div>
+              @if (preparadosFaltantes().length) {
+                <p class="st-aviso st-aviso--aviso" role="status">
+                  No están en el catálogo de este proveedor: {{ preparadosFaltantes().join(', ') }}. Agrégalos con «Agregar
+                  producto» si los vas a recibir.
+                </p>
+              }
               @if (!details.length) {
                 <div class="st-compras-ticket-vacio">
                   Sin productos<span class="st-ayuda">Escanea o busca el primero.</span>
@@ -213,6 +219,9 @@
                           <td>
                             <strong>{{ nombreProducto(detail) }}</strong
                             ><span class="st-tabla__sub">{{ nota(detail) }}</span>
+                            @if (sinImporte(detail)) {
+                              <span class="st-estado st-estado--aviso">Falta el importe</span>
+                            }
                           </td>
                           <td data-titulo="Empaque">
                             {{ detail.controls.cantidad_empaques.value }} × {{ selectedUnit(detail)?.nombre }}

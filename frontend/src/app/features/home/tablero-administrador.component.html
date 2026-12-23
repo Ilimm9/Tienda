@@ -1,0 +1,361 @@
+@if (error() && !datos()) {
+  <section class="st-tarjeta estado" role="alert">
+    <p>No fue posible cargar el inicio.</p>
+    <button type="button" class="boton boton--secundario" (click)="reintentar()">Reintentar</button>
+  </section>
+} @else if (cargando() && !datos()) {
+  <p class="st-tarjeta estado" role="status">Cargando el inicio…</p>
+} @else if (datos(); as d) {
+  @if (error()) {
+    <p class="st-aviso st-aviso--guinda" role="alert">
+      No fue posible actualizar el inicio; ves los datos anteriores.
+      <button type="button" class="boton-enlace" (click)="reintentar()">Reintentar</button>
+    </p>
+  }
+  <section class="cifras" aria-label="Cifras del periodo" [attr.aria-busy]="cargando()">
+    @for (c of cifras(); track c.titulo) {
+      <article class="st-cifra">
+        <h2 class="st-cifra__rotulo">{{ c.titulo }}</h2>
+        <span class="st-cifra__valor">{{ c.valor }}</span>
+        <span class="comparacion" [attr.data-tono]="c.tono">{{ c.texto }}</span>
+        <span class="st-cifra__nota">{{ c.nota }}</span>
+        <app-tendencia [valores]="c.valores" tono="azul" />
+      </article>
+    }
+  </section>
+
+  <div class="fila">
+    <section class="st-tarjeta semana" aria-labelledby="titulo-semana">
+      <div class="cabecera">
+        <div class="resumen">
+          <h2 id="titulo-semana">{{ serie() }}, últimos 7 días</h2>
+          <strong class="importe">{{ moneda(totalSemana()) }}</strong>
+        </div>
+        @if (series().length > 1) {
+          <div class="st-segmentado" role="group" aria-label="Serie">
+            @for (s of series(); track s) {
+              <button class="st-segmentado__opcion" type="button" [attr.aria-pressed]="s === serie()" (click)="serie.set(s)">
+                {{ s }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <app-barras-3d [dias]="dias()" [tono]="serie() === 'Ventas' ? 'ventas' : 'compras'" [vacio]="!totalSemana()" />
+    </section>
+
+    <section class="st-tarjeta atencion" aria-labelledby="titulo-atencion">
+      <h2 id="titulo-atencion">Requiere tu atención</h2>
+      @for (a of avisos(); track a.titulo) {
+        <button type="button" class="aviso" (click)="ir(a)">
+          <span class="aviso__icono" [attr.data-tono]="a.tono"><i [class]="a.icono" aria-hidden="true"></i></span>
+          <span class="aviso__texto"
+            ><strong>{{ a.titulo }}</strong><span>{{ a.detalle }}</span></span
+          >
+          <i class="pi pi-angle-right" aria-hidden="true"></i>
+        </button>
+      } @empty {
+        <p class="vacio">Todo en orden. Aquí verás agotados, faltantes de caja, lotes por caducar y costos por validar.</p>
+      }
+    </section>
+  </div>
+
+  @if (puedeCompras()) {
+    <section id="comprar" class="st-tarjeta comprar" aria-labelledby="titulo-comprar">
+      <div class="cabecera">
+        <div class="resumen">
+          <h2 id="titulo-comprar" class="titulo-grande">Qué comprar</h2>
+          <p class="nota">
+            Cantidad para cubrir {{ sugeridas()?.dias ?? 10 }} días, según lo vendido en las últimas 4 semanas. Primero lo
+            que se acaba antes.
+          </p>
+        </div>
+        @if (proveedores().length > 1) {
+          <label class="st-campo proveedor"
+            >Proveedor
+            <select class="st-control" [value]="proveedor()" (change)="proveedor.set($any($event.target).value)">
+              <option value="">Todos los proveedores</option>
+              @for (p of proveedores(); track p.id) {
+                <option [value]="p.id">{{ p.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+
+      @if (errorCompras()) {
+        <p class="st-aviso st-aviso--guinda" role="alert">
+          No fue posible calcular qué comprar.
+          <button type="button" class="boton-enlace" (click)="reintentar()">Reintentar</button>
+        </p>
+      } @else if (!sugeridas()) {
+        <p class="vacio" role="status">Calculando…</p>
+      } @else if (!filas().length) {
+        <p class="vacio">Con lo que tienes alcanza para los próximos {{ sugeridas()!.dias }} días.</p>
+      } @else {
+        <div class="tabla-compra">
+          <table class="st-tabla">
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" class="st-tabla__num">Existencia</th>
+                <th scope="col" class="st-tabla__num">Venta al día</th>
+                <th scope="col">Alcanza para</th>
+                <th scope="col">Comprar</th>
+                @if (hayCostos()) {
+                  <th scope="col" class="st-tabla__num">Costo estimado</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filas(); track f.s.producto_negocio_id) {
+                <tr>
+                  <th scope="row">
+                    <label class="eleccion">
+                      <input type="checkbox" [checked]="f.elegido" (change)="alternar(f.s)" />
+                      <span
+                        ><strong>{{ f.s.nombre }}</strong><span class="sub">{{ f.s.proveedor ?? 'Sin proveedor' }}</span></span
+                      >
+                    </label>
+                  </th>
+                  <td class="st-tabla__num">{{ textoCantidad(f.s.existencia, f.s.venta_por) }}</td>
+                  <td class="st-tabla__num">{{ textoCantidad(f.s.venta_diaria, f.s.venta_por) }}</td>
+                  <td>
+                    <span class="alcance" [attr.data-tono]="f.alcance.tono">{{ f.alcance.texto }}</span>
+                    <span class="medidor" aria-hidden="true"><span [style.width.%]="f.alcance.ancho" [attr.data-tono]="f.alcance.tono"></span></span>
+                  </td>
+                  <td>
+                    <span class="cantidad">
+                      <input
+                        class="st-control"
+                        type="number"
+                        min="0"
+                        [step]="esGranel(f.s.venta_por) ? 0.001 : 1"
+                        [value]="f.cantidad"
+                        [attr.aria-label]="'Cantidad a comprar de ' + f.s.nombre"
+                        [attr.aria-invalid]="!f.valida || null"
+                        (change)="cambiarCantidad(f.s, $any($event.target).value)"
+                      />{{ simboloVenta(f.s.venta_por) }}
+                    </span>
+                  </td>
+                  @if (hayCostos()) {
+                    <td class="st-tabla__num" [class.sin-costo]="f.costo === null">
+                      {{ f.costo === null ? 'Sin costo' : moneda(f.costo) }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="tarjetas-compra">
+          @for (f of filas(); track f.s.producto_negocio_id) {
+            <li>
+              <label class="eleccion">
+                <input type="checkbox" [checked]="f.elegido" (change)="alternar(f.s)" />
+                <span class="nombre"
+                  ><strong>{{ f.s.nombre }}</strong><span class="sub">{{ f.s.proveedor ?? 'Sin proveedor' }}</span></span
+                >
+                <span class="alcance" [attr.data-tono]="f.alcance.tono">{{ f.alcance.texto }}</span>
+              </label>
+              <div class="tarjeta-pie">
+                <span class="cantidad">
+                  <input
+                    class="st-control"
+                    type="number"
+                    min="0"
+                    [step]="esGranel(f.s.venta_por) ? 0.001 : 1"
+                    [value]="f.cantidad"
+                    [attr.aria-label]="'Cantidad a comprar de ' + f.s.nombre"
+                    [attr.aria-invalid]="!f.valida || null"
+                    (change)="cambiarCantidad(f.s, $any($event.target).value)"
+                  />{{ simboloVenta(f.s.venta_por) }}
+                </span>
+                <span class="derecha">
+                  @if (hayCostos()) {
+                    <strong [class.sin-costo]="f.costo === null">{{ f.costo === null ? 'Sin costo' : moneda(f.costo) }}</strong>
+                  }
+                  <span class="sub">Quedan {{ textoCantidad(f.s.existencia, f.s.venta_por) }}</span>
+                </span>
+              </div>
+            </li>
+          }
+        </ul>
+
+        <div class="total-compra">
+          <div>
+            @if (hayCostos()) {
+              <strong class="importe-chico">{{ moneda(totalCompra()) }}</strong>
+            }
+            <span>{{ notaTotal() }}</span>
+          </div>
+          @if (puedeRegistrarCompra()) {
+            <button type="button" class="boton" [disabled]="!elegidas().length" (click)="preparando.set(true)">
+              {{ grupos().length > 1 ? 'Preparar ' + grupos().length + ' compras' : 'Preparar compra' }}
+            </button>
+          }
+        </div>
+      }
+      @if (sinHistorial()) {
+        <p class="nota">Sin historial suficiente para recomendar: {{ sinHistorial() }}. Se calcula con al menos 7 días de ventas.</p>
+      }
+    </section>
+  }
+
+  <div class="fila">
+    <section class="st-tarjeta productos" aria-labelledby="titulo-productos">
+      <div class="cabecera">
+        <h2 id="titulo-productos">Productos</h2>
+        <div class="st-segmentado" role="group" aria-label="Orden de productos">
+          @for (p of pestanas(); track p.id) {
+            <button class="st-segmentado__opcion" type="button" [attr.aria-pressed]="p.id === pestana()" (click)="pestana.set(p.id)">
+              {{ p.texto }}
+            </button>
+          }
+        </div>
+      </div>
+      <p class="nota">{{ notaProductos() }}</p>
+      @for (p of productos(); track p.nombre) {
+        <div class="barra-h">
+          <div class="barra-h__texto">
+            <span>{{ p.nombre }} <span class="sub">{{ p.detalle }}</span></span><strong>{{ p.valor }}</strong>
+          </div>
+          <span class="barra-h__barra" [class.quieta]="p.quieto" [style.width.%]="p.ancho" aria-hidden="true"></span>
+        </div>
+      } @empty {
+        <p class="vacio">
+          {{ pestana() === 'quietos' ? 'Todo lo que tiene existencia se vendió en los últimos 30 días.' : 'Sin ventas en el periodo.' }}
+        </p>
+      }
+    </section>
+
+    @if (d.con_caducidades) {
+      <section id="lotes" class="st-tarjeta lotes" aria-labelledby="titulo-lotes">
+        <div class="cabecera">
+          <div class="resumen">
+            <h2 id="titulo-lotes">Lotes por caducar</h2>
+            <span class="nota">Próximos 30 días</span>
+          </div>
+          @if (masLotes()) {
+            <button type="button" class="boton boton--secundario boton--compacto" (click)="todosLotes.set(!todosLotes())">
+              {{ todosLotes() ? 'Ver menos' : 'Ver los ' + d.lotes!.length }}
+            </button>
+          }
+        </div>
+        @for (l of lotes(); track l.id) {
+          <div class="lote">
+            <span class="lote__texto"
+              ><strong>{{ l.producto }}</strong><span class="sub">{{ l.detalle }}</span></span
+            >
+            <span class="lote__fecha"
+              ><span class="pastilla" [attr.data-tono]="l.tono">{{ l.estado }}</span
+              ><span class="sub">{{ fechaCorta(l.caducidad) }}</span></span
+            >
+          </div>
+        } @empty {
+          <p class="vacio">Ningún lote caduca en los próximos 30 días.</p>
+        }
+      </section>
+    }
+  </div>
+
+  <div class="fila">
+    <section class="st-tarjeta horas" aria-labelledby="titulo-horas">
+      <div class="resumen">
+        <h2 id="titulo-horas">Horas de más venta</h2>
+        <span class="nota" aria-live="polite">{{ horaVista() ?? horaFuerte() }}</span>
+      </div>
+      <div class="mapa" role="img" [attr.aria-label]="horaFuerte()" [style.--columnas]="horas().length">
+        @for (fila of mapa(); track fila.dia) {
+          <span class="mapa__dia">{{ fila.dia }}</span>
+          @for (c of fila.celdas; track $index) {
+            <span class="mapa__celda" [attr.data-nivel]="c.nivel" [title]="c.texto" (mouseenter)="horaVista.set(c.texto)" (mouseleave)="horaVista.set(null)"></span>
+          }
+        }
+        <span></span>
+        @for (h of horas(); track h) {
+          <span class="mapa__hora">{{ h % 2 === 0 ? h : '' }}</span>
+        }
+      </div>
+      <div class="leyenda" aria-hidden="true">
+        <span>Menos</span>
+        @for (n of [1, 2, 3, 4, 5]; track n) {
+          <span class="mapa__celda leyenda__muestra" [attr.data-nivel]="n"></span>
+        }
+        <span>Más venta por hora</span>
+      </div>
+    </section>
+
+    <div class="columna">
+      <section class="st-tarjeta personas" aria-labelledby="titulo-personas">
+        <h2 id="titulo-personas">Ventas por persona</h2>
+        @for (p of personas(); track p.usuario_id) {
+          <div class="barra-h">
+            <div class="barra-h__texto">
+              <span>{{ p.nombre }} <span class="sub">{{ p.tickets }} {{ p.tickets === 1 ? 'ticket' : 'tickets' }}</span></span
+              ><strong>{{ moneda(p.vendido) }}</strong>
+            </div>
+            <span class="barra-h__barra" [style.width.%]="p.ancho" aria-hidden="true"></span>
+          </div>
+        } @empty {
+          <p class="vacio">Sin ventas en el periodo.</p>
+        }
+        <a class="boton-enlace" routerLink="/ventas/reporte">Ver ventas por persona</a>
+      </section>
+
+      @if (d.mermas; as m) {
+        <section class="st-tarjeta mermas" aria-labelledby="titulo-mermas">
+          <h2 id="titulo-mermas">Mermas</h2>
+          @if (m.perdido !== undefined) {
+            <strong class="importe-chico">{{ moneda(m.perdido) }}</strong>
+          }
+          <span class="nota">{{ m.registros === 0 ? 'Sin registros en el periodo' : m.registros === 1 ? '1 registro' : m.registros + ' registros' }}</span>
+          @if (m.mayor) {
+            <span class="nota">La mayor: {{ m.mayor.producto }}, {{ textoCantidad(m.mayor.cantidad, m.mayor.venta_por) }}</span>
+          }
+        </section>
+      }
+    </div>
+  </div>
+
+  @if (d.cajas) {
+    <section class="st-tarjeta cajas" aria-labelledby="titulo-cajas">
+      <h2 id="titulo-cajas">Cajas abiertas</h2>
+      @for (c of d.cajas; track c.caja + c.abierta_en) {
+        <div class="caja">
+          <span
+            ><strong>{{ c.caja }}</strong><span class="sub">{{ c.persona }}, desde las {{ horaCorta(c.abierta_en) }}</span></span
+          >
+          <span class="derecha"><strong>{{ moneda(c.esperado) }}</strong><span class="sub">efectivo esperado</span></span>
+        </div>
+      } @empty {
+        <p class="vacio">No hay cajas abiertas en esta sucursal.</p>
+      }
+    </section>
+  }
+}
+
+@if (preparando()) {
+  <app-modal
+    variante="st"
+    titulo="Preparar compras"
+    subtitulo="Se abre Registrar compra con los productos y cantidades. El importe se captura al recibir y nada se guarda hasta que confirmes."
+    (cerrar)="preparando.set(false)"
+  >
+    <ul class="grupos">
+      @for (g of grupos(); track g.proveedor) {
+        <li>
+          <span
+            ><strong>{{ g.proveedor }}</strong
+            ><span class="sub"
+              >{{ g.compra.renglones.length }} {{ g.compra.renglones.length === 1 ? 'producto' : 'productos'
+              }}{{ g.compra.proveedor_id ? '' : '. Elige el proveedor al registrar.' }}</span
+            ></span
+          >
+          <button type="button" class="boton boton--compacto" (click)="abrirCompra(g)">Abrir compra</button>
+        </li>
+      }
+    </ul>
+  </app-modal>
+}

@@ -15,6 +15,7 @@ import (
 	negocioapplication "tienda/backend/internal/application/negocio"
 	plataformaapplication "tienda/backend/internal/application/plataforma"
 	precioapplication "tienda/backend/internal/application/precio"
+	tableroapplication "tienda/backend/internal/application/tablero"
 	ventaapplication "tienda/backend/internal/application/venta"
 	"tienda/backend/internal/config"
 	"tienda/backend/internal/database"
@@ -30,6 +31,7 @@ import (
 	negocioinfra "tienda/backend/internal/infrastructure/negocio"
 	plataformainfra "tienda/backend/internal/infrastructure/plataforma"
 	precioinfra "tienda/backend/internal/infrastructure/precio"
+	tableroinfra "tienda/backend/internal/infrastructure/tablero"
 	ventainfra "tienda/backend/internal/infrastructure/venta"
 	transporthttp "tienda/backend/internal/interfaces/http"
 	bitacorahttp "tienda/backend/internal/interfaces/http/bitacora"
@@ -40,6 +42,7 @@ import (
 	negociohttp "tienda/backend/internal/interfaces/http/negocio"
 	plataformahttp "tienda/backend/internal/interfaces/http/plataforma"
 	preciohttp "tienda/backend/internal/interfaces/http/precio"
+	tablerohttp "tienda/backend/internal/interfaces/http/tablero"
 	ventahttp "tienda/backend/internal/interfaces/http/venta"
 
 	"github.com/gin-gonic/gin"
@@ -132,6 +135,7 @@ func main() {
 	ventaReporteHandler := ventahttp.NewReporteHandler(ventaHandler, ventaapplication.NewReporteService(ventaRepo, ventainfra.Excel{}))
 	cajaHandler := cajahttp.NewHandler(cajaapplication.NewService(cajainfra.NewRepository(db), cajainfra.Excel{}), contextoService, rolService)
 	mermaHandler := inventariohttp.NewMermaHandler(inventarioapplication.NewMermaService(inventarioinfra.NewMermaRepository(db)), contextoService, rolService)
+	tableroHandler := tablerohttp.NewHandler(tableroapplication.NewService(tableroinfra.NewRepository(db)), contextoService, rolService)
 	bitacoraHandler := bitacorahttp.NewHandler(bitacoraapplication.NewService(bitacorainfra.NewRepository(db)), contextoService, rolService)
 	plataformaHandler := plataformahttp.NewHandler(plataformaService)
 	router := gin.Default()
@@ -260,6 +264,10 @@ func main() {
 	negocioActual.GET("/ventas/reporte/exportar", ventaReporteHandler.Exportar)
 	negocioActual.GET("/ventas/:ventaId", ventaHandler.Get)
 	negocioActual.POST("/ventas/:ventaId/cancelar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoVentaCancelar), ventaHandler.Cancelar)
+	// Inicio. Cada ruta exige su permiso en el handler y omite lo que la persona no puede ver.
+	negocioActual.GET("/tablero/administrador", tableroHandler.Administrador)
+	negocioActual.GET("/tablero/compras-sugeridas", tableroHandler.ComprasSugeridas)
+	negocioActual.GET("/tablero/vendedor", tableroHandler.Vendedor)
 	// Caja. El handler comprueba `caja.administrar` o `caja.contar` porque la respuesta cambia según el permiso.
 	negocioActual.GET("/bitacora", bitacoraHandler.Listar)
 	negocioActual.GET("/cajas", cajaHandler.Cajas)

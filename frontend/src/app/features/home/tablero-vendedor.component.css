@@ -1,0 +1,260 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.titulo-grande {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.nota,
+.rotulo {
+  color: var(--st-texto-sec);
+  font-size: var(--st-letra-sm);
+}
+.caja {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--st-exito-texto);
+  font-weight: 500;
+}
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.st-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+.precio {
+  flex: 999 1 32.5rem;
+}
+.dia {
+  flex: 1 1 20rem;
+  gap: 1.125rem;
+}
+.buscador {
+  width: 100%;
+  min-height: 3.5rem;
+  box-sizing: border-box;
+  font-size: 1.125rem;
+}
+.resultados {
+  display: flex;
+  flex-direction: column;
+  min-height: 15.75rem;
+}
+.resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--st-linea-suave);
+}
+.resultado__nombre {
+  flex: 1 1 12.5rem;
+  min-width: 0;
+}
+.resultado__nombre strong {
+  display: block;
+  font-size: var(--st-letra-md);
+  font-weight: 500;
+}
+.estado {
+  font-size: var(--st-letra-sm);
+  font-weight: 500;
+}
+.estado[data-tono='exito'] {
+  color: var(--st-exito-texto);
+}
+.estado[data-tono='aviso'] {
+  color: var(--st-aviso-texto);
+}
+.estado[data-tono='peligro'] {
+  color: var(--st-peligro-texto);
+}
+.resultado__precio {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.unidad {
+  font-size: var(--st-letra-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--st-texto-sec);
+}
+.mensaje {
+  margin: auto;
+  padding: 1.5rem;
+  max-width: 40ch;
+  text-align: center;
+  color: var(--st-texto-sec);
+  font-size: 0.9375rem;
+}
+.vendido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.vendido strong {
+  font-size: 2.75rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.pares {
+  display: flex;
+  gap: 1rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--st-linea-suave);
+}
+.pares > div {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.pares strong {
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.contra {
+  margin: auto 0 0;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--st-superficie-suave);
+  color: var(--st-texto-2);
+  font-weight: 500;
+}
+.contra[data-tono='exito'] {
+  background: var(--st-exito-suave);
+  color: var(--st-exito-texto);
+}
+
+/* Mi avance por hora */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.leyenda {
+  display: flex;
+  gap: 1rem;
+  font-size: var(--st-letra-sm);
+}
+.muestra {
+  display: inline-block;
+  width: 1rem;
+  height: 3px;
+  margin: 0 0.375rem 0.1875rem 0;
+}
+.muestra.hoy {
+  background: var(--st-graf-1);
+}
+.muestra.promedio {
+  background: var(--st-graf-4);
+}
+.grafica {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+}
+.marcas {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 13.75rem;
+  font-size: var(--st-letra-xs);
+  line-height: 1;
+  color: var(--st-texto-sec);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lienzo {
+  position: relative;
+  height: 13.75rem;
+}
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.guia {
+  fill: none;
+  stroke: var(--st-linea);
+}
+.area {
+  fill: var(--st-acento-suave);
+}
+.linea-promedio {
+  fill: none;
+  stroke: var(--st-graf-4);
+  stroke-width: 2;
+}
+.linea-hoy {
+  fill: none;
+  stroke: var(--st-graf-1);
+  stroke-width: 3;
+}
+.cruz {
+  stroke: var(--st-borde-campo);
+}
+.punto {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -7px;
+  border: 2px solid var(--st-superficie);
+  border-radius: 50%;
+  background: var(--st-graf-1);
+}
+.zonas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.zonas span {
+  flex: 1 1 0;
+}
+.horas {
+  position: relative;
+  height: 1rem;
+  font-size: var(--st-letra-xs);
+  color: var(--st-texto-sec);
+}
+.horas span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}

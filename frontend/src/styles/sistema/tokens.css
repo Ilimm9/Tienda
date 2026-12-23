@@ -52,6 +52,18 @@
   --st-graf-4: #8d8597;
   --st-graf-4-lado: #756d7f;
   --st-graf-barra: #c4b6d7;
+  /* Azul de lo vendido: cifras del inicio y gráfica de ventas. Lo demás de las gráficas va en malva. */
+  --st-graf-azul: #2f6fb5;
+  --st-graf-azul-lado: #245a95;
+  --st-graf-azul-barra: #b0cbe8;
+  --st-graf-azul-barra-lado: #8aaed3;
+  --st-graf-azul-suave: #e0eaf5;
+  /* Mapa de horas: de menos a más venta, un solo tono. */
+  --st-graf-calor-1: #ebe6f1;
+  --st-graf-calor-2: #cdc0de;
+  --st-graf-calor-3: #ab96c6;
+  --st-graf-calor-4: #7a5aa6;
+  --st-graf-calor-5: #513a73;
 
   /* Nombres anteriores: se conservan para las pantallas que aún los usan. */
   --st-verde: var(--st-exito-texto);
