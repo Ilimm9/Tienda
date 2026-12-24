@@ -1,5 +1,4 @@
 // Package tablero arma las cifras del inicio: el tablero de quien administra y el de quien vende.
-// Todo es lectura; las sumas salen de ventas pagadas de la sucursal activa, en la hora del negocio.
 package tablero
 
 import (

@@ -1,30 +1,11 @@
-import {
-  AfterViewInit,
-  Component,
-  DestroyRef,
-  ElementRef,
-  Injector,
-  QueryList,
-  ViewChild,
-  ViewChildren,
-  afterNextRender,
-  inject,
-  signal,
-} from '@angular/core';
-import {
-  ActivatedRouteSnapshot,
-  NavigationEnd,
-  Router,
-  RouterLink,
-  RouterOutlet,
-} from '@angular/router';
+import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { gsap } from 'gsap';
-import { Flip } from 'gsap/Flip';
 
 import { AuthMode, AuthTransitionService } from '../auth-transition.service';
 
-gsap.registerPlugin(Flip);
+const CONTENIDO = '.auth-shell__copy, .auth-shell__form';
 
 @Component({
   selector: 'app-auth-shell',
@@ -36,28 +17,18 @@ export class AuthShellComponent implements AfterViewInit {
   private readonly router = inject(Router);
   private readonly transition = inject(AuthTransitionService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
-
-  @ViewChildren('tile', { read: ElementRef }) private readonly tileElements!: QueryList<
-    ElementRef<HTMLElement>
-  >;
 
   @ViewChild('brandLogo', { read: ElementRef })
   private readonly brandLogo!: ElementRef<HTMLElement>;
 
-  @ViewChild('mosaic', { read: ElementRef })
-  private readonly mosaic!: ElementRef<HTMLElement>;
-
   readonly mode = signal<AuthMode>(this.modeFromUrl(this.router.url));
   readonly titulo = signal(this.tituloActual());
+  /** Oculta el formulario hasta su primera aparición, para que no parpadee antes de la animación. */
   readonly introActive = signal(true);
-  private ready = false;
   private transitioning = false;
 
   constructor() {
-    const requestSubscription = this.transition.requests$.subscribe((mode) =>
-      this.switchMode(mode),
-    );
+    const requestSubscription = this.transition.requests$.subscribe((mode) => this.switchMode(mode));
     const navigationSubscription = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
@@ -69,64 +40,31 @@ export class AuthShellComponent implements AfterViewInit {
     this.destroyRef.onDestroy(() => {
       requestSubscription.unsubscribe();
       navigationSubscription.unsubscribe();
+      this.stopLogoMotion();
     });
   }
 
   ngAfterViewInit(): void {
-    this.ready = true;
-    if (this.shouldReduceMotion() || this.isCompactViewport()) {
-      this.introActive.set(false);
-      return;
-    }
-
-    this.playInitialMosaicAssembly();
+    this.introActive.set(false);
+    if (this.shouldReduceMotion()) return;
+    this.revealContent();
   }
 
+  /** Login y registro comparten el panel de marca: solo cambia el formulario, que vuelve a aparecer suave. */
   private switchMode(mode: AuthMode): void {
     if (mode === this.mode() || this.transitioning) return;
-
-    const tiles = this.tileElements.map(({ nativeElement }) => nativeElement);
-    const shouldReduceMotion = this.shouldReduceMotion();
-    const shouldAnimateMosaic = this.ready && !shouldReduceMotion && !this.isCompactViewport();
-    const state = shouldAnimateMosaic ? Flip.getState(tiles) : undefined;
-    const content = gsap.utils.toArray<HTMLElement>('.brand, .auth-shell__copy, .auth-shell__form');
-
-    if (state) {
-      this.stopLogoMotion();
-      gsap.set(content, { autoAlpha: 0, x: mode === 'login' ? -14 : 14 });
-    }
+    const animate = !this.shouldReduceMotion();
+    const content = gsap.utils.toArray<HTMLElement>(CONTENIDO);
+    if (animate) gsap.set(content, { autoAlpha: 0 });
 
     this.transitioning = true;
     void this.router.navigate([mode === 'login' ? '/login' : '/registro']).then((navigated) => {
-      if (!navigated) {
-        gsap.set(content, { clearProps: 'transform,opacity,visibility' });
+      if (navigated) this.mode.set(mode);
+      if (!animate) {
         this.transitioning = false;
         return;
       }
-
-      this.mode.set(mode);
-      if (!state) {
-        this.transitioning = false;
-        return;
-      }
-
-      afterNextRender(
-        () => {
-          tiles.forEach((tile) => tile.style.setProperty('will-change', 'transform'));
-          Flip.from(state, {
-            absolute: true,
-            scale: true,
-            duration: 0.78,
-            ease: 'power3.inOut',
-            stagger: 0.055,
-            onComplete: () => {
-              tiles.forEach((tile) => tile.style.removeProperty('will-change'));
-              this.revealContent(content, () => (this.transitioning = false));
-            },
-          });
-        },
-        { injector: this.injector },
-      );
+      this.revealContent(() => (this.transitioning = false));
     });
   }
 
@@ -149,120 +87,26 @@ export class AuthShellComponent implements AfterViewInit {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }
 
-  private isCompactViewport(): boolean {
-    return window.matchMedia?.('(max-width: 820px)').matches ?? false;
-  }
-
-  private playInitialMosaicAssembly(): void {
-    const content = gsap.utils.toArray<HTMLElement>('.brand, .auth-shell__copy, .auth-shell__form');
-    const mosaic = this.mosaic.nativeElement;
-    const tiles = this.tileElements.map(({ nativeElement }) => nativeElement);
-    const offsets = [
-      [-28, -20],
-      [24, -18],
-      [30, 16],
-      [-24, 18],
-      [18, 24],
-      [-18, -12],
-    ];
-
-    this.transitioning = true;
-    gsap.set(content, { autoAlpha: 0 });
-    gsap.set(mosaic, { autoAlpha: 1 });
-    tiles.forEach((tile, index) => {
-      const [x, y] = offsets[index];
-      gsap.set(tile, {
-        autoAlpha: 0,
-        scale: 0.72,
-        x,
-        y,
-        transformOrigin: '50% 50%',
-        willChange: 'transform,opacity',
-      });
-    });
-
-    const timeline = gsap.timeline({
-      onComplete: () => {
-        tiles.forEach((tile) => tile.style.removeProperty('will-change'));
-        this.startLogoFloat();
-        this.transitioning = false;
-      },
-    });
-
-    timeline.to(tiles, {
-      autoAlpha: 1,
-      scale: 1,
-      x: 0,
-      y: 0,
-      duration: 0.48,
-      ease: 'back.out(1.35)',
-      stagger: 0.065,
-    });
-
-    timeline.call(() => this.introActive.set(false), [], 0.805);
-    this.addContentReveal(timeline, content, 0.805);
-  }
-
-  private revealContent(
-    content = gsap.utils.toArray<HTMLElement>('.brand, .auth-shell__copy, .auth-shell__form'),
-    onComplete?: () => void,
-  ): void {
+  private revealContent(onComplete?: () => void): void {
+    const content = gsap.utils.toArray<HTMLElement>(CONTENIDO);
     const logo = this.brandLogo.nativeElement;
     gsap.killTweensOf(content);
-    gsap.killTweensOf(logo);
+    this.stopLogoMotion();
 
-    const timeline = gsap.timeline({
-      onComplete: () => {
-        this.startLogoFloat();
-        onComplete?.();
-      },
-    });
-
-    this.addContentReveal(timeline, content, 0);
-  }
-
-  private addContentReveal(
-    timeline: gsap.core.Timeline,
-    content: HTMLElement[],
-    position: number,
-  ): void {
-    const logo = this.brandLogo.nativeElement;
-    const copy = content.find((element) => element.classList.contains('auth-shell__copy'));
-    const form = content.find((element) => element.classList.contains('auth-shell__form'));
-    const direction = this.mode() === 'login' ? -14 : 14;
-
-    timeline
-      .set(logo, { transformOrigin: '50% 50%' }, position)
-      .fromTo(
-        content,
-        { autoAlpha: 0, x: direction },
-        { autoAlpha: 1, x: 0, duration: 0.24, ease: 'power2.out' },
-        position,
-      )
+    gsap
+      .timeline({
+        onComplete: () => {
+          this.startLogoFloat();
+          onComplete?.();
+        },
+      })
+      .fromTo(content, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out', stagger: 0.03 }, 0)
       .fromTo(
         logo,
-        { scale: 0.72, y: -12, rotation: -10 },
+        { scale: 0.72, y: -12, rotation: -10, transformOrigin: '50% 50%' },
         { scale: 1, y: 0, rotation: 0, duration: 0.42, ease: 'back.out(1.7)' },
-        position,
+        0,
       );
-
-    if (copy) {
-      timeline.fromTo(
-        copy,
-        { y: 8 },
-        { y: 0, duration: 0.25, ease: 'power2.out' },
-        position + 0.01,
-      );
-    }
-
-    if (form) {
-      timeline.fromTo(
-        form,
-        { y: 10 },
-        { y: 0, duration: 0.25, ease: 'power2.out' },
-        position + 0.02,
-      );
-    }
   }
 
   private startLogoFloat(): void {
@@ -278,7 +122,8 @@ export class AuthShellComponent implements AfterViewInit {
   }
 
   private stopLogoMotion(): void {
-    const logo = this.brandLogo.nativeElement;
+    const logo = this.brandLogo?.nativeElement;
+    if (!logo) return;
     gsap.killTweensOf(logo);
     gsap.set(logo, { clearProps: 'transform' });
   }
