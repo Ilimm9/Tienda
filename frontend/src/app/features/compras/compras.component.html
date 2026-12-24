@@ -111,11 +111,13 @@
                   /></label>
                   <button
                     *appPuede="P.catalogoGestionar"
-                    class="st-boton st-boton--secundario"
+                    class="st-boton st-boton--secundario st-compras-boton-cuadro"
                     type="button"
+                    aria-label="Nuevo proveedor"
+                    title="Nuevo proveedor"
                     (click)="abrirProveedor()"
                   >
-                    <i class="pi pi-plus" aria-hidden="true"></i>Nuevo proveedor
+                    <i class="pi pi-plus" aria-hidden="true"></i>
                   </button>
                 </div>
                 <label class="st-campo ticket-total"
@@ -128,12 +130,15 @@
                     required
                 /></label>
                 <label class="st-campo"
-                  >Tipo de documento<select class="st-control" formControlName="tipo_documento">
+                  >Tipo de documento<select class="st-control" formControlName="tipo_documento" (change)="elegirTipo()">
                     @for (tipo of tiposDocumento; track tipo.valor) {
                       <option [value]="tipo.valor">{{ tipo.texto }}</option>
                     }
-                  </select></label
-                >
+                  </select>
+                  @if (tipoRecordado()) {
+                    <small class="st-ayuda">Como en su última compra.</small>
+                  }
+                </label>
                 @if (sinComprobante()) {
                   <div class="st-campo" id="folio-interno">
                     Folio<span class="st-ayuda">El sistema asigna el folio al guardar.</span>
@@ -224,7 +229,11 @@
                             }
                           </td>
                           <td data-titulo="Empaque">
-                            {{ detail.controls.cantidad_empaques.value }} × {{ selectedUnit(detail)?.nombre }}
+                            @if (esGranel(detail.controls.venta_por.value)) {
+                              A granel
+                            } @else {
+                              {{ detail.controls.cantidad_empaques.value }} × {{ selectedUnit(detail)?.nombre }}
+                            }
                           </td>
                           <td class="st-tabla__num" data-titulo="Entra">
                             {{ textoCantidad(fila.piezas, detail.controls.venta_por.value) }}
@@ -526,28 +535,33 @@
                 }
               }
               <div class="ticket-importes" [class.ticket-importes--granel]="esGranel(d.venta_por)">
-                <div class="st-compras-con-accion">
+                <!-- A granel solo aparece si el negocio no tiene ninguna unidad, para poder crearla. -->
+                @if (!esGranel(d.venta_por) || !d.unidad_medida_id) {
+                  <div class="st-compras-con-accion">
+                    <label class="st-campo"
+                      >Unidad<select class="st-control" formControlName="unidad_medida_id">
+                        <option value="">Selecciona</option>
+                        @for (u of unitOptions(); track u.id) {
+                          <option [value]="u.id">{{ esGranel(d.venta_por) ? u.nombre : u.etiqueta }}</option>
+                        }
+                      </select></label
+                    >
+                    <button
+                      *appPuede="P.catalogoGestionar"
+                      class="st-boton st-boton--secundario st-compras-boton-cuadro"
+                      type="button"
+                      aria-label="Nueva unidad de empaque"
+                      (click)="startUnit()"
+                    >
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                }
+                @if (!esGranel(d.venta_por)) {
                   <label class="st-campo"
-                    >Unidad<select class="st-control" formControlName="unidad_medida_id">
-                      <option value="">Selecciona</option>
-                      @for (u of unitOptions(); track u.id) {
-                        <option [value]="u.id">{{ esGranel(d.venta_por) ? u.nombre : u.etiqueta }}</option>
-                      }
-                    </select></label
-                  >
-                  <button
-                    *appPuede="P.catalogoGestionar"
-                    class="st-boton st-boton--secundario st-compras-boton-cuadro"
-                    type="button"
-                    aria-label="Nueva unidad de empaque"
-                    (click)="startUnit()"
-                  >
-                    <i class="pi pi-plus" aria-hidden="true"></i>
-                  </button>
-                </div>
-                <label class="st-campo"
-                  >Empaques<input class="st-control" type="number" min="1" formControlName="cantidad_empaques"
-                /></label>
+                    >Empaques<input class="st-control" type="number" min="1" formControlName="cantidad_empaques"
+                  /></label>
+                }
                 @if (esGranel(d.venta_por)) {
                   <label class="st-campo"
                     >{{ unidadesVenta(d.venta_por) }} recibidos<input
@@ -562,11 +576,11 @@
                 <div class="st-compras-ticket-precio">
                   @if (d.por_precio) {
                     <label class="st-campo"
-                      >Precio por empaque<input
+                      >Precio por {{ esGranel(d.venta_por) ? d.venta_por.toLowerCase() : 'empaque' }}<input
                         class="st-control"
                         type="number"
-                        min="0.01"
-                        step="0.01"
+                        [attr.min]="esGranel(d.venta_por) ? 0.0001 : 0.01"
+                        [attr.step]="esGranel(d.venta_por) ? 0.0001 : 0.01"
                         formControlName="costo_empaque"
                     /></label>
                     <small class="st-ayuda"
@@ -582,7 +596,11 @@
                         formControlName="importe_renglon"
                     /></label>
                     <small class="st-ayuda">
-                      @if (d.importe_renglon && d.cantidad_empaques > 0) {
+                      @if (esGranel(d.venta_por) && d.importe_renglon && d.cantidad_recibida) {
+                        Sale a
+                        {{ d.importe_renglon / d.cantidad_recibida | currency: 'MXN' : 'symbol-narrow' : '1.4-4' }} por
+                        {{ simboloVenta(d.venta_por) }}.
+                      } @else if (!esGranel(d.venta_por) && d.importe_renglon && d.cantidad_empaques > 0) {
                         Sale a
                         {{ d.importe_renglon / d.cantidad_empaques | currency: 'MXN' : 'symbol-narrow' : '1.4-4' }} por
                         empaque.
@@ -592,7 +610,11 @@
                     </small>
                   }
                   <button type="button" class="st-compras-ticket-enlace" (click)="cambiarModo()">
-                    {{ d.por_precio ? 'Capturar importe del renglón' : 'Capturar precio por empaque' }}
+                    {{
+                      d.por_precio
+                        ? 'Capturar importe del renglón'
+                        : 'Capturar precio por ' + (esGranel(d.venta_por) ? d.venta_por.toLowerCase() : 'empaque')
+                    }}
                   </button>
                 </div>
                 <label class="st-campo"

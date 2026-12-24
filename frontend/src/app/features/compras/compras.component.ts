@@ -30,7 +30,7 @@ import { PuedeDirective } from '../../contexto/puede.directive';
 import { VentanaCompraComponent } from './ventana-compra.component';
 import { ComprasListaComponent } from './compras-lista.component';
 import { CompraVentanasComponent } from './compra-ventanas.component';
-import { calcularImpuestos, desglosar, money, TASAS_IEPS, TASAS_IVA } from './impuestos';
+import { calcularImpuestos, desglosar, money, money4, TASAS_IEPS, TASAS_IVA } from './impuestos';
 
 @Component({
   selector: 'app-compras',
@@ -133,6 +133,11 @@ export class ComprasComponent {
     return ['TRANSFERENCIA', 'TARJETA'].includes(this.form.controls.forma_pago.value);
   });
   readonly tiposDocumento = TIPOS_DOCUMENTO;
+  /** Tipo de documento de la última compra a cada proveedor: quien no da ticket abre «Sin comprobante». */
+  private readonly ultimoTipo = new Map<string, TipoDocumento>();
+  private tipoElegido = false;
+  /** El tipo se puso solo con la última compra al proveedor. */
+  readonly tipoRecordado = signal(false);
   /** Compra sin papel: folio del sistema y sin impuestos. Las tasas capturadas se conservan por si se cambia el tipo. */
   readonly sinComprobante = computed(() => {
     this.calculationVersion();
@@ -348,7 +353,38 @@ export class ComprasComponent {
       error: () => undefined,
     });
   }
+  /** Si falla, la compra se captura igual y empieza en «Ticket». */
+  private cargarUltimosTipos(): void {
+    const sucursal = this.context.sucursal()?.id;
+    if (!sucursal) return;
+    this.service.list(this.businessId, sucursal).subscribe({
+      next: ({ items }) => {
+        // Llegan de la más reciente a la más antigua.
+        for (const compra of items) {
+          const tipo = TIPOS_DOCUMENTO.find((t) => t.valor === compra.tipo_documento)?.valor;
+          if (tipo && compra.estado !== 'SUSPENDIDA' && !this.ultimoTipo.has(compra.proveedor_id))
+            this.ultimoTipo.set(compra.proveedor_id, tipo);
+        }
+        this.recordarTipo();
+      },
+      error: () => undefined,
+    });
+  }
+  elegirTipo(): void {
+    this.tipoElegido = true;
+    this.tipoRecordado.set(false);
+  }
+  /** Respeta el tipo elegido a mano y el folio ya escrito, que indica que sí hay papel. */
+  private recordarTipo(): void {
+    this.tipoRecordado.set(false);
+    const { proveedor_id, folio_documento, tipo_documento } = this.form.controls;
+    if (!proveedor_id.value || this.tipoElegido || folio_documento.value.trim()) return;
+    const tipo = this.ultimoTipo.get(proveedor_id.value);
+    tipo_documento.setValue(tipo ?? 'TICKET');
+    this.tipoRecordado.set(!!tipo);
+  }
   private loadForm(): void {
+    this.cargarUltimosTipos();
     forkJoin({
       providers: this.service.providers(this.businessId),
       branches: this.service.branches(this.businessId),
@@ -380,6 +416,7 @@ export class ComprasComponent {
     });
   }
   loadProducts(): void {
+    this.recordarTipo();
     const providerId = this.form.controls.proveedor_id.value;
     this.products.set([]);
     if (!providerId) return;
@@ -466,15 +503,22 @@ export class ComprasComponent {
   selectProduct(id: string, nuevo = false): void {
     this.borrador.patchValue(this.datosProducto(id, this.products().find((p) => p.id === id), nuevo));
   }
+  /** A granel no se capturan empaques; la API pide una unidad, pero no usa su conversión. */
+  private empaqueGranel(ventaPor: VentaPor) {
+    if (!esGranel(ventaPor)) return {};
+    return { unidad_medida_id: this.piezaId() || (this.packagingUnits()[0]?.id ?? ''), cantidad_empaques: 1 };
+  }
   private datosProducto(id: string, product: PurchaseProduct | undefined, nuevo = false) {
     const ieps = Number(product?.tasa_ieps ?? 0) * 100;
+    const venta_por = product?.venta_por ?? ('PIEZA' as VentaPor);
     return {
+      ...this.empaqueGranel(venta_por),
       surtida: false,
       familia: null,
       sabores: [],
       producto_negocio_id: id,
       producto_nuevo: nuevo,
-      venta_por: product?.venta_por ?? ('PIEZA' as VentaPor),
+      venta_por,
       cantidad_recibida: null,
       nombre_producto_nuevo: '',
       codigo_barras_nuevo: '',
@@ -499,8 +543,9 @@ export class ComprasComponent {
       const granel = esGranel(product.venta_por);
       detalle.patchValue({
         ...this.datosProducto(product.id, product),
-        unidad_medida_id: this.piezaId(),
-        cantidad_empaques: granel ? 1 : Math.max(1, Math.round(renglon.cantidad)),
+        ...(granel
+          ? {}
+          : { unidad_medida_id: this.piezaId(), cantidad_empaques: Math.max(1, Math.round(renglon.cantidad)) }),
         cantidad_recibida: granel ? renglon.cantidad : null,
         por_precio: false,
         importe_renglon: null,
@@ -515,7 +560,12 @@ export class ComprasComponent {
   }
   /** Lo dañado o faltante a granel ya no viene en el peso recibido. */
   cambiarVentaPor(): void {
-    this.borrador.patchValue({ cantidad_recibida: null, piezas_danadas: 0, piezas_faltantes: 0 });
+    this.borrador.patchValue({
+      ...this.empaqueGranel(this.borrador.controls.venta_por.value),
+      cantidad_recibida: null,
+      piezas_danadas: 0,
+      piezas_faltantes: 0,
+    });
   }
   readonly errorFamilia = signal<string | null>(null);
   activarCaja(): void {
@@ -628,12 +678,16 @@ export class ComprasComponent {
   cambiarModo(): void {
     const d = this.borrador.getRawValue();
     const importe = this.bruto(this.borrador);
+    const granel = esGranel(d.venta_por);
+    const cantidad = granel ? Number(d.cantidad_recibida) : d.cantidad_empaques;
+    // Por kilo se guardan 4 decimales para que precio × kilos regrese al mismo importe.
+    const redondear = granel ? money4 : money;
     this.borrador.patchValue(
       d.por_precio
         ? { por_precio: false, importe_renglon: importe || null }
         : {
             por_precio: true,
-            costo_empaque: d.cantidad_empaques > 0 && importe ? money(importe / d.cantidad_empaques) : null,
+            costo_empaque: cantidad > 0 && importe ? redondear(importe / cantidad) : null,
           },
     );
     try {
@@ -727,6 +781,8 @@ export class ComprasComponent {
   }
   bruto(detail: DetalleCompra) {
     const d = detail.getRawValue();
+    // A granel el precio es por kilo, litro o metro.
+    if (d.por_precio && esGranel(d.venta_por)) return money(Number(d.costo_empaque) * Number(d.cantidad_recibida));
     return money(d.por_precio ? d.cantidad_empaques * money(Number(d.costo_empaque)) : Number(d.importe_renglon));
   }
   detailSubtotal(detail: DetalleCompra) {
@@ -800,7 +856,7 @@ export class ComprasComponent {
         numero_cuenta: value.numero_cuenta || null,
         observaciones: value.observaciones || null,
         detalles: value.detalles.map(
-          ({ surtida, familia, sabores, por_precio, aplica_ieps, tasa_ieps, tasa_iva, ...d }) => ({
+          ({ surtida, familia, sabores, por_precio, aplica_ieps, tasa_ieps, tasa_iva, ...d }, i) => ({
             ...d,
             venta_por: d.producto_nuevo ? d.venta_por : undefined,
             cantidad_recibida: esGranel(d.venta_por) ? Number(d.cantidad_recibida) : undefined,
@@ -813,10 +869,12 @@ export class ComprasComponent {
                     variante_nueva,
                   }))
               : undefined,
-            importe_renglon: por_precio ? null : money(Number(d.importe_renglon)),
-            costo_empaque: por_precio
-              ? money(Number(d.costo_empaque))
-              : money(Number(d.importe_renglon) / d.cantidad_empaques),
+            // El precio por kilo solo ayuda a capturar: a granel siempre se manda el importe.
+            importe_renglon: por_precio && !esGranel(d.venta_por) ? null : this.bruto(this.details.at(i)),
+            costo_empaque:
+              por_precio && !esGranel(d.venta_por)
+                ? money(Number(d.costo_empaque))
+                : money(this.bruto(this.details.at(i)) / d.cantidad_empaques),
             nombre_producto_nuevo: d.nombre_producto_nuevo.trim(),
             codigo_barras_nuevo: d.codigo_barras_nuevo.trim(),
             tasa_ieps: aplica_ieps && !sinComprobante ? Number(tasa_ieps) / 100 : 0,

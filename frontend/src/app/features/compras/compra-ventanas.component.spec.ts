@@ -240,4 +240,19 @@ describe('CompraVentanasComponent', () => {
     const [, , request] = service.edit.mock.calls[0] as unknown as [string, string, { detalles: { cantidad_recibida?: number }[] }];
     expect(request.detalles.map((d) => d.cantidad_recibida)).toEqual([47.25, undefined]);
   });
+
+  it('a granel sin cajas oculta los empaques, y con varias cajas los conserva', async () => {
+    const kilos = { venta_por: 'KILO' as const, cantidad_recibida: 48.5, importe_renglon: 900 };
+    const fixture = await abrir(
+      'editar',
+      vista({
+        renglones: [fila('1', { ...kilos, cantidad_empaques: 1 }), fila('2', { ...kilos, cantidad_empaques: 3 })],
+      }),
+    );
+    const [suelto, cajas] = [...fixture.nativeElement.querySelectorAll('.st-ventana-renglon')] as HTMLElement[];
+    expect(suelto.textContent).toContain('A granel');
+    expect(suelto.textContent).not.toContain('Empaques');
+    expect(suelto.textContent).toContain('Recibido en kg');
+    expect(cajas.textContent).toContain('Empaques');
+  });
 });

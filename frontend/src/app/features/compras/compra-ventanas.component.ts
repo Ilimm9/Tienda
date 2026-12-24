@@ -185,6 +185,11 @@ export class CompraVentanasComponent {
     );
   }
 
+  /** A granel capturado solo con lo recibido y su importe. Con varias cajas o precio por empaque se ven los empaques. */
+  soloMedida(fila: PurchaseViewRow): boolean {
+    return esGranel(fila.venta_por) && Number(fila.cantidad_empaques) === 1 && fila.importe_renglon != null;
+  }
+
   /** Lo que entró del renglón: «24» piezas o «48.500 kg». */
   entrada(fila: PurchaseViewRow): string {
     return esGranel(fila.venta_por)
