@@ -64,6 +64,7 @@ var partes = map[string][]string{
 	},
 	// Sin permiso de costos no aparecen los cambios que solo tocaron el costo ni la marca por vender bajo costo.
 	bitacora.GrupoPrecios: {
+		eventosGuardados(bitacora.GrupoPrecios),
 		`SELECT h.id::text AS id, h.creado_en, 'precio_cambiado' AS accion, h.usuario_id, h.sucursal_id, ` + nombreProducto + ` AS referencia, COALESCE(h.motivo, CASE h.origen WHEN 'COMPRA_AUTORIZADA' THEN 'Autorizado desde una compra' ELSE '' END)::text AS detalle,
 			NULL::bigint AS importe, false AS es_costo, NULL::bigint AS diferencia, NULL::bigint AS cantidad, ''::text AS venta_por, NULL::uuid AS venta_id,
 			COALESCE(h.precio_nuevo < h.precio_anterior, false) OR (@costos AND COALESCE(h.precio_nuevo < COALESCE(h.costo_nuevo, (
@@ -181,6 +182,12 @@ var fotos = map[bitacora.Entidad]string{
 	bitacora.EntidadRol: `SELECT r.nombre, '' AS contacto, jsonb_build_object('Nombre', r.nombre, 'Descripción', r.descripcion, 'Activo', CASE WHEN r.activo THEN 'Sí' ELSE 'No' END,
 			'Permisos', (SELECT string_agg(pe.nombre, ', ' ORDER BY pe.codigo) FROM permisos_rol x JOIN permisos pe ON pe.id = x.permiso_id WHERE x.rol_id = r.id)) AS campos
 		FROM roles r WHERE r.negocio_id = @negocio AND r.id = @id`,
+	bitacora.EntidadReglaPrecios: `SELECT s.nombre, '' AS contacto, jsonb_build_object(
+			'Al subir el costo', CASE COALESCE(c.conservar, 'PESOS') WHEN 'PORCENTAJE' THEN 'Conserva el porcentaje' ELSE 'Conserva la ganancia en pesos' END,
+			'Redondeo', CASE COALESCE(c.redondeo, 'PESO') WHEN 'CINCUENTA' THEN 'A 50 centavos' WHEN 'NINGUNO' THEN 'Sin redondeo' ELSE 'Al peso' END,
+			'Productos sin precio', trim_scale(COALESCE(c.margen_predeterminado, 0.30) * 100)::text || ' %',
+			'Aviso por cambio de costo', trim_scale(COALESCE(c.aviso_costo, 0.15) * 100)::text || ' %') AS campos
+		FROM sucursales s LEFT JOIN configuracion_precios_sucursal c ON c.sucursal_id = s.id WHERE s.negocio_id = @negocio AND s.id = @id`,
 	bitacora.EntidadMembresia: `SELECT ` + nombrePersona + ` AS nombre, '' AS contacto,
 			jsonb_build_object('Roles', (SELECT string_agg(r.nombre, ', ' ORDER BY r.nombre) FROM roles_membresia x JOIN roles r ON r.id = x.rol_id WHERE x.membresia_negocio_id = m.id)) AS campos
 		FROM membresias_negocio m JOIN usuarios u ON u.id = m.usuario_id LEFT JOIN perfil_usuarios p ON p.usuario_id = u.id WHERE m.negocio_id = @negocio AND m.id = @id`,

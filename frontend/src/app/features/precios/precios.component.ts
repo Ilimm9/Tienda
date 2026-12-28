@@ -6,7 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
-import { margenDePrecio, precioSugerido } from './precio-sugerido';
+import { compararCosto, margenDePrecio, precioConMargen, REGLA_INICIAL, ReglaPrecios } from './precio-sugerido';
 import { textoDocumento } from '../compras/compras.models';
 import { ComprasService, guardarArchivo } from '../compras/compras.service';
 import { esGranel, simboloVenta, textoCantidad, VentaPor } from '../../shared/medida';
@@ -28,6 +28,9 @@ export interface Renglon {
   costoAnterior: number | null;
   precioAnterior: number;
   sugerido: number;
+  /** Precio más bajo que se ofrece cuando el costo baja. */
+  opcional: number | null;
+  posterior: NonNullable<PriceProposal['posterior']>;
   margen: number;
   precio: number;
 }
@@ -45,6 +48,15 @@ const numero = (value: unknown): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
+const AVISOS_POSTERIOR: Record<Renglon['posterior'], string> = {
+  '': '',
+  VALIDADA: 'Ya se validó una compra más reciente: el costo y el precio vigentes no cambiarán.',
+  PENDIENTE: 'Hay una compra más reciente por validar. Quedará el costo de esa.',
+  MISMO_TICKET: 'El ticket trae este producto dos veces. Quedará el costo más alto.',
+};
+const TEXTOS_CONSERVAR = { PESOS: 'conserva la ganancia en pesos', PORCENTAJE: 'conserva el porcentaje sobre el costo' };
+const TEXTOS_REDONDEO = { PESO: 'redondea hacia arriba al peso', CINCUENTA: 'redondea hacia arriba a 50 centavos', NINGUNO: 'no redondea' };
+
 const porcentaje = (tasa: number): string => `${Math.round(tasa * 1000) / 10} %`;
 
 @Component({
@@ -60,6 +72,12 @@ export class PreciosComponent {
   private readonly service = inject(PreciosService);
   private readonly context = inject(ContextoService);
   private readonly compras = inject(ComprasService);
+  readonly regla = signal<ReglaPrecios>(REGLA_INICIAL);
+  /** La regla de Configuración > Precios con la que se calculó el sugerido. */
+  readonly textoRegla = computed(() => {
+    const regla = this.regla();
+    return `Si el costo sube, el sugerido ${TEXTOS_CONSERVAR[regla.conservar]} y ${TEXTOS_REDONDEO[regla.redondeo]}. Si baja o se mantiene, el precio se queda igual.`;
+  });
   readonly renglones = signal<Renglon[]>([]);
   readonly tickets = signal<Ticket[]>([]);
   readonly loading = signal(true);
@@ -84,7 +102,7 @@ export class PreciosComponent {
     const productos = this.renglones().length;
     return `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'} · ${productos} ${productos === 1 ? 'producto' : 'productos'}`;
   });
-  readonly conCostoMasAlto = computed(() => this.renglones().filter((r) => r.costoAnterior !== null && r.costo > r.costoAnterior).length);
+  readonly conCostoMasAlto = computed(() => this.renglones().filter((r) => this.cambioCosto(r).tipo === 'sube').length);
   readonly gananciaTotal = computed(() => this.renglones().reduce((total, r) => total + this.gananciaTotalRenglon(r), 0));
   readonly excelAbierto = signal(false);
   readonly excelAlcance = signal<'filtro' | 'seleccion'>('filtro');
@@ -119,6 +137,8 @@ export class PreciosComponent {
     }
     this.service.pending(business, branch, this.filtro()).subscribe({
       next: (response) => {
+        this.regla.set(response.regla ?? REGLA_INICIAL);
+        this.margenMasivo.set(Math.round(this.regla().margen_inicial * 10000) / 100);
         this.cargar(response.items);
         this.loading.set(false);
       },
@@ -149,7 +169,9 @@ export class PreciosComponent {
         costoAnterior: item.costo_anterior === null || item.costo_anterior === undefined ? null : numero(item.costo_anterior),
         precioAnterior: numero(item.precio_anterior),
         sugerido,
-        margen: Math.round(numero(item.margen_sugerido) * 10000) / 100,
+        opcional: item.precio_opcional === null || item.precio_opcional === undefined ? null : numero(item.precio_opcional),
+        posterior: item.posterior ?? '',
+        margen: margenDePrecio(costo, sugerido),
         precio: sugerido,
       };
       renglones.push(renglon);
@@ -195,9 +217,9 @@ export class PreciosComponent {
   private actualizar(id: string, cambios: Partial<Renglon>): void {
     this.renglones.update((renglones) => renglones.map((r) => (r.id === id ? { ...r, ...cambios } : r)));
   }
-  /** Cambiar el margen recalcula el precio con la regla del backend: hacia arriba al peso. */
+  /** Cambiar el margen recalcula el precio con el redondeo de la sucursal. */
   cambiarMargen(renglon: Renglon, margen: number): void {
-    this.actualizar(renglon.id, { margen: numero(margen), precio: precioSugerido(renglon.costo, numero(margen)) });
+    this.actualizar(renglon.id, { margen: numero(margen), precio: precioConMargen(this.regla(), renglon.costo, numero(margen)) });
   }
   /** Un precio escrito a mano se respeta y recalcula el margen. */
   cambiarPrecio(renglon: Renglon, precio: number): void {
@@ -206,7 +228,15 @@ export class PreciosComponent {
   aplicarMargen(): void {
     const ids = this.seleccion();
     const margen = numero(this.margenMasivo());
-    this.renglones.update((renglones) => renglones.map((r) => (ids.has(r.id) ? { ...r, margen, precio: precioSugerido(r.costo, margen) } : r)));
+    this.renglones.update((renglones) => renglones.map((r) => (ids.has(r.id) && !this.fijo(r) ? { ...r, margen, precio: precioConMargen(this.regla(), r.costo, margen) } : r)));
+  }
+
+  /** Ya se validó una recepción más reciente: el precio de este renglón no se aplica. */
+  fijo(r: Renglon): boolean {
+    return r.posterior === 'VALIDADA';
+  }
+  avisoPosterior(r: Renglon): string {
+    return AVISOS_POSTERIOR[r.posterior];
   }
 
   /** «/kg» junto al costo y al precio; vacío por pieza. */
@@ -222,12 +252,12 @@ export class PreciosComponent {
   gananciaTicket(ticket: Ticket): number {
     return ticket.renglones.reduce((total, r) => total + this.gananciaTotalRenglon(r), 0);
   }
-  /** «▲ 4.2 %», «▼ 1 %», «Sin cambio» o «Primer costo». */
+  /** «Subió $0.86 (5.9 %)», «Bajó…», «Sin cambio» o «Primer costo». */
   cambioCosto(r: Renglon): { texto: string; tipo: 'sube' | 'baja' | 'igual' | 'nuevo' } {
-    if (r.costoAnterior === null || r.costoAnterior <= 0) return { texto: 'Primer costo', tipo: 'nuevo' };
-    const cambio = Math.round(((r.costo - r.costoAnterior) / r.costoAnterior) * 1000) / 10;
-    if (Math.abs(r.costo - r.costoAnterior) < 0.005) return { texto: 'Sin cambio', tipo: 'igual' };
-    return cambio > 0 ? { texto: `▲ ${cambio} %`, tipo: 'sube' } : { texto: `▼ ${Math.abs(cambio)} %`, tipo: 'baja' };
+    const cambio = compararCosto(r.costo, r.costoAnterior);
+    const detalle = `$${Math.abs(cambio.diferencia).toFixed(2)} (${cambio.porcentaje.toFixed(1)} %)`;
+    const textos = { nuevo: 'Primer costo', igual: 'Sin cambio', sube: `Subió ${detalle}`, baja: `Bajó ${detalle}` };
+    return { texto: textos[cambio.tipo], tipo: cambio.tipo };
   }
 
   estaPlegado(ticket: Ticket): boolean {
@@ -259,13 +289,18 @@ export class PreciosComponent {
   }
 
   private autorizacion(r: Renglon): Autorizacion {
-    return { costo: r.costo, margen: r.margen / 100, precio_venta: r.precio };
+    return { costo: r.costo, precio_venta: r.precio };
   }
   private quitar(ids: string[], mensaje: string): void {
     const quitados = new Set(ids);
     this.renglones.update((renglones) => renglones.filter((r) => !quitados.has(r.id)));
     this.seleccion.update((actual) => new Set([...actual].filter((id) => !quitados.has(id))));
     this.aviso.set(mensaje);
+  }
+  /** Validar un producto cambia el costo vigente y el sugerido de sus otras compras pendientes. */
+  private recargarRepetidos(validados: Renglon[]): void {
+    const productos = new Set(validados.map((r) => r.productoId));
+    if (this.renglones().some((r) => productos.has(r.productoId))) this.load();
   }
   validar(r: Renglon): void {
     const business = this.context.negocio()?.id;
@@ -275,11 +310,9 @@ export class PreciosComponent {
       next: () => {
         this.quitar([r.id], `${r.producto} validado.`);
         this.saving.set(null);
+        this.recargarRepetidos([r]);
       },
-      error: (response) => {
-        this.error.set(response.error?.mensaje ?? 'No fue posible validar el renglón.');
-        this.saving.set(null);
-      },
+      error: (response) => this.fallar(response, 'No fue posible validar el renglón.'),
     });
   }
   /** Valida en una transacción los renglones dados de un mismo ticket. */
@@ -293,26 +326,31 @@ export class PreciosComponent {
         next: () => {
           this.quitar(renglones.map((r) => r.id), `${ticket.documento}: ${renglones.length} ${renglones.length === 1 ? 'producto validado' : 'productos validados'}.`);
           this.saving.set(null);
+          this.recargarRepetidos(renglones);
         },
-        error: (response) => {
-          this.error.set(response.error?.mensaje ?? 'No fue posible validar el ticket.');
-          this.saving.set(null);
-        },
+        error: (response) => this.fallar(response, 'No fue posible validar el ticket.'),
       });
   }
-  /** Una llamada por ticket con sus renglones seleccionados. */
+  /** Una sola petición: el servidor valida en orden de recepción, todos o ninguno. */
   validarSeleccionados(): void {
-    const elegidos = this.seleccion();
-    for (const ticket of this.gruposVisibles()) {
-      const renglones = ticket.renglones.filter((r) => elegidos.has(r.id));
-      if (!renglones.length) continue;
-      const business = this.context.negocio()?.id;
-      if (!business) return;
-      this.service.authorizePurchase(business, ticket.compraId, renglones.map((r) => ({ propuesta_id: r.id, ...this.autorizacion(r) }))).subscribe({
-        next: () => this.quitar(renglones.map((r) => r.id), 'Seleccionados validados.'),
-        error: (response) => this.error.set(response.error?.mensaje ?? `No fue posible validar ${ticket.documento}.`),
-      });
-    }
+    const business = this.context.negocio()?.id;
+    const renglones = this.seleccionados();
+    if (!business || this.saving() || !renglones.length) return;
+    this.saving.set('seleccion');
+    this.service.authorizeSelection(business, renglones.map((r) => ({ propuesta_id: r.id, ...this.autorizacion(r) }))).subscribe({
+      next: () => {
+        this.quitar(renglones.map((r) => r.id), 'Seleccionados validados.');
+        this.saving.set(null);
+        this.recargarRepetidos(renglones);
+      },
+      error: (response) => this.fallar(response, 'No fue posible validar los seleccionados.'),
+    });
+  }
+  /** Si la compra se editó con la pantalla abierta, avisa y recarga los costos. */
+  private fallar(response: { status?: number; error?: { codigo?: string; mensaje?: string } }, respaldo: string): void {
+    this.error.set(response.error?.mensaje ?? respaldo);
+    this.saving.set(null);
+    if (response.error?.codigo === 'COSTO_CAMBIADO') this.load();
   }
 
   abrirExcel(): void {

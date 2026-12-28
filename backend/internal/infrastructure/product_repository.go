@@ -699,10 +699,7 @@ func createInitialBranchPrice(tx *gorm.DB, businessID, branchID, commercialID, u
 	}
 	price = math.Round(price*100) / 100
 	cost = math.Round(cost*10000) / 10000
-	margin := 0.0
-	if cost > 0 {
-		margin = (price - cost) / cost
-	}
+	margin := preciodomain.Margen(cost, price)
 	current := preciodomain.PrecioSucursal{NegocioID: businessID, SucursalID: branchID, ProductoNegocioID: commercialID, CostoVigente: cost, PrecioVenta: price, Margen: &margin}
 	if err := tx.Create(&current).Error; err != nil {
 		return err
@@ -765,7 +762,7 @@ func applyBranchPriceOnEdit(tx *gorm.DB, businessID, commercialID uuid.UUID, pri
 	}
 	values := map[string]interface{}{"precio_venta": price}
 	if current.CostoVigente > 0 {
-		values["margen"] = (price - current.CostoVigente) / current.CostoVigente
+		values["margen"] = preciodomain.Margen(current.CostoVigente, price)
 	}
 	if err := tx.Model(&current).Updates(values).Error; err != nil {
 		return err

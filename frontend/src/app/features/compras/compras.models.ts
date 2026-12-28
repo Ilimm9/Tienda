@@ -4,6 +4,11 @@ export interface CatalogOption {
   id: string;
   nombre: string;
 }
+/** Cómo vienen los impuestos en sus tickets, según la última compra; null si aún no se sabe. */
+export interface PurchaseProvider extends CatalogOption {
+  iva_incluido?: boolean | null;
+  ieps_incluido?: boolean | null;
+}
 export interface PurchaseProduct {
   id: string;
   nombre: string;
@@ -17,6 +22,11 @@ export interface PurchaseProduct {
   /** Tasas recordadas del producto (fracción); null si nunca se capturaron. */
   tasa_ieps?: number | null;
   tasa_iva?: number | null;
+  /** Refresco: el IEPS por litro ya va en el importe. */
+  ieps_cuota?: boolean;
+  precio_venta?: number | null;
+  /** Fracción sobre el costo. */
+  margen?: number | null;
 }
 export interface PurchaseProductGroup {
   label: string;
@@ -48,6 +58,7 @@ export interface PurchaseDetail {
   /** Fracción: 0.08 = 8 %. */
   tasa_ieps: number;
   tasa_iva: number;
+  ieps_cuota: boolean;
 }
 /** «Sin comprobante» es una compra sin papel (mercado): el sistema asigna el folio y no lleva impuestos. */
 export type TipoDocumento = 'TICKET' | 'FACTURA' | 'SIN_COMPROBANTE';
@@ -67,6 +78,9 @@ export const textoTotalDocumento = (tipo: string): string =>
   esSinComprobante(tipo) ? 'Total pagado' : tipo === 'FACTURA' ? 'Total de la factura' : 'Total del ticket';
 
 export interface CreatePurchaseRequest {
+  /** El impuesto ya viene en los importes; si no, se suma al final. */
+  iva_incluido: boolean;
+  ieps_incluido: boolean;
   total_documento: number;
   proveedor_id: string;
   sucursal_id: string;
@@ -85,6 +99,8 @@ export interface CreatePurchaseRequest {
   detalles: PurchaseDetail[];
 }
 export interface PurchaseRow {
+  iva_incluido?: boolean;
+  ieps_incluido?: boolean;
   id: string;
   proveedor_id: string;
   sucursal_id: string;
@@ -156,6 +172,7 @@ export interface PurchaseViewRow {
   iva: number;
   tasa_ieps: number;
   tasa_iva: number;
+  ieps_cuota?: boolean;
   impuestos_por_renglon: boolean;
   numero_lote: string | null;
   fecha_caducidad: string | null;
@@ -171,6 +188,7 @@ export interface PurchaseView extends PurchaseRow {
   renglones: PurchaseViewRow[];
 }
 export interface EditPurchaseDetail {
+  ieps_cuota?: boolean;
   cantidad_recibida?: number;
   por_precio_empaque?: boolean;
   id?: string;
@@ -192,6 +210,9 @@ export interface EditPurchaseDetail {
   tasa_iva: number;
 }
 export interface EditPurchaseRequest {
+  /** Solo con `detalles`. Sin ellos la compra conserva los suyos. */
+  iva_incluido?: boolean;
+  ieps_incluido?: boolean;
   total_documento?: number | null;
   tipo_documento: string;
   folio_documento: string;

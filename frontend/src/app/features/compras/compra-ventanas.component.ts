@@ -33,7 +33,7 @@ interface RenglonEditable {
   recibida: number | null;
   costo: number;
   porPrecio: boolean;
-  ieps: number;
+  ieps: number | 'cuota';
   iva: number;
 }
 
@@ -104,6 +104,9 @@ export class CompraVentanasComponent {
       })),
     ),
   );
+  /** Cómo vienen los impuestos en este ticket; se corrige junto con los productos. */
+  readonly ivaIncluido = signal(false);
+  readonly iepsIncluido = signal(false);
   /** Con algún costo validado los productos quedan bloqueados; solo se corrige el documento. */
   readonly bloqueada = computed(() => this.validados() > 0);
   /** El tipo elegido al editar: sin comprobante no hay folio que escribir ni impuestos. */
@@ -162,6 +165,8 @@ export class CompraVentanasComponent {
   private prepararEdicion(compra: PurchaseView): void {
     this.documento.set(compra.total_documento ?? null);
     this.productosModificados.set(false);
+    this.ivaIncluido.set(!!compra.iva_incluido);
+    this.iepsIncluido.set(!!compra.ieps_incluido);
     this.encabezado.set({
       tipo_documento: compra.tipo_documento,
       folio_documento: compra.folio_documento,
@@ -179,7 +184,7 @@ export class CompraVentanasComponent {
         costo: Number(fila.importe_renglon ?? fila.costo_empaque),
         porPrecio: fila.importe_renglon == null,
         // Compra anterior sin tasas por renglón: arranca sin IEPS e IVA 16 %, lo más común.
-        ieps: fila.impuestos_por_renglon ? Math.round(Number(fila.tasa_ieps) * 1000) / 10 : 0,
+        ieps: fila.ieps_cuota ? 'cuota' : fila.impuestos_por_renglon ? Math.round(Number(fila.tasa_ieps) * 1000) / 10 : 0,
         iva: fila.impuestos_por_renglon ? Math.round(Number(fila.tasa_iva) * 100) : 16,
       })),
     );
@@ -234,6 +239,11 @@ export class CompraVentanasComponent {
     this.renglones.update((renglones) => renglones.map((r, i) => (i === indice ? { ...r, ...cambios } : r)));
   }
 
+  cambiarIncluido(impuesto: 'iva' | 'ieps', incluido: boolean): void {
+    if (this.bloqueada() || this.tieneCaja()) return;
+    (impuesto === 'iva' ? this.ivaIncluido : this.iepsIncluido).set(incluido);
+    this.productosModificados.set(true);
+  }
   alternarModo(i: number, r: RenglonEditable) {
     if (r.empaques > 0)
       this.cambiarRenglon(i, {
@@ -274,6 +284,8 @@ export class CompraVentanasComponent {
         );
         return;
       }
+      request.iva_incluido = !sinComprobante && this.ivaIncluido();
+      request.ieps_incluido = !sinComprobante && this.iepsIncluido();
       request.detalles = this.renglones()
         .filter((r) => !r.fila.caja_surtida_id)
         .map(({ fila, empaques, recibida, costo, porPrecio, ieps, iva }) => ({
@@ -293,7 +305,8 @@ export class CompraVentanasComponent {
           producto_nuevo: false,
           nombre_producto_nuevo: '',
           codigo_barras_nuevo: '',
-          tasa_ieps: sinComprobante ? 0 : Number(ieps) / 100,
+          ieps_cuota: !sinComprobante && ieps === 'cuota',
+          tasa_ieps: sinComprobante || ieps === 'cuota' ? 0 : Number(ieps) / 100,
           tasa_iva: sinComprobante ? 0 : Number(iva) / 100,
         }));
     }

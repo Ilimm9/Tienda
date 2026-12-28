@@ -48,7 +48,7 @@ func (r *Repository) ListProductos(businessID, providerID uuid.UUID, sucursal ..
 		branch = sucursal[0]
 	}
 	items := make([]compraapp.ProductoComprable, 0)
-	err := r.db.Table("producto_negocio pn").Select(`pn.id, COALESCE(pv.familia_producto_id,p.familia_producto_id) AS familia_producto_id, f.nombre as familia_nombre, ps.costo_vigente, COALESCE(p.venta_por, vp.venta_por) AS venta_por, COALESCE(p.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS nombre, pn.sku_interno AS sku,
+	err := r.db.Table("producto_negocio pn").Select(`pn.id, COALESCE(pv.familia_producto_id,p.familia_producto_id) AS familia_producto_id, f.nombre as familia_nombre, ps.costo_vigente, ps.precio_venta, ps.margen, pn.ieps_cuota, COALESCE(p.venta_por, vp.venta_por) AS venta_por, COALESCE(p.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS nombre, pn.sku_interno AS sku,
  (SELECT pc.codigo FROM producto_codigos pc WHERE pc.negocio_id=pn.negocio_id AND (pc.producto_id = p.id OR pc.producto_variante_id = pv.id) ORDER BY pc.es_principal DESC LIMIT 1) AS codigo_barras,
  EXISTS (SELECT 1 FROM producto_proveedor pp WHERE pp.producto_negocio_id = pn.id AND pp.proveedor_id = ?) AS del_proveedor,
  (SELECT i.tasa FROM producto_impuestos pi JOIN impuestos i ON i.id = pi.impuesto_id WHERE pi.producto_negocio_id = pn.id AND i.tipo = 'IEPS' ORDER BY pi.creado_en DESC LIMIT 1) AS tasa_ieps,
@@ -113,6 +113,10 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 		details := make([]compradomain.CompraProveedorDetalle, 0, len(input.Detalles))
 		subtotal := 0.0
 		perRow := input.PorRenglon()
+		ticket := compradomain.ImpuestosTicket{IVAIncluido: input.IVAIncluido, IEPSIncluido: input.IEPSIncluido}
+		if !perRow || sinComprobante {
+			ticket = compradomain.ImpuestosTicket{}
+		}
 		for _, row := range input.Detalles {
 			detail, err := r.buildDetail(tx, businessID, providerID, row)
 			if err != nil {
@@ -129,7 +133,7 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 		subtotal = money(subtotal)
 		ieps, iva := 0.0, 0.0
 		if perRow {
-			if err := compradomain.CalcularImpuestosRenglon(details, input.IEPSAjustado); err != nil {
+			if err := compradomain.CalcularImpuestosRenglon(details, ticket, input.IEPSAjustado); err != nil {
 				return err
 			}
 			for _, detail := range details {
@@ -149,7 +153,8 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 				iva = money((subtotal + ieps) * 0.16)
 			}
 		}
-		taxes := money(ieps + iva)
+		// Solo se suma lo que no viene ya en los importes.
+		taxes := money(ticket.Sumados(compradomain.CompraProveedorDetalle{IEPS: ieps, IVA: iva}))
 		if sinComprobante && taxes != 0 {
 			return errSinComprobanteImpuestos
 		}
@@ -170,7 +175,7 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 			expandidos = append(expandidos, partes...)
 		}
 		details = expandidos
-		created = compradomain.CompraProveedor{TotalDocumento: &total, NegocioID: businessID, ProveedorID: providerID, SucursalID: branchID, TipoDocumento: input.TipoDocumento, FolioDocumento: folio, NumeroCuenta: trimPtr(input.NumeroCuenta), FechaDocumento: dateDocument, FechaRecepcion: dateReception, FormaPago: input.FormaPago, ImportePagado: total, Subtotal: subtotal, IEPS: ieps, IVA: iva, Impuestos: taxes, Total: total, Observaciones: trimPtr(input.Observaciones), CapturadoPorUsuarioID: userID, RecibidoPorUsuarioID: userID, Detalles: details}
+		created = compradomain.CompraProveedor{IVAIncluido: ticket.IVAIncluido, IEPSIncluido: ticket.IEPSIncluido, TotalDocumento: &total, NegocioID: businessID, ProveedorID: providerID, SucursalID: branchID, TipoDocumento: input.TipoDocumento, FolioDocumento: folio, NumeroCuenta: trimPtr(input.NumeroCuenta), FechaDocumento: dateDocument, FechaRecepcion: dateReception, FormaPago: input.FormaPago, ImportePagado: total, Subtotal: subtotal, IEPS: ieps, IVA: iva, Impuestos: taxes, Total: total, Observaciones: trimPtr(input.Observaciones), CapturadoPorUsuarioID: userID, RecibidoPorUsuarioID: userID, Detalles: details}
 		if err := tx.Create(&created).Error; err != nil {
 			return err
 		}
@@ -189,9 +194,18 @@ func (r *Repository) Create(businessID, userID uuid.UUID, input compraapp.CrearC
 				}
 			}
 		}
+		if perRow && !sinComprobante {
+			return rememberProvider(tx, providerID, ticket)
+		}
 		return nil
 	})
 	return created, err
+}
+
+// rememberProvider guarda cómo vienen los impuestos en los tickets del proveedor, para proponerlo en el siguiente.
+func rememberProvider(tx *gorm.DB, providerID uuid.UUID, ticket compradomain.ImpuestosTicket) error {
+	return tx.Model(&domain.Proveedor{}).Where("id = ?", providerID).
+		UpdateColumns(map[string]any{"iva_incluido": ticket.IVAIncluido, "ieps_incluido": ticket.IEPSIncluido}).Error
 }
 
 var errSinComprobanteImpuestos = errors.New("una compra sin comprobante no lleva IVA ni IEPS: captura lo que pagaste como importe")
@@ -306,27 +320,25 @@ func (r *Repository) createPriceProposal(tx *gorm.DB, purchase compradomain.Comp
 	}
 	var previousCost *float64
 	price := 0.0
-	margin := 0.30
 	if err == nil {
 		previousCost, price = &current.CostoVigente, current.PrecioVenta
-		if current.Margen != nil {
-			margin = *current.Margen
-		}
-	} else {
-		var product domain.ProductoNegocio
-		if err := tx.Where("id = ?", detail.ProductoNegocioID).First(&product).Error; err != nil {
-			return err
-		}
-		price = 0
-		var configuration preciodomain.ConfiguracionSucursal
-		if configErr := tx.Where("sucursal_id = ?", purchase.SucursalID).First(&configuration).Error; configErr == nil {
-			margin = configuration.MargenPredeterminado
-		} else if !errors.Is(configErr, gorm.ErrRecordNotFound) {
-			return configErr
-		}
 	}
-	suggested := preciodomain.PrecioSugerido(finalCost, margin)
-	return tx.Create(&preciodomain.Propuesta{NegocioID: purchase.NegocioID, SucursalID: purchase.SucursalID, CompraDetalleID: detail.ID, ProductoNegocioID: detail.ProductoNegocioID, PiezasBuenas: detail.PiezasBuenas, CostoCapturado: finalCost, CostoAnterior: previousCost, PrecioAnterior: price, MargenSugerido: margin, PrecioSugerido: suggested, Estado: preciodomain.EstadoPendiente}).Error
+	regla, err := reglaPrecios(tx, purchase.SucursalID)
+	if err != nil {
+		return err
+	}
+	suggested := regla.Sugerir(finalCost, previousCost, price).Precio
+	return tx.Create(&preciodomain.Propuesta{NegocioID: purchase.NegocioID, SucursalID: purchase.SucursalID, CompraDetalleID: detail.ID, ProductoNegocioID: detail.ProductoNegocioID, PiezasBuenas: detail.PiezasBuenas, CostoCapturado: finalCost, CostoAnterior: previousCost, PrecioAnterior: price, MargenSugerido: preciodomain.Margen(finalCost, suggested), PrecioSugerido: suggested, Estado: preciodomain.EstadoPendiente}).Error
+}
+
+// reglaPrecios es la de Configuración → Precios; la inicial si la sucursal no ha guardado la suya.
+func reglaPrecios(tx *gorm.DB, branchID uuid.UUID) (preciodomain.Regla, error) {
+	configuracion := preciodomain.ConfiguracionInicial(branchID)
+	err := tx.Where("sucursal_id = ?", branchID).Take(&configuracion).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return preciodomain.ReglaInicial(), nil
+	}
+	return configuracion.Regla(), err
 }
 
 // receiveDetail suma las piezas buenas, crea el lote si hay datos de lote y agrega el movimiento del tipo dado.
@@ -458,13 +470,20 @@ func applyRates(detail *compradomain.CompraProveedorDetalle, row compraapp.Crear
 	if !compradomain.TasaValida(compradomain.ImpuestoIVA, iva) {
 		return errors.New("la tasa de IVA no es válida")
 	}
-	detail.ImpuestosPorRenglon, detail.TasaIEPS, detail.TasaIVA = true, ieps, iva
+	if row.IEPSCuota && ieps != 0 {
+		return errors.New("un refresco con IEPS por litro no lleva tasa: ya va en el importe")
+	}
+	detail.ImpuestosPorRenglon, detail.TasaIEPS, detail.TasaIVA, detail.IEPSCuota = true, ieps, iva, row.IEPSCuota
 	return nil
 }
 
 // rememberRates guarda en `producto_impuestos` las tasas usadas: un renglón de IVA y uno de IEPS por producto.
 // Si ya existe el del tipo se actualiza su impuesto; nunca se borran renglones.
 func rememberRates(tx *gorm.DB, detail compradomain.CompraProveedorDetalle) error {
+	if err := tx.Model(&domain.ProductoNegocio{}).Where("id = ? AND ieps_cuota <> ?", detail.ProductoNegocioID, detail.IEPSCuota).
+		UpdateColumn("ieps_cuota", detail.IEPSCuota).Error; err != nil {
+		return err
+	}
 	for _, item := range []struct {
 		tipo string
 		tasa float64

@@ -1,0 +1,116 @@
+@if (guardado()) {
+  <p class="st-estado st-estado--verde precios-config-nota" role="status">Cambios guardados</p>
+}
+@if (error(); as mensaje) {
+  <p class="st-estado st-estado--guinda precios-config-nota" role="alert">{{ mensaje }}</p>
+}
+
+<div class="precios-config">
+  <section class="st-tarjeta precios-config-regla" aria-labelledby="config-precios-titulo" [attr.aria-busy]="cargando()">
+    <div class="precios-config-cabeza">
+      <h2 id="config-precios-titulo">Precio sugerido</h2>
+      <p>Solo para la sucursal {{ contexto.sucursal()?.nombre }}.</p>
+    </div>
+    <fieldset class="precios-config-grupo" [disabled]="cargando() || guardando()">
+      <legend>Cuando sube el costo, conservar</legend>
+      <div class="precios-config-opciones">
+        <label>
+          <input type="radio" name="config-conservar" [checked]="borrador().conservar === 'PESOS'" (change)="cambiar({ conservar: 'PESOS' })" />
+          <span><strong>La ganancia en pesos</strong><small>En el ejemplo sugiere {{ prueba().pesos }}</small></span>
+        </label>
+        <label>
+          <input type="radio" name="config-conservar" [checked]="borrador().conservar === 'PORCENTAJE'" (change)="cambiar({ conservar: 'PORCENTAJE' })" />
+          <span><strong>El porcentaje sobre el costo</strong><small>En el ejemplo sugiere {{ prueba().porcentaje }}</small></span>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset class="precios-config-grupo" [disabled]="cargando() || guardando()">
+      <legend>Redondear hacia arriba</legend>
+      <div class="precios-config-opciones">
+        @for (opcion of redondeos; track opcion.valor) {
+          <label>
+            <input type="radio" name="config-redondeo" [checked]="borrador().redondeo === opcion.valor" (change)="cambiar({ redondeo: opcion.valor })" />
+            <span><strong>{{ opcion.texto }}</strong></span>
+          </label>
+        }
+      </div>
+    </fieldset>
+    <div class="precios-config-grupo precios-config-fila">
+      <label for="config-inicial"><strong>Productos sin precio</strong><small>Porcentaje que se suma al costo</small></label>
+      <span class="precios-config-porcentaje">
+        <input
+          id="config-inicial"
+          class="st-control"
+          type="number"
+          min="0"
+          max="1000"
+          step="1"
+          [disabled]="cargando() || guardando()"
+          [attr.aria-invalid]="!inicialValido()"
+          [value]="borrador().inicial"
+          (input)="cambiar({ inicial: $any($event.target).value })"
+        />%
+      </span>
+    </div>
+    <div class="precios-config-grupo precios-config-fila">
+      <label for="config-aviso">
+        <strong>Avisar si el costo cambia</strong><small>Al subir o bajar este porcentaje o más, se pide confirmar</small>
+      </label>
+      <span class="precios-config-porcentaje">
+        <input
+          id="config-aviso"
+          class="st-control"
+          type="number"
+          min="0"
+          max="1000"
+          step="1"
+          [disabled]="cargando() || guardando()"
+          [attr.aria-invalid]="!avisoValido()"
+          [value]="borrador().aviso"
+          (input)="cambiar({ aviso: $any($event.target).value })"
+        />%
+      </span>
+    </div>
+    <footer class="precios-config-pie">
+      @if (!inicialValido() || !avisoValido()) {
+        <span class="precios-config-invalido">Escribe porcentajes de 0 a 1000.</span>
+      } @else {
+        <span>Aplica a los costos por validar. Los precios vigentes no cambian.</span>
+      }
+      <button type="button" class="st-boton st-boton--secundario" [disabled]="!conCambios() || guardando()" (click)="descartar()">Descartar</button>
+      <button type="button" class="st-boton st-boton--primario" [disabled]="!puedeGuardar()" (click)="guardar()">
+        {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+    </footer>
+  </section>
+
+  <section class="st-tarjeta precios-config-prueba" aria-labelledby="config-prueba-titulo">
+    <h2 id="config-prueba-titulo">Pruébalo</h2>
+    <div class="precios-config-costos">
+      <label>
+        Costo antes
+        <input class="st-control" type="number" step="0.01" min="0" [value]="ejemplo().antes" (input)="probar({ antes: $any($event.target).value })" />
+      </label>
+      <label>
+        Costo nuevo
+        <input class="st-control" type="number" step="0.01" min="0" [value]="ejemplo().nuevo" (input)="probar({ nuevo: $any($event.target).value })" />
+      </label>
+      <label>
+        Precio actual
+        <input class="st-control" type="number" step="0.01" min="0" [value]="ejemplo().precio" (input)="probar({ precio: $any($event.target).value })" />
+      </label>
+    </div>
+    <div class="precios-config-sugerido" aria-live="polite">
+      <span>Precio sugerido</span>
+      <strong>{{ prueba().sugerido }}</strong>
+    </div>
+    <div class="precios-config-detalle">
+      <span [attr.data-tipo]="prueba().tipo">{{ prueba().cambio }}</span>
+      <span>{{ prueba().ganancia }}</span>
+      @if (prueba().confirmar) {
+        <span data-tipo="aviso">Pediría confirmar el costo al capturar la compra.</span>
+      }
+    </div>
+    <p>Si el costo baja o se mantiene, el precio se queda igual.</p>
+  </section>
+</div>

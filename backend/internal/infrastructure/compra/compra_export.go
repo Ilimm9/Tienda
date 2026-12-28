@@ -24,6 +24,8 @@ type extraRenglon struct {
 	CostoAnterior    *float64
 	PrecioAnterior   *float64
 	PrecioSugerido   *float64
+	CostoVigente     *float64
+	PrecioVigente    float64
 	PrecioAutorizado *float64
 	Estado           *string
 	AutorizadoEn     *time.Time
@@ -85,11 +87,12 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 		err := r.db.Table("compras_proveedor_detalles d").Select(`d.id AS detalle_id,
 			COALESCE(pr.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS producto,
 			COALESCE(pr.contenido, vp.contenido) AS contenido, COALESCE(pr.unidad_contenido, vp.unidad_contenido) AS unidad_contenido,
-			COALESCE(u.nombre, '') AS unidad, p.costo_anterior, p.precio_anterior, p.precio_sugerido, p.precio_autorizado, p.estado, p.autorizado_en,
+			COALESCE(u.nombre, '') AS unidad, p.costo_anterior, p.precio_anterior, p.precio_sugerido, ps.costo_vigente, COALESCE(ps.precio_venta, 0) AS precio_vigente, p.precio_autorizado, p.estado, p.autorizado_en,
 			NULLIF(TRIM(COALESCE(pu.nombres, '') || ' ' || COALESCE(pu.primer_apellido, '')), '') AS autorizador`).
 			Joins("JOIN producto_negocio pn ON pn.id = d.producto_negocio_id").Joins("LEFT JOIN productos pr ON pr.id = pn.producto_id").
 			Joins("LEFT JOIN producto_variantes pv ON pv.id = pn.producto_variante_id").Joins("LEFT JOIN productos vp ON vp.id = pv.producto_id").
 			Joins("LEFT JOIN unidades_medida u ON u.id = d.unidad_medida_id").Joins("LEFT JOIN propuestas_costo_precio p ON p.compra_detalle_id = d.id").
+			Joins("LEFT JOIN precios_sucursal ps ON ps.sucursal_id = p.sucursal_id AND ps.producto_negocio_id = p.producto_negocio_id").
 			Joins("LEFT JOIN perfil_usuarios pu ON pu.usuario_id = p.autorizado_por_usuario_id").
 			Where("d.id IN ?", detalleIDs).Scan(&filas).Error
 		if err != nil {
@@ -98,6 +101,10 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 		for _, fila := range filas {
 			extras[fila.DetalleID] = fila
 		}
+	}
+	regla, err := reglaPrecios(r.db, filtro.SucursalID)
+	if err != nil {
+		return nil, err
 	}
 	result := make([]compraapp.CompraExportacion, 0, len(compras))
 	for _, compra := range compras {
@@ -110,8 +117,13 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 		for _, detalle := range compra.Detalles {
 			extra := extras[detalle.ID]
 			item.Descuento = money(item.Descuento + detalle.Descuento)
+			// Las columnas separan importe e impuestos: lo incluido se resta para que la suma siga dando el total.
+			neto := detalle.Subtotal
+			if detalle.ImpuestosPorRenglon {
+				neto = money(neto - (detalle.IEPS + detalle.IVA - compra.ImpuestosTicket().Sumados(detalle)))
+			}
 			renglon := compraapp.RenglonExportacion{CompraID: compra.ID, Producto: extra.Producto, TasaIEPS: detalle.TasaIEPS, ImpuestosPorRenglon: detalle.ImpuestosPorRenglon,
-				ImporteRenglon: detalle.ImporteRenglon, CostoEmpaque: detalle.CostoEmpaque, Subtotal: detalle.Subtotal, IEPS: detalle.IEPS, IVA: detalle.IVA, TasaIVA: detalle.TasaIVA, CantidadEmpaques: detalle.CantidadEmpaques, Unidad: extra.Unidad,
+				ImporteRenglon: detalle.ImporteRenglon, CostoEmpaque: detalle.CostoEmpaque, Subtotal: neto, IEPS: detalle.IEPS, IVA: detalle.IVA, TasaIVA: detalle.TasaIVA, CantidadEmpaques: detalle.CantidadEmpaques, Unidad: extra.Unidad,
 				PiezasPorEmpaque: detalle.PiezasPorEmpaque, TotalPiezas: totalRecibido(detalle), VentaPor: detalle.VentaPor, CostoFinal: compradomain.CostoFinal(compra, detalle), CostoAnterior: extra.CostoAnterior,
 				PrecioAnterior: extra.PrecioAnterior, ProductoNuevo: detalle.ProductoNuevo, PiezasDanadas: detalle.PiezasDanadas, PiezasFaltantes: detalle.PiezasFaltantes,
 				PiezasBuenas: detalle.Entrada(), Descuento: detalle.Descuento, Contenido: contenido(extra)}
@@ -120,6 +132,11 @@ func (r *Repository) ListExport(businessID uuid.UUID, filtro compraapp.FiltroExp
 			}
 			if detalle.CodigoBarras != nil {
 				renglon.Codigo = *detalle.CodigoBarras
+			}
+			// Lo pendiente sigue la regla y el precio de hoy, igual que Validar costos.
+			if extra.Estado != nil && *extra.Estado == preciodomain.EstadoPendiente {
+				sugerido := regla.Sugerir(renglon.CostoFinal, extra.CostoVigente, extra.PrecioVigente).Precio
+				extra.PrecioSugerido = &sugerido
 			}
 			renglon.PrecioNuevo, renglon.EstadoValidacion = validacion(extra)
 			if detalle.ProductoNuevo && extra.Estado != nil && *extra.Estado == preciodomain.EstadoAutorizada {

@@ -1,0 +1,192 @@
+:host {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--st-tinta);
+}
+.precios-config-nota {
+  margin: 0;
+}
+.precios-config {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+.precios-config-regla {
+  min-width: 0;
+  flex: 999 1 34rem;
+}
+.precios-config h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.precios-config-cabeza {
+  padding: 1.5rem 1.5rem 1.25rem;
+}
+.precios-config-cabeza p {
+  margin: 0.25rem 0 0;
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+}
+.precios-config-grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  border: 0;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+}
+.precios-config-grupo legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.precios-config-opciones {
+  display: flex;
+  clear: both;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+.precios-config-opciones label {
+  display: flex;
+  min-height: 1.75rem;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.precios-config-opciones input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  margin: 0.125rem 0 0;
+  accent-color: var(--st-accion);
+}
+.precios-config-grupo strong {
+  display: block;
+  font-weight: 500;
+}
+.precios-config-grupo small {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.precios-config-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  font-size: 0.875rem;
+}
+.precios-config-porcentaje {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--st-texto-sec);
+}
+.st-control {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.st-control[aria-invalid='true'] {
+  border-color: var(--st-peligro);
+}
+.precios-config-porcentaje .st-control {
+  width: 5.5rem;
+  text-align: right;
+}
+.precios-config-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding: 1.25rem 1.5rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+}
+.precios-config-pie span {
+  flex: 1 1 14rem;
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+}
+.precios-config-pie .precios-config-invalido {
+  color: var(--st-peligro-texto);
+}
+.precios-config-prueba {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding: 1.5rem;
+}
+.precios-config-costos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+}
+.precios-config-costos label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+}
+.precios-config-sugerido {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.125rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+  font-variant-numeric: tabular-nums;
+}
+.precios-config-sugerido span {
+  font-weight: 500;
+}
+.precios-config-sugerido strong {
+  color: var(--st-accion-hover);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.precios-config-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--st-texto-sec);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.precios-config-detalle [data-tipo] {
+  font-weight: 500;
+}
+.precios-config-detalle [data-tipo='sube'] {
+  color: var(--st-peligro-texto);
+}
+.precios-config-detalle [data-tipo='baja'] {
+  color: var(--st-exito-texto);
+}
+.precios-config-detalle [data-tipo='aviso'] {
+  color: var(--st-aviso-texto);
+}
+.precios-config-prueba p {
+  margin: 0;
+  padding-top: 1.125rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+}

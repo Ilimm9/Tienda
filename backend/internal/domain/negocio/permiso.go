@@ -39,7 +39,7 @@ func DependenciasPermiso(codigo string) []string {
 		return []string{PermisoCompraVer, PermisoCatalogoVer}
 	case PermisoCompraSuspender:
 		return []string{PermisoCompraVer}
-	case PermisoPrecioAutorizar:
+	case PermisoPrecioAutorizar, PermisoPrecioConfigurar:
 		return []string{PermisoPrecioVer}
 	case PermisoVentaCancelar:
 		return []string{PermisoVentaVer}
@@ -85,6 +85,7 @@ const (
 	PermisoCompraSuspender   = "compras.suspender"
 	PermisoPrecioVer         = "precios.ver"
 	PermisoPrecioAutorizar   = "precios.autorizar"
+	PermisoPrecioConfigurar  = "precios.configurar"
 	PermisoInventarioAjustar = "inventario.ajustar"
 	PermisoVentaRegistrar    = "ventas.registrar"
 	PermisoVentaVer          = "ventas.ver"
@@ -121,6 +122,7 @@ var CatalogoPermisos = []Permiso{
 	{Codigo: PermisoCompraSuspender, CodigoModulo: "compras", Nombre: "Suspender y reactivar compras"},
 	{Codigo: PermisoPrecioVer, CodigoModulo: "precios", Nombre: "Ver propuestas de costos y precios"},
 	{Codigo: PermisoPrecioAutorizar, CodigoModulo: "precios", Nombre: "Autorizar costos y precios"},
+	{Codigo: PermisoPrecioConfigurar, CodigoModulo: "precios", Nombre: "Configurar cómo se sugieren los precios"},
 	{Codigo: PermisoInventarioAjustar, CodigoModulo: "inventario", Nombre: "Ajustar existencias"},
 	{Codigo: PermisoVentaRegistrar, CodigoModulo: "ventas", Nombre: "Cobrar ventas y ver las propias"},
 	{Codigo: PermisoVentaVer, CodigoModulo: "ventas", Nombre: "Ver todas las ventas"},

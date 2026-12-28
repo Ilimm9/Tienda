@@ -1,245 +1,630 @@
 :host {
   display: flex;
   min-height: 100%;
+  flex-direction: column;
   color: var(--st-tinta);
   font-variant-numeric: tabular-nums;
-  flex-direction: column;
 }
-
 .st-pagina {
   flex: 1 0 auto;
 }
+.compra-nueva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+.compra-principal {
+  display: flex;
+  min-width: 0;
+  flex: 999 1 38rem;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.compra-titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.compra-enlace {
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  color: var(--st-accion);
+  background: transparent;
+  font: 500 0.8125rem var(--st-fuente);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+  cursor: pointer;
+}
+.compra-enlace:hover {
+  color: var(--st-accion-hover);
+}
+.compra-enlace:focus-visible {
+  outline: none;
+  box-shadow: var(--st-foco);
+}
+.compra-enlace--campo {
+  align-self: end;
+  justify-self: start;
+  min-height: 2.75rem;
+}
 
-.ticket-datos,
-.ticket-importes {
+/* Datos del ticket */
+.compra-datos {
+  padding: 1.5rem;
+}
+.compra-datos__cuerpo {
   display: grid;
-  gap: 0.875rem;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 1.125rem;
+}
+.compra-foto {
+  display: flex;
+  min-height: 11rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 1rem;
+  border: 0.0625rem dashed var(--st-linea-fuerte);
+  border-radius: 0.75rem;
+  color: var(--st-texto-sec);
+  background: var(--st-superficie-suave);
+  font-size: 0.8125rem;
+  text-align: center;
+  cursor: not-allowed;
+}
+.compra-foto strong {
+  font-weight: 600;
+}
+.compra-rejilla {
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
   align-items: start;
+  gap: 1rem;
 }
-.ticket-datos {
-  margin-top: 1.25rem;
-}
-.ticket-importes {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
-}
-.ticket-importes--granel {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
-}
-.ticket-proveedor {
+.compra-rejilla__doble {
   grid-column: span 2;
 }
-.ticket-total {
-  color: var(--st-tinta);
-  font-weight: 500;
+.compra-rejilla__todo {
+  grid-column: 1 / -1;
 }
-.st-compras-opcional {
-  border: 0;
-  margin: 0;
-  padding: 0;
+.compra-campo-accion {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
 }
-.ticket-datos summary {
-  padding-top: 1.875rem;
-}
-.ticket-datos textarea {
-  width: 100%;
-}
-.ticket-entrada {
+.compra-campo-accion__cabeza {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 0.4rem;
+  gap: 0.5rem;
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.compra-impuestos {
+  display: flex;
   flex-wrap: wrap;
-  color: var(--st-verde);
+  gap: 0.75rem 3rem;
+  margin-top: 1.25rem;
+  padding-top: 1.125rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+}
+.compra-impuestos fieldset {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.compra-impuestos legend {
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.compra-impuestos > .st-ayuda {
+  flex: 1 1 100%;
+}
+.compra-opcion {
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.compra-opcion input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--st-accion);
+}
+
+/* Productos */
+.compra-productos__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1.25rem 1.5rem 1rem;
+}
+.compra-productos__aviso {
+  margin: 0 1.5rem 1rem;
+}
+.compra-buscar {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+.compra-buscar__campo {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.75rem;
+  border: 0.0625rem solid var(--st-borde-campo);
+  border-radius: 0.625rem;
+  color: var(--st-texto-sec);
+}
+.compra-buscar__campo:focus-within {
+  border-color: var(--st-accion);
+  box-shadow: var(--st-foco);
+}
+.compra-buscar__campo--inactivo {
+  background: var(--st-superficie-suave);
+}
+.compra-buscar input {
+  min-width: 0;
+  flex: 1;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--st-tinta);
+  background: transparent;
+  font: 0.9375rem var(--st-fuente);
+}
+.compra-hallados {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  left: 0;
+  display: flex;
+  max-height: 22rem;
+  flex-direction: column;
+  padding: 0.375rem;
+  border: 0.0625rem solid var(--st-linea);
+  border-radius: 0.75rem;
+  background: var(--st-superficie);
+  box-shadow: var(--st-sombra-ventana);
+  overflow-y: auto;
+}
+.compra-hallados button {
+  display: flex;
+  min-height: 2.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--st-tinta);
+  background: transparent;
+  font: 500 0.875rem var(--st-fuente);
+  text-align: left;
+  cursor: pointer;
+}
+.compra-hallados button:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--st-superficie-suave);
+}
+.compra-hallados small {
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.compra-hallados .compra-hallados__crear {
+  color: var(--st-accion-hover);
+}
+.compra-vacia {
+  margin: 0;
+  padding: 2rem 1.5rem 2.25rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+  color: var(--st-texto-sec);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.compra-tabla {
+  padding: 0 0.5rem 0.5rem;
+}
+.compra-renglones :is(th, td) {
+  padding: 0.75rem;
+  vertical-align: top;
+}
+.compra-renglones thead th {
+  padding-block: 0.625rem;
+}
+.compra-renglones strong {
+  font-weight: 500;
+}
+.compra-renglones .compra-renglon--sabor td {
+  padding-block: 0.5rem;
+  color: var(--st-texto-2);
+  background: var(--st-hover);
+}
+.compra-renglones .compra-renglon--sabor td:first-child {
+  padding-left: 1.75rem;
+}
+.compra-renglones .compra-renglon__acciones {
+  text-align: right;
+  white-space: nowrap;
+}
+[data-cambio='sube'] {
+  color: var(--st-peligro-texto);
+}
+[data-cambio='baja'] {
+  color: var(--st-exito-texto);
+}
+.compra-sugerido {
+  color: var(--st-accion-hover);
+}
+
+/* Resumen */
+.compra-resumen {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 18.5rem;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+.compra-resumen dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.compra-resumen dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.compra-resumen dt,
+.compra-resumen__incluido dd {
+  color: var(--st-texto-sec);
+}
+.compra-resumen dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.compra-resumen small {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+}
+.compra-resumen dl > .compra-resumen__ajuste {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.compra-resumen .compra-resumen__totales {
+  padding-top: 1rem;
+  border-top: 0.0625rem solid var(--st-linea);
+}
+.compra-resumen .compra-resumen__capturado {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.compra-resumen__capturado dt {
+  color: var(--st-tinta);
+}
+.compra-resumen .compra-opcional dl {
+  font-size: 0.75rem;
+}
+.compra-cuadre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  color: var(--st-texto-sec);
   font-size: 0.875rem;
   font-weight: 500;
 }
-.ticket-botones {
-  align-items: center;
-  width: 100%;
+.compra-cuadre--exacto {
+  color: var(--st-exito-texto);
 }
-.ticket-error {
-  color: var(--st-guinda);
+.compra-cuadre--falta,
+.compra-error {
+  color: var(--st-peligro-texto);
+}
+.compra-error {
+  margin: 0;
   font-size: 0.8125rem;
-  margin-right: auto;
 }
-.ticket-botones span {
-  flex: 1 1 10rem;
+.compra-guardar {
+  min-height: 3rem;
 }
-@media (max-width: 48rem) {
-  .ticket-datos {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ticket-proveedor {
-    grid-column: auto;
-  }
-  .ticket-proveedor,
-  .ticket-nuevo {
-    flex-wrap: wrap;
-  }
-  .ticket-datos summary {
-    padding-top: 0.5rem;
-  }
-  .ticket-importes,
-  .ticket-importes--granel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ticket-importes > .st-compras-con-accion,
-  .st-compras-ticket-precio {
-    grid-column: 1 / -1;
-  }
-  .ticket-botones span {
-    flex-basis: 100%;
-  }
-  .ticket-botones .st-boton {
-    flex: 1 1 auto;
-  }
-  .st-compras-nueva__lateral {
-    position: static;
-  }
+.compra-guardar:disabled {
+  opacity: 0.45;
 }
-.ticket-caja {
-  border: 1px solid var(--st-linea);
+
+/* Ventana de producto */
+.compra-ventana,
+.compra-ventana__captura {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.compra-ventana__captura {
+  flex: 999 1 28rem;
+}
+.compra-ventana__columnas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.75rem;
+}
+.compra-producto-nuevo,
+.compra-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.compra-importes {
+  display: grid;
+  grid-template-columns: 1.6fr 0.8fr 1.2fr 0.9fr;
+  align-items: start;
+  gap: 1rem;
+}
+.compra-importes > * {
+  min-width: 0;
+}
+.compra-importes--granel {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.compra-importes--iguales {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 0.625rem;
+}
+.compra-modo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  margin: 0.5rem 0 0;
+}
+.compra-modo .compra-enlace {
+  font-size: 0.75rem;
+}
+.compra-opcional summary {
+  padding: 0.375rem 0;
+  color: var(--st-texto-2);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.compra-pieza {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 17rem;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: var(--st-superficie-suave);
+}
+.compra-pieza__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.compra-pieza h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.compra-pieza table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  table-layout: fixed;
+}
+.compra-pieza :is(th, td) {
+  padding: 0.375rem 0;
+  text-align: right;
+}
+.compra-pieza th {
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.compra-pieza th[scope='row'] {
+  text-align: left;
+}
+.compra-pieza td strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.compra-pieza__cambio {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.compra-pieza__cambio:not([data-cambio]) {
+  color: var(--st-texto-sec);
+}
+.compra-alerta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   padding: 0.875rem;
-  border-radius: var(--st-radio-campo);
+  border-radius: 0.75rem;
+  color: var(--st-aviso-texto);
+  background: var(--st-aviso-suave);
+  font-size: 0.8125rem;
 }
-.ticket-caja:has(:checked) {
-  border-color: var(--st-tinta);
+.compra-alerta .compra-opcion {
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
-.ticket-reparto {
+
+/* Caja surtida */
+.compra-caja {
+  padding: 0.5rem 1rem;
+  border: 0.0625rem solid var(--st-linea);
+  border-radius: 0.75rem;
+  font-weight: 500;
+}
+.compra-caja:has(:checked) {
+  border-color: var(--st-acento-claro);
+}
+.compra-reparto {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
   gap: 0.75rem;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
-.ticket-reparto button {
-  justify-self: start;
+.compra-reparto > * {
+  max-width: 100%;
 }
-.ticket-sabor {
+.compra-reparto > :is(.st-tabla-desplazable, .compra-reparto__pie, .compra-alerta) {
+  width: 100%;
+}
+.compra-reparto p {
+  margin: 0;
+  color: var(--st-texto-2);
+}
+.compra-sabores :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.compra-sabores__piezas {
+  width: 5.5rem;
+}
+.compra-sabor {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 0.5rem;
-  flex-wrap: wrap;
 }
-.ticket-sabor label {
+.compra-sabor label {
   flex: 1 1 8rem;
 }
-.ticket-piezas {
-  width: 4.75rem;
+.compra-reparto__pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
-.ticket-hija td {
-  background: var(--st-hover);
-  padding-block: 0.5rem;
+.compra-reparto__pie strong {
+  color: var(--st-exito-texto);
+  font-weight: 600;
 }
-.ticket-hija i {
-  color: var(--st-texto-sec);
-  margin-inline-start: 0.875rem;
+.compra-reparto__pie .compra-error {
+  color: var(--st-peligro-texto);
 }
-.ticket-estado {
-  font-weight: 500;
-  font-size: 0.75rem;
-  color: var(--st-texto-sec);
+.compra-botones {
+  width: 100%;
+  align-items: center;
 }
-.ticket-estado.ticket-error {
-  color: var(--st-guinda);
+.compra-botones .compra-error {
+  flex: 1 1 10rem;
 }
-.ticket-verde {
-  color: var(--st-verde);
-}
-.st-ayuda {
-  font-size: var(--st-letra-sm);
-}
-.ticket-reparto > p,
-.st-compras-ticket-cuadre p,
-.st-compras-bloque > p {
-  margin: 0.375rem 0 0;
-}
-.ticket-reparto .ticket-entrada strong {
-  font-weight: 500;
-}
-@media (max-width: 40rem) {
-  .st-compras-ticket-productos,
-  .st-compras-ticket-productos tbody {
-    display: block;
+
+@media (max-width: 48rem) {
+  .compra-resumen {
+    position: static;
   }
-  .st-compras-ticket-productos thead {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+  .compra-datos__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .st-compras-ticket-productos tr {
-    display: grid;
+  .compra-foto {
+    min-height: 6rem;
+  }
+  .compra-rejilla,
+  .compra-importes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    padding: 0.625rem;
-    gap: 0.5rem;
-    border-top: 1px solid var(--st-linea-suave);
   }
-  .st-compras-ticket-productos td {
-    border: 0;
-    padding: 0;
-    overflow-wrap: anywhere;
-    white-space: normal;
+  .compra-botones .compra-error {
+    flex-basis: 100%;
   }
-  .st-compras-ticket-productos td::before {
+  .compra-botones .st-boton {
+    flex: 1 1 auto;
+  }
+}
+/* En celular cada renglón es una ficha: la tabla no se desplaza. */
+@media (max-width: 40rem) {
+  .compra-datos,
+  .compra-resumen {
+    padding: 1.25rem;
+  }
+  .compra-productos__cabeza {
+    padding-inline: 1.25rem;
+  }
+  .compra-productos__cabeza > .st-boton,
+  .compra-buscar {
+    flex: 1 1 100%;
+  }
+  .compra-renglones,
+  .compra-renglones tbody {
     display: block;
-    content: attr(data-titulo);
-    color: var(--st-texto-sec);
-    font-size: 0.75rem;
   }
-  .st-compras-productos .st-compras-ticket-productos tr:not(.ticket-hija) td:first-child {
+  .compra-renglones thead {
     display: none;
   }
-  .st-compras-productos .st-compras-ticket-productos tr:not(.ticket-hija) td:nth-child(2) {
+  .compra-renglones tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0.875rem 0.75rem;
+    border-top: 0.0625rem solid var(--st-linea-suave);
+  }
+  .compra-renglones tr td,
+  .compra-renglones .compra-renglon--sabor td:first-child {
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+    white-space: normal;
+  }
+  .compra-renglones td[data-titulo]::before {
+    display: block;
+    color: var(--st-texto-sec);
+    content: attr(data-titulo);
+    font-size: 0.75rem;
+  }
+  .compra-renglones td:empty {
+    display: none;
+  }
+  .compra-renglon__producto {
+    grid-column: 1 / -1;
+  }
+  .compra-renglon:not(.compra-renglon--sabor) .compra-renglon__producto {
     grid-column: 1;
     grid-row: 1;
   }
-  .st-compras-ticket-productos tr:not(.ticket-hija) td[data-titulo='Importe'] {
-    text-align: left !important;
-  }
-  .st-compras-ticket-productos tr:not(.ticket-hija) td[data-titulo='Impuestos'] {
-    text-align: right;
-  }
-  .st-compras-ticket-productos tr:not(.ticket-hija) td[data-titulo='Costo pieza'] {
-    grid-column: 2;
-  }
-  .st-compras-ticket-acciones {
+  .compra-renglones .compra-renglon__acciones {
     grid-column: 2;
     grid-row: 1;
-    text-align: right;
+    justify-self: end;
   }
-  .st-compras-ticket-productos .ticket-hija {
-    grid-template-columns: 1fr auto auto;
+  .compra-renglones .compra-renglon--sabor {
+    padding-left: 1.5rem;
     background: var(--st-hover);
   }
-  .st-compras-ticket-productos .ticket-hija td:empty {
-    display: none;
-  }
-  .ticket-hija td[colspan] {
-    grid-column: 1 / -1;
-  }
-  .st-compras-ticket-productos .ticket-hija td:nth-child(3) {
-    text-align: left !important;
-  }
-  .ticket-reparto .st-compras-ticket-productos tr {
-    grid-template-columns: 1fr 1fr;
-  }
-  .ticket-reparto td[colspan],
-  .ticket-reparto td:last-child {
-    grid-column: 1 / -1;
-  }
-  .ticket-reparto .ticket-piezas {
-    width: 100%;
-  }
-  .ticket-sabor label {
-    flex-basis: 100%;
-  }
-}
-
-/* Sin el bloque de impuestos la ventana queda baja y recortaría la lista de productos. */
-.ticket-sin-impuestos {
-  align-content: start;
-  min-height: 400px;
 }

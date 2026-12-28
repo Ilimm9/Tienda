@@ -97,7 +97,7 @@
 
 /* ---------- Compras: vista ---------- */
 .st-compras-estado {
-  padding: 32px;
+  padding: 2rem;
   color: var(--st-texto-sec);
 }
 
@@ -106,24 +106,52 @@
 }
 
 .st-compras-buscador {
-  flex: 1 1 240px;
+  flex: 1 1 15rem;
 }
 
 .st-compras-vacio__listo {
   margin: 0;
   color: var(--st-texto-sec);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .st-compras-vacio__listo a {
   color: var(--st-tinta);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
 }
 
 /* ---------- Compras: lista ---------- */
 .st-compras-lista {
-  padding: 8px 8px 4px;
+  overflow: hidden;
+}
+
+.st-compras-lista .st-tabla-desplazable {
+  padding: 0 0.25rem;
+}
+
+.st-compras-lista .st-tabla__pie {
+  padding: 0.875rem 1.25rem 1.125rem;
+}
+
+.st-compras-lista .st-segmentado__opcion {
+  height: 2.375rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+}
+
+.st-compras .st-cifra--oscura :is(.st-cifra__rotulo, .st-cifra__nota) {
+  color: var(--st-texto-2);
+}
+
+.st-compras .st-cifra--oscura .st-cifra__enlace {
+  color: var(--st-accion-hover);
+}
+
+/* Lo pendiente lleva a Validar costos: subrayado como enlace. */
+.compras-tabla a.st-estado--aviso {
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
 }
 
 .st-compras-lista__barra {
@@ -131,37 +159,41 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px 14px;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 0.75rem;
 }
 
 .st-compras-lista__filtros {
   display: flex;
+  flex: 1 1 28rem;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: flex-end;
+  max-width: 32rem;
+  gap: 0.625rem;
 }
 
 .st-compras-lista__filtro {
   display: flex;
-  flex: 1 1 140px;
+  flex: 1 1 8.75rem;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .st-compras-lista__filtro .st-etiqueta {
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .st-compras-seleccion {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin: 0 8px 8px;
-  padding: 8px 8px 8px 16px;
-  border-radius: var(--st-radio-pildora);
+  gap: 0.75rem;
+  margin: 0.25rem 1.25rem 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.125rem;
+  border-radius: 0.75rem;
   background: var(--st-superficie-suave);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .st-compras-seleccion strong {
@@ -173,11 +205,11 @@
 }
 
 .compras-tabla.st-tabla {
-  min-width: 860px;
+  min-width: 53.75rem;
 }
 
 .st-compras-tabla__check {
-  width: 44px;
+  width: 2.75rem;
   padding-right: 0 !important;
 }
 
@@ -187,14 +219,22 @@
 
 .st-compras-folio {
   color: var(--st-texto-2);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .st-compras-tabla .st-tabla__sub,
 .compras-tabla .st-tabla__sub {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
+}
+
+.compras-tabla .st-tabla__num .st-tabla__sub {
+  justify-content: flex-end;
+}
+
+.compras-tabla .st-tabla__sub .st-estado {
+  font-size: inherit;
 }
 
 .compras-tabla__suspendida > td {
@@ -207,292 +247,14 @@
 
 .st-compras-acciones {
   display: inline-flex;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .compras-candado {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-
-/* ---------- Compras: nueva compra ---------- */
-.st-compras-nueva {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.st-compras-nueva__principal {
-  display: flex;
-  min-width: 0;
-  flex: 999 1 40rem;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.st-compras-nueva__lateral {
-  position: sticky;
-  top: 1rem;
-  min-width: 0;
-  flex: 1 1 20rem;
-  overflow: hidden;
-  border-radius: var(--st-radio-tarjeta);
-  background: var(--st-superficie);
-}
-
-.st-compras-bloque {
-  padding: 1.375rem;
-}
-
-.st-compras-bloque__titulo {
-  margin: 0 0 0.25rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.st-compras-rejilla {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
-  align-items: start;
-  gap: 0.875rem;
-}
-
-.st-compras-con-accion {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-end;
   gap: 0.5rem;
-}
-
-.st-compras-con-accion > .st-campo {
-  min-width: 0;
-  flex: 1 1 12.5rem;
-}
-
-.st-compras-boton-cuadro {
-  width: 2.75rem;
-  padding: 0;
-}
-
-.st-campo .p-inputtext.st-control--mono {
-  font-family: var(--st-mono);
-  font-size: 0.875rem;
-}
-
-.st-compras-opcional {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--st-linea-suave);
-}
-
-.st-compras-opcional summary {
-  min-height: 2rem;
-  color: var(--st-texto-2);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.st-compras-opcional[open] summary {
-  margin-bottom: 0.75rem;
-}
-
-.st-compras-productos {
-  padding: 1.375rem 0.5rem 0.25rem;
-}
-
-.st-compras-productos__cabeza {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0 0.875rem 0.875rem;
-}
-
-.st-compras-productos__cabeza .st-compras-bloque__titulo {
-  margin-bottom: 0.25rem;
-}
-
-.st-compras-productos__cabeza p {
-  max-width: 27.5rem;
-  margin: 0;
-}
-
-.st-compras-ticket-vacio,
-.st-compras-ticket-pie {
-  border-top: 1px solid var(--st-linea-suave);
-  padding: 1rem 0.875rem;
-}
-.st-compras-ticket-vacio {
-  display: grid;
-  gap: 0.25rem;
-  text-align: center;
-  padding: 2.5rem 1rem;
-  font-weight: 500;
-}
-.st-compras-ticket-vacio span {
-  font-weight: 400;
-}
-.st-compras-ticket-productos :is(td, th) {
-  padding: 0.875rem 0.5rem;
-  font-size: 0.8125rem;
-}
-.st-compras-ticket-productos strong {
-  font-weight: 500;
-}
-.st-compras-ticket-productos .st-compras-ticket-tasas,
-.st-compras-ticket-tasas {
-  color: var(--st-texto-sec);
-  font-size: 0.78125rem;
-}
-.st-compras-ticket-acciones {
-  white-space: nowrap;
-}
-.st-compras-ticket-acciones button {
-  border-radius: 50%;
-}
-
-.st-compras-impuestos {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.st-compras-impuesto {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--st-linea);
-  border-radius: var(--st-radio-campo);
-  font-size: 0.875rem;
-}
-
-.st-compras-impuesto--activo {
-  border-color: transparent;
-  background: var(--st-superficie-suave);
-}
-
-.st-compras-impuesto__tasa {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--st-tinta);
-}
-
-.st-compras-impuesto__tasa--fuerte {
-  font-weight: 500;
-}
-
-.st-compras-impuesto__tasa .st-control {
-  width: 6.5rem;
-}
-
-.st-compras-impuesto__monto {
-  margin-left: auto;
-  color: var(--st-texto-2);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.st-compras-impuesto__monto strong {
-  color: var(--st-tinta);
-  font-weight: 600;
-}
-
-.st-compras-impuesto__monto--nota {
-  color: var(--st-texto-sec);
-}
-
-.st-compras-ticket-resumen {
-  padding: 1.375rem 1.5rem 1.25rem;
-  overflow-wrap: anywhere;
-}
-.st-compras-ticket-resumen h2,
-.st-compras-ticket-capturado {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  margin: 0;
-}
-.st-compras-ticket-folio {
-  font-family: var(--st-mono);
-}
-.st-compras-ticket-resumen dl {
-  display: grid;
-  gap: 0.625rem;
-  margin: 1rem 0 0;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--st-linea-fuerte);
-  font-size: 0.84375rem;
-}
-.st-compras-ticket-resumen dl > div,
-.st-compras-ticket-cuadre > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-.st-compras-ticket-resumen dd {
-  margin: 0;
-  text-align: right;
-}
-.st-compras-ticket-resumen .st-compras-ticket-tasas {
-  margin-top: -0.375rem;
-}
-.st-compras-ticket-precio,
-.st-compras-ticket-ajuste {
-  display: grid;
-  gap: 0.25rem;
-}
-.st-compras-ticket-enlace {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.16rem;
-  background: transparent;
-  color: var(--st-accion);
-  font: 500 0.8125rem var(--st-fuente);
-  cursor: pointer;
-}
-.st-compras-ticket-cuadre {
-  padding: 1.25rem 1.5rem 1.5rem;
-  background: var(--st-superficie-suave);
-  color: var(--st-sobre-oscuro);
-  font-size: 0.8125rem;
-}
-.st-compras-ticket-cuadre > div,
-.st-compras-ticket-cuadre small {
-  color: var(--st-sobre-oscuro-sec);
-}
-.st-compras-ticket-cuadre strong {
-  color: var(--st-peligro-texto);
-  font-size: 1.75rem;
-  font-weight: 600;
-}
-.st-compras-ticket-cuadre .st-compras-ticket-exacto {
-  color: var(--st-exito-texto);
-}
-.st-compras-ticket-cuadre .st-compras-ticket-enlace {
-  color: inherit;
-  margin-top: 0.5rem;
-}
-.st-compras-ticket-cuadre .st-boton {
-  min-height: 3.125rem;
-  margin: 1.25rem 0 0.75rem;
-}
-.st-compras-ticket-cuadre .st-boton:disabled {
-  opacity: 0.45;
-}
-.st-compras-ticket-cuadre small {
-  font-size: 0.78125rem;
+  font-size: 0.75rem;
 }
 
 /* ---------- Ventanas de compras con el sistema st- ---------- */
@@ -510,7 +272,7 @@ dialog.ventana.ventana--st::backdrop {
 }
 
 .ventana.ventana--st .ventana__encabezado {
-  padding: 28px 32px 8px;
+  padding: 1.75rem 2rem 0.5rem;
   border-bottom: 0;
 }
 
@@ -529,7 +291,7 @@ dialog.ventana.ventana--st::backdrop {
 
 .ventana.ventana--st .ventana__titulos p {
   color: var(--st-texto-sec);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .ventana.ventana--st .ventana__cerrar {
@@ -547,12 +309,12 @@ dialog.ventana.ventana--st::backdrop {
 }
 
 .ventana.ventana--st .ventana__cuerpo {
-  gap: 18px;
-  padding: 16px 32px 20px;
+  gap: 1.125rem;
+  padding: 1rem 2rem 1.25rem;
 }
 
 .ventana.ventana--st .ventana__pie {
-  padding: 8px 32px 28px;
+  padding: 0.5rem 2rem 1.75rem;
   border-top: 0;
   background: transparent;
 }
@@ -561,28 +323,28 @@ dialog.ventana.ventana--st::backdrop {
 .st-ventana-seccion {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .st-ventana-seccion__titulo {
   margin: 0;
   color: var(--st-tinta);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .st-ventana-rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr));
+  gap: 0.75rem;
 }
 
 .st-ventana-caja {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border-radius: 20px;
+  gap: 0.75rem;
+  padding: 1.125rem;
+  border-radius: 1.25rem;
   background: var(--st-superficie-suave);
 }
 
@@ -597,52 +359,52 @@ dialog.ventana.ventana--st::backdrop {
 .st-ventana-caja ul {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   margin: 0;
-  padding-left: 18px;
-  font-size: 13.5px;
+  padding-left: 1.125rem;
+  font-size: 0.84375rem;
 }
 
 .st-ventana-caja li span {
   display: block;
   color: var(--st-texto-sec);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 
 .st-ventana-cifras {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
 .st-ventana-cifras span {
   display: block;
   color: var(--st-texto-sec);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 
 .st-ventana-cifras strong {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 600;
 }
 
 .st-ventana-columnas {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .st-ventana-columnas span {
-  padding: 2px 8px;
-  border-radius: 8px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.5rem;
   color: var(--st-texto-2);
   background: var(--st-superficie);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .st-ventana-columnas b {
-  margin-right: 4px;
+  margin-right: 0.25rem;
   color: var(--st-tinta);
   font-weight: 500;
 }
@@ -651,7 +413,7 @@ dialog.ventana.ventana--st::backdrop {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .st-ventana-cargando {
@@ -660,24 +422,24 @@ dialog.ventana.ventana--st::backdrop {
 }
 
 .st-ventana-tabla {
-  min-width: 780px;
+  min-width: 48.75rem;
 }
 
 .st-ventana-resumen {
   display: flex;
   align-self: flex-end;
-  width: min(320px, 100%);
+  width: min(20rem, 100%);
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
 .st-ventana-resumen div {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .st-ventana-resumen dt {
@@ -690,9 +452,9 @@ dialog.ventana.ventana--st::backdrop {
 }
 
 .st-ventana-resumen .st-ventana-resumen__total {
-  padding-top: 10px;
-  border-top: 1px solid var(--st-linea-suave);
-  font-size: 18px;
+  padding-top: 0.625rem;
+  border-top: 0.0625rem solid var(--st-linea-suave);
+  font-size: 1.125rem;
 }
 
 .st-ventana-resumen__total dt {
@@ -702,16 +464,16 @@ dialog.ventana.ventana--st::backdrop {
 
 .st-ventana-renglon {
   display: grid;
-  grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(110px, 1fr));
+  grid-template-columns: minmax(11.25rem, 2fr) repeat(4, minmax(6.875rem, 1fr));
   align-items: end;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--st-linea-suave);
-  border-radius: 18px;
+  gap: 0.625rem;
+  padding: 0.875rem;
+  border: 0.0625rem solid var(--st-linea-suave);
+  border-radius: 1.125rem;
 }
 
 .st-ventana-renglon--granel {
-  grid-template-columns: minmax(160px, 2fr) repeat(5, minmax(90px, 1fr));
+  grid-template-columns: minmax(10rem, 2fr) repeat(5, minmax(5.625rem, 1fr));
 }
 
 .st-ventana-renglon__nombre {
@@ -727,17 +489,17 @@ dialog.ventana.ventana--st::backdrop {
   color: var(--st-guinda-texto);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45rem) {
   .ventana.ventana--st .ventana__encabezado {
-    padding: 22px 20px 6px;
+    padding: 1.375rem 1.25rem 0.375rem;
   }
 
   .ventana.ventana--st .ventana__cuerpo {
-    padding: 12px 20px 16px;
+    padding: 0.75rem 1.25rem 1rem;
   }
 
   .ventana.ventana--st .ventana__pie {
-    padding: 8px 20px 22px;
+    padding: 0.5rem 1.25rem 1.375rem;
   }
 
   .st-ventana-renglon,
@@ -750,28 +512,52 @@ dialog.ventana.ventana--st::backdrop {
   }
 
   .st-ventana-cifras strong {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 }
 
-.st-compras .st-boton:not(.st-boton--icono) {
-  border-radius: var(--st-radio-control);
+/* Medidas del tablero 07 dentro de Compras. */
+.st-compras .st-campo {
+  gap: 0.375rem;
+  font-size: 0.8125rem;
 }
-.st-compras .st-boton:not(.st-boton--icono, .st-boton--compacto, .st-compras-boton-cuadro) {
-  padding-inline: 1.25rem;
+
+.st-compras .st-ayuda {
+  font-size: 0.75rem;
 }
-.st-compras .st-segmentado {
-  border-radius: var(--st-radio-control);
-  background: var(--st-linea-suave);
+
+.st-compras .st-control:not(.st-control--chico, textarea),
+.st-compras .st-campo .p-select {
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
 }
-.st-compras .st-segmentado__opcion {
-  border-radius: 0.5625rem;
+
+.st-compras input.st-control:not(.st-control--chico) {
+  padding-inline: 0.75rem;
 }
+
+.st-compras select.st-control:not(.st-control--chico) {
+  padding-left: 0.75rem;
+}
+
+.st-compras .st-campo .p-select .p-select-label {
+  padding: 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.st-compras .st-control--chico {
+  min-height: 2.375rem;
+  border-radius: 0.625rem;
+}
+
+.st-compras textarea.st-control {
+  min-height: 4.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+}
+
 .st-compras .st-encabezado__titulo--chico {
   font-size: var(--st-letra-titulo);
-}
-.st-compras .ticket-total input.st-control:not(.st-control--chico) {
-  font-size: 1.125rem;
-  font-weight: 600;
-  border-color: var(--st-tinta);
 }

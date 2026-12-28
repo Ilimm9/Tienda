@@ -7,7 +7,7 @@ func TestCostoFinalPorRenglonMixto(t *testing.T) {
 		{Subtotal: 240, PiezasBuenas: 12, TasaIEPS: 0.08, TasaIVA: 0.16},
 		{Subtotal: 264, PiezasBuenas: 12, TasaIEPS: 0, TasaIVA: 0},
 	}
-	if err := CalcularImpuestosRenglon(detalles, nil); err != nil {
+	if err := CalcularImpuestosRenglon(detalles, ImpuestosTicket{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if detalles[0].IEPS != 19.2 || detalles[0].IVA != 41.47 {
@@ -38,7 +38,7 @@ func TestAjusteIEPSSoloRenglonesConIEPSYCuadra(t *testing.T) {
 		{Subtotal: 200, PiezasBuenas: 1, TasaIEPS: 0.08},
 	}
 	ajustado := 25.01
-	if err := CalcularImpuestosRenglon(detalles, &ajustado); err != nil {
+	if err := CalcularImpuestosRenglon(detalles, ImpuestosTicket{}, &ajustado); err != nil {
 		t.Fatal(err)
 	}
 	if detalles[1].IEPS != 0 {
@@ -56,11 +56,11 @@ func TestAjusteIEPSSoloRenglonesConIEPSYCuadra(t *testing.T) {
 func TestAjusteIEPSSinRenglonesConIEPSFalla(t *testing.T) {
 	detalles := []CompraProveedorDetalle{{Subtotal: 100, PiezasBuenas: 1}}
 	ajustado := 5.0
-	if err := CalcularImpuestosRenglon(detalles, &ajustado); err == nil {
+	if err := CalcularImpuestosRenglon(detalles, ImpuestosTicket{}, &ajustado); err == nil {
 		t.Fatal("se esperaba error")
 	}
 	negativo := -1.0
-	if err := CalcularImpuestosRenglon(detalles, &negativo); err == nil {
+	if err := CalcularImpuestosRenglon(detalles, ImpuestosTicket{}, &negativo); err == nil {
 		t.Fatal("se esperaba error por negativo")
 	}
 }
@@ -68,5 +68,38 @@ func TestAjusteIEPSSinRenglonesConIEPSFalla(t *testing.T) {
 func TestTasaValida(t *testing.T) {
 	if !TasaValida(ImpuestoIEPS, 0.265) || TasaValida(ImpuestoIVA, 0.08) || !TasaValida(ImpuestoIVA, 0) {
 		t.Fatal("catálogo de tasas inesperado")
+	}
+}
+
+func TestImpuestosIncluidosYAparte(t *testing.T) {
+	casos := []struct {
+		nombre             string
+		ticket             ImpuestosTicket
+		importe, tIEPS     float64
+		tIVA               float64
+		piezas             int
+		ieps, iva, sumados float64
+		costo              float64
+	}{
+		{"Mondelez: IVA incluido", ImpuestosTicket{IVAIncluido: true}, 87, 0, .16, 1, 0, 12, 0, 87},
+		{"Barcel: IEPS aparte", ImpuestosTicket{IVAIncluido: true}, 142.69, .08, 0, 10, 11.42, 0, 11.42, 15.411},
+		{"IVA incluido e IEPS aparte", ImpuestosTicket{IVAIncluido: true}, 116, .08, .16, 1, 9.28, 16, 9.28, 125.28},
+		{"ambos incluidos", ImpuestosTicket{IVAIncluido: true, IEPSIncluido: true}, 125.28, .08, .16, 1, 8, 17.28, 0, 125.28},
+		{"IEPS incluido e IVA aparte", ImpuestosTicket{IEPSIncluido: true}, 108, .08, .16, 1, 8, 17.28, 17.28, 125.28},
+		{"ambos aparte, como las compras guardadas", ImpuestosTicket{}, 100, .08, .16, 1, 8, 17.28, 25.28, 125.28},
+	}
+	for _, c := range casos {
+		filas := []CompraProveedorDetalle{{Subtotal: c.importe, TasaIEPS: c.tIEPS, TasaIVA: c.tIVA, PiezasBuenas: c.piezas}}
+		if err := CalcularImpuestosRenglon(filas, c.ticket, nil); err != nil {
+			t.Fatal(err)
+		}
+		compra := CompraProveedor{IVAIncluido: c.ticket.IVAIncluido, IEPSIncluido: c.ticket.IEPSIncluido}
+		if d := filas[0]; d.IEPS != c.ieps || d.IVA != c.iva || Money(c.ticket.Sumados(d)) != c.sumados || CostoFinal(compra, d) != c.costo {
+			t.Errorf("%s: IEPS %v, IVA %v, sumados %v, costo %v", c.nombre, d.IEPS, d.IVA, c.ticket.Sumados(d), CostoFinal(compra, d))
+		}
+	}
+	ajuste := 5.0
+	if err := CalcularImpuestosRenglon([]CompraProveedorDetalle{{Subtotal: 100, TasaIEPS: .08}}, ImpuestosTicket{IEPSIncluido: true}, &ajuste); err == nil {
+		t.Error("el IEPS incluido no se ajusta")
 	}
 }

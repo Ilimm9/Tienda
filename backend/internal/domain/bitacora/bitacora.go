@@ -29,6 +29,7 @@ const (
 	ProveedorEditado     = "proveedor_editado"
 	ProveedorEliminado   = "proveedor_eliminado"
 	ProveedoresImportado = "proveedores_importados"
+	ReglaPreciosEditada  = "regla_precios_editada"
 
 	EmpleadoCreado      = "empleado_creado"
 	EmpleadoEditado     = "empleado_editado"
@@ -45,6 +46,7 @@ const (
 var AccionesGuardadas = map[string][]string{
 	GrupoCatalogo: {ProductoCreado, ProductoEditado, ProductoDesactivado, ProductoEnSucursal, ProductosImportacion,
 		ProveedorCreado, ProveedorEditado, ProveedorEliminado, ProveedoresImportado},
+	GrupoPrecios: {ReglaPreciosEditada},
 	GrupoPersonal: {EmpleadoCreado, EmpleadoEditado, EmpleadoReactivado, InvitacionCancelada, RolesAsignados,
 		RolCreado, RolEditado, RolEliminado, SucursalesEmpleado},
 }
@@ -89,6 +91,8 @@ const (
 	EntidadRol        Entidad = "rol"
 	EntidadMembresia  Entidad = "membresia"
 	EntidadAsignacion Entidad = "asignacion"
+	// EntidadReglaPrecios se identifica con la sucursal.
+	EntidadReglaPrecios Entidad = "regla_precios"
 )
 
 // Foto son los campos legibles de una entidad. Contacto solo sirve para saber si cambió: no se guarda.

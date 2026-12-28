@@ -102,6 +102,16 @@ describe('CompraVentanasComponent', () => {
     expect(texto).toContain('Validado');
   });
 
+  it('conserva cómo vienen los impuestos y deja corregirlos con los productos', async () => {
+    const datos = vista({ iva_incluido: true, ieps_incluido: false, renglones: [fila('1', { ieps_cuota: true, tasa_ieps: 0, ieps: 0 })] });
+    const fixture = await abrir('editar', datos);
+    const component = fixture.componentInstance;
+    component.cambiarIncluido('ieps', true);
+    component.guardarEdicion();
+    const [, , request] = service.edit.mock.lastCall as unknown as [string, string, Record<string, unknown>];
+    expect(request).toMatchObject({ iva_incluido: true, ieps_incluido: true, detalles: [{ ieps_cuota: true, tasa_ieps: 0, tasa_iva: 0.16 }] });
+  });
+
   it('con un costo validado bloquea productos y solo manda el documento', async () => {
     const fixture = await abrir('editar');
     const component = fixture.componentInstance;

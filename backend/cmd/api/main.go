@@ -284,6 +284,11 @@ func main() {
 	negocioActual.GET("/precios/historial", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), precioHandler.ListHistory)
 	negocioActual.PATCH("/precios/propuestas/:propuestaId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.Authorize)
 	negocioActual.PATCH("/precios/compras/:compraId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AuthorizePurchase)
+	negocioActual.PATCH("/precios/seleccion/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AuthorizeSelection)
+	// La regla no lleva costos: Compras también la usa para mostrar el precio sugerido.
+	negocioActual.GET("/precios/configuracion/:sucursalId", precioHandler.Configuracion)
+	negocioActual.PUT("/precios/configuracion/:sucursalId", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioConfigurar),
+		bitacoraHandler.Registra(bitacoradomain.ReglaPreciosEditada, bitacoradomain.EntidadReglaPrecios, "sucursalId"), precioHandler.GuardarConfiguracion)
 	negocioActual.PATCH("/precios/productos/:productoNegocioId", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AdjustPrice)
 	catalogoGestion.PATCH("/catalogo/productos/:productoId", bitacoraHandler.Registra(bitacoradomain.ProductoEditado, bitacoradomain.EntidadProducto, "productoId"), productHandler.Update)
 	catalogoGestion.PATCH("/catalogo/productos/:productoId/inventario", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), productHandler.AdjustInventory)

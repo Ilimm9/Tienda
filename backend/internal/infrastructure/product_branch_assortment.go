@@ -303,7 +303,7 @@ func updateImportedPrice(tx *gorm.DB, businessID, branchID, offerID, userID uuid
 	}
 	values := map[string]any{"precio_venta": price, "costo_vigente": newCost}
 	if newCost > 0 {
-		values["margen"] = (price - newCost) / newCost
+		values["margen"] = preciodomain.Margen(newCost, price)
 	}
 	previousPrice, previousCost := current.PrecioVenta, current.CostoVigente
 	if err := tx.Model(&current).Updates(values).Error; err != nil {

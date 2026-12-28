@@ -81,223 +81,282 @@
         <app-compra-ventanas [accion]="accion()" (cerrar)="accion.set(null)" (cambio)="recargar($event)" />
       }
     } @else {
-      <app-encabezado titulo="Nueva compra" tamano="chico" [regreso]="{ ruta: '/compras', texto: 'Compras' }">
-        <span acciones class="st-ayuda">Entra al stock de {{ sucursalNombre() }}</span>
-      </app-encabezado>
+      <app-encabezado titulo="Nueva compra" tamano="chico" [regreso]="{ ruta: '/compras', texto: 'Compras' }" />
       @if (loading()) {
         <section class="st-tarjeta st-compras-estado">Cargando catálogos…</section>
       } @else {
-        <form class="st-compras-nueva" [formGroup]="form" (ngSubmit)="submit()">
-          <div class="st-compras-nueva__principal">
-            <section class="st-tarjeta st-compras-bloque">
-              <h2 class="st-compras-bloque__titulo">{{ sinComprobante() ? 'Datos de la compra' : 'Datos del ticket' }}</h2>
-              <p class="st-ayuda">
-                {{
-                  sinComprobante()
-                    ? 'Anota lo que pagaste en total, sin separar impuestos.'
-                    : 'Cópialos tal como vienen impresos en el comprobante.'
-                }}
-              </p>
-              <div class="ticket-datos">
-                <div class="st-compras-con-accion ticket-proveedor">
-                  <label class="st-campo"
-                    >Proveedor<p-select
-                      formControlName="proveedor_id"
-                      [options]="providers()"
-                      optionLabel="nombre"
-                      optionValue="id"
-                      placeholder="Selecciona"
-                      (onChange)="loadProducts()"
-                  /></label>
-                  <button
-                    *appPuede="P.catalogoGestionar"
-                    class="st-boton st-boton--secundario st-compras-boton-cuadro"
-                    type="button"
-                    aria-label="Nuevo proveedor"
-                    title="Nuevo proveedor"
-                    (click)="abrirProveedor()"
-                  >
-                    <i class="pi pi-plus" aria-hidden="true"></i>
-                  </button>
+        <form class="compra-nueva" [formGroup]="form" (ngSubmit)="submit()">
+          <div class="compra-principal">
+            <section class="st-tarjeta compra-datos" aria-labelledby="compra-datos-titulo">
+              <h2 id="compra-datos-titulo" class="compra-titulo">
+                {{ sinComprobante() ? 'Datos de la compra' : 'Datos del ticket' }}
+              </h2>
+              <div class="compra-datos__cuerpo">
+                <div class="compra-foto" role="group" aria-label="Foto o PDF del ticket: próximamente" aria-disabled="true">
+                  <i class="pi pi-camera" aria-hidden="true"></i>
+                  <strong>Foto o PDF del ticket</strong>
+                  <span>Próximamente</span>
                 </div>
-                <label class="st-campo ticket-total"
-                  >{{ totalEtiqueta() }}<input
-                    class="st-control"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    formControlName="total_documento"
-                    required
-                /></label>
-                <label class="st-campo"
-                  >Tipo de documento<select class="st-control" formControlName="tipo_documento" (change)="elegirTipo()">
-                    @for (tipo of tiposDocumento; track tipo.valor) {
-                      <option [value]="tipo.valor">{{ tipo.texto }}</option>
-                    }
-                  </select>
-                  @if (tipoRecordado()) {
-                    <small class="st-ayuda">Como en su última compra.</small>
-                  }
-                </label>
-                @if (sinComprobante()) {
-                  <div class="st-campo" id="folio-interno">
-                    Folio<span class="st-ayuda">El sistema asigna el folio al guardar.</span>
+                <div class="compra-rejilla">
+                  <div class="compra-campo-accion compra-rejilla__doble ticket-proveedor">
+                    <span class="compra-campo-accion__cabeza">
+                      <label for="compra-proveedor">Proveedor</label>
+                      <button *appPuede="P.catalogoGestionar" class="compra-enlace" type="button" (click)="abrirProveedor()">
+                        Nuevo proveedor
+                      </button>
+                    </span>
+                    <span class="st-campo">
+                      <p-select
+                        inputId="compra-proveedor"
+                        formControlName="proveedor_id"
+                        [options]="providers()"
+                        optionLabel="nombre"
+                        optionValue="id"
+                        placeholder="Selecciona"
+                        (onChange)="loadProducts()"
+                      />
+                    </span>
                   </div>
-                } @else {
+                  @if (sinComprobante()) {
+                    <div class="st-campo" id="folio-interno">
+                      Folio<span class="st-ayuda">El sistema asigna el folio al guardar.</span>
+                    </div>
+                  } @else {
+                    <label class="st-campo"
+                      >Folio<input class="st-control st-control--mono" formControlName="folio_documento"
+                    /></label>
+                  }
                   <label class="st-campo"
-                    >Folio del comprobante<input pInputText class="st-control--mono" formControlName="folio_documento"
-                  /></label>
-                }
-                <label class="st-campo"
-                  >Forma de pago<select class="st-control" formControlName="forma_pago">
-                    @for (p of paymentMethods; track p) {
-                      <option [value]="p">{{ p === 'CREDITO' ? 'Crédito' : (p | titlecase) }}</option>
+                    >Documento<select class="st-control" formControlName="tipo_documento" (change)="elegirTipo()">
+                      @for (tipo of tiposDocumento; track tipo.valor) {
+                        <option [value]="tipo.valor">{{ tipo.texto }}</option>
+                      }
+                    </select>
+                    @if (tipoRecordado()) {
+                      <small class="st-ayuda">Como en su última compra.</small>
                     }
-                  </select></label
-                >
-                <label class="st-campo"
-                  >{{ sinComprobante() ? 'Fecha de compra' : 'Fecha del documento' }}<input class="st-control" type="date" formControlName="fecha_documento" /><small
-                    class="st-ayuda"
-                    >{{ sinComprobante() ? 'El día que compraste.' : 'La impresa en el ticket.' }}</small
-                  ></label
-                >
-                <label class="st-campo"
-                  >Fecha de recepción<input class="st-control" type="date" formControlName="fecha_recepcion" /><small
-                    class="st-ayuda"
-                    >Cuando llegó la mercancía.</small
-                  ></label
-                >
-                <details class="st-compras-opcional">
-                  <summary>Observaciones (opcional)</summary>
-                  <textarea aria-label="Observaciones" pTextarea formControlName="observaciones" rows="3"></textarea>
-                </details>
-                @if (pideCuenta()) {
-                  <label class="st-campo">Número de cuenta<input pInputText formControlName="numero_cuenta" /></label>
-                }
-              </div>
-            </section>
-            @let conteo =
-              details.length +
-              (details.length === 1 ? ' producto' : ' productos') +
-              ' · ' +
-              totalRecibido();
-            <section class="st-tarjeta st-compras-productos">
-              <div class="st-compras-productos__cabeza">
-                <div>
-                  <h2 class="st-compras-bloque__titulo">Productos</h2>
-                  <p class="st-ayuda">{{ conteo }}</p>
+                  </label>
+                  <label class="st-campo"
+                    >Forma de pago<select class="st-control" formControlName="forma_pago">
+                      @for (p of paymentMethods; track p) {
+                        <option [value]="p">{{ p === 'CREDITO' ? 'Crédito' : (p | titlecase) }}</option>
+                      }
+                    </select></label
+                  >
+                  @if (pideCuenta()) {
+                    <label class="st-campo">Número de cuenta<input class="st-control" formControlName="numero_cuenta" /></label>
+                  }
+                  <label class="st-campo"
+                    >{{ totalEtiqueta() }}<input
+                      class="st-control"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      formControlName="total_documento"
+                      required
+                  /></label>
+                  <label class="st-campo"
+                    >{{
+                      sinComprobante()
+                        ? 'Fecha de compra'
+                        : form.controls.tipo_documento.value === 'FACTURA'
+                          ? 'Fecha de la factura'
+                          : 'Fecha del ticket'
+                    }}<input class="st-control" type="date" formControlName="fecha_documento"
+                  /></label>
+                  <label class="st-campo"
+                    >Fecha de recepción<input class="st-control" type="date" formControlName="fecha_recepcion"
+                  /></label>
+                  @if (conObservaciones() || form.controls.observaciones.value) {
+                    <label class="st-campo compra-rejilla__todo"
+                      >Observaciones<textarea class="st-control" formControlName="observaciones" rows="2"></textarea>
+                    </label>
+                  } @else {
+                    <button class="compra-enlace compra-enlace--campo" type="button" (click)="conObservaciones.set(true)">
+                      Agregar observaciones
+                    </button>
+                  }
                 </div>
-                <button class="st-boton st-boton--primario" type="button" (click)="abrirProducto()">
-                  <i class="pi pi-plus" aria-hidden="true"></i>Agregar producto
-                </button>
+              </div>
+              @if (!sinComprobante()) {
+                <div class="compra-impuestos">
+                  @for (impuesto of impuestosDelTicket; track impuesto.campo) {
+                    <fieldset>
+                      <legend>{{ impuesto.nombre }} de este ticket</legend>
+                      @for (opcion of opcionesIncluido; track opcion.incluido) {
+                        <label class="compra-opcion">
+                          <input
+                            type="radio"
+                            [name]="impuesto.campo"
+                            [checked]="form.controls[impuesto.campo].value === opcion.incluido"
+                            (change)="elegirIncluido(impuesto.campo, opcion.incluido)"
+                          />{{ opcion.texto }}
+                        </label>
+                      }
+                    </fieldset>
+                  }
+                  <span class="st-ayuda">Se recuerda para los siguientes tickets de {{ proveedor() || 'este proveedor' }}.</span>
+                </div>
+              }
+            </section>
+
+            @let conteo =
+              details.length + (details.length === 1 ? ' producto' : ' productos') + ' · ' + totalRecibido();
+            <section class="st-tarjeta" aria-labelledby="compra-productos-titulo">
+              <div class="compra-productos__cabeza">
+                <div>
+                  <h2 id="compra-productos-titulo" class="compra-titulo">Productos</h2>
+                  <span class="st-ayuda">{{ conteo }}</span>
+                </div>
+                <div class="compra-buscar" (focusin)="buscadorActivo.set(true)" (focusout)="cerrarHallados($event)">
+                  <div class="compra-buscar__campo" [class.compra-buscar__campo--inactivo]="!form.controls.proveedor_id.value">
+                    <i class="pi pi-search" aria-hidden="true"></i>
+                    <input
+                      #buscador
+                      type="search"
+                      autocomplete="off"
+                      aria-label="Escanea o busca un producto para agregarlo"
+                      [placeholder]="form.controls.proveedor_id.value ? 'Escanea o busca un producto' : 'Elige primero un proveedor'"
+                      [disabled]="!form.controls.proveedor_id.value"
+                      [value]="buscado()"
+                      (input)="buscado.set(buscador.value); buscadorActivo.set(true)"
+                      (keydown.enter)="buscarEnter($event)"
+                      (keydown.escape)="buscadorActivo.set(false)"
+                    />
+                  </div>
+                  @if (buscadorActivo() && buscado().trim()) {
+                    <div class="compra-hallados">
+                      @for (p of hallados(); track p.id) {
+                        <button type="button" (click)="agregarBuscado(p.id)">
+                          <span>{{ p.nombre }}</span>
+                          <small
+                            >Costo {{ p.costo_vigente ? (p.costo_vigente | currency: 'MXN' : 'symbol-narrow') : '—' }} · Venta
+                            {{ p.precio_venta ? (p.precio_venta | currency: 'MXN' : 'symbol-narrow') : '—' }}</small
+                          >
+                        </button>
+                      }
+                      <button type="button" class="compra-hallados__crear" (click)="crearBuscado()">
+                        Crear «{{ buscado().trim() }}»
+                      </button>
+                    </div>
+                  }
+                </div>
+                <button class="st-boton st-boton--primario" type="button" (click)="abrirProducto()">Agregar producto</button>
               </div>
               @if (preparadosFaltantes().length) {
-                <p class="st-aviso st-aviso--aviso" role="status">
+                <p class="st-aviso st-aviso--aviso compra-productos__aviso" role="status">
                   No están en el catálogo de este proveedor: {{ preparadosFaltantes().join(', ') }}. Agrégalos con «Agregar
                   producto» si los vas a recibir.
                 </p>
               }
               @if (!details.length) {
-                <div class="st-compras-ticket-vacio">
-                  Sin productos<span class="st-ayuda">Escanea o busca el primero.</span>
-                </div>
+                <p class="compra-vacia">Sin productos en este ticket.</p>
               } @else {
-                <div class="st-tabla-desplazable">
-                  <table class="st-tabla st-compras-ticket-productos">
+                <div class="st-tabla-desplazable compra-tabla">
+                  <table class="st-tabla compra-renglones">
                     <thead>
                       <tr>
-                        <th>#</th>
-                        <th>Producto</th>
-                        <th>Empaque</th>
-                        <th class="st-tabla__num">Entra</th>
-                        <th class="st-tabla__num">Importe</th>
-                        <th>Impuestos</th>
-                        <th class="st-tabla__num">Costo unitario</th>
-                        <th><span class="st-oculto">Acciones</span></th>
+                        <th scope="col">Producto</th>
+                        <th scope="col">Cantidad</th>
+                        <th scope="col" class="st-tabla__num">Importe</th>
+                        <th scope="col" class="st-tabla__num">Costo por pieza</th>
+                        <th scope="col" class="st-tabla__num">Precio de venta</th>
+                        <th scope="col"><span class="st-oculto">Acciones</span></th>
                       </tr>
                     </thead>
                     <tbody>
                       @for (detail of details.controls; track detail; let i = $index) {
                         @let fila = filasImpuestos()[i];
-                        <tr>
-                          <td>{{ i + 1 }}</td>
-                          <td>
-                            <strong>{{ nombreProducto(detail) }}</strong
-                            ><span class="st-tabla__sub">{{ nota(detail) }}</span>
+                        @let granel = esGranel(detail.controls.venta_por.value);
+                        @let unidad = granel ? '/' + simboloVenta(detail.controls.venta_por.value) : '';
+                        @let surtida = detail.controls.surtida.value;
+                        <tr class="compra-renglon">
+                          <td class="compra-renglon__producto">
+                            <strong>{{ nombreProducto(detail) }}</strong>
+                            <span class="st-tabla__sub">{{ nota(detail) }}</span>
                             @if (sinImporte(detail)) {
                               <span class="st-estado st-estado--aviso">Falta el importe</span>
                             }
                           </td>
-                          <td data-titulo="Empaque">
-                            @if (esGranel(detail.controls.venta_por.value)) {
+                          <td data-titulo="Cantidad">
+                            @if (granel) {
                               A granel
                             } @else {
                               {{ detail.controls.cantidad_empaques.value }} × {{ selectedUnit(detail)?.nombre }}
                             }
-                          </td>
-                          <td class="st-tabla__num" data-titulo="Entra">
-                            {{ textoCantidad(fila.piezas, detail.controls.venta_por.value) }}
+                            <span class="st-tabla__sub">{{
+                              granel
+                                ? textoCantidad(fila.piezas, detail.controls.venta_por.value)
+                                : fila.piezas + (fila.piezas === 1 ? ' pieza' : ' piezas')
+                            }}</span>
                           </td>
                           <td class="st-tabla__num" data-titulo="Importe">
-                            {{ fila.subtotal | currency: 'MXN' : 'symbol-narrow' }}
+                            <strong>{{ fila.subtotal | currency: 'MXN' : 'symbol-narrow' }}</strong>
+                            <span class="st-tabla__sub">{{ textoImpuestos(i) }}</span>
                           </td>
-                          <td class="st-compras-ticket-tasas" data-titulo="Impuestos">
-                            @if (sinComprobante()) {
-                              Sin impuestos
-                            } @else {
-                              @if (fila.tasaIeps) {
-                                IEPS {{ fila.tasaIeps }} % ·
+                          @if (sinImporte(detail)) {
+                            <td class="st-tabla__num" data-titulo="Costo por pieza">—</td>
+                            <td class="st-tabla__num" data-titulo="Precio de venta">—</td>
+                          } @else {
+                            @let c = comparacionRenglon(i);
+                            <td class="st-tabla__num" data-titulo="Costo por pieza">
+                              {{ fila.costoPieza | currency: 'MXN' : 'symbol-narrow' }}{{ unidad }}
+                              <span class="st-tabla__sub" [attr.data-cambio]="surtida ? null : c.cambio.tipo">{{
+                                surtida ? 'Por sabor, abajo' : textoCambio(c.cambio)
+                              }}</span>
+                            </td>
+                            <td class="st-tabla__num" data-titulo="Precio de venta">
+                              @if (!surtida) {
+                                <ng-container [ngTemplateOutlet]="precio" [ngTemplateOutletContext]="{ $implicit: c, unidad }" />
                               }
-                              IVA {{ fila.tasaIva }} %
-                            }
-                          </td>
-                          <td class="st-tabla__num" data-titulo="Costo unitario">
-                            {{ costoPieza(i) | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}{{
-                              esGranel(detail.controls.venta_por.value)
-                                ? '/' + simboloVenta(detail.controls.venta_por.value)
-                                : ''
-                            }}
-                          </td>
-                          <td class="st-compras-ticket-acciones">
+                            </td>
+                          }
+                          <td class="compra-renglon__acciones">
                             <button
                               type="button"
                               class="st-boton st-boton--icono"
+                              title="Editar"
                               [attr.aria-label]="'Editar ' + nombreProducto(detail)"
                               (click)="abrirProducto(i)"
                             >
-                              <i class="pi pi-pencil"></i>
+                              <i class="pi pi-pencil" aria-hidden="true"></i>
                             </button>
                             <button
                               type="button"
                               class="st-boton st-boton--icono st-boton--texto-peligro"
+                              title="Quitar"
                               [attr.aria-label]="'Quitar ' + nombreProducto(detail)"
                               (click)="removeDetail(i)"
                             >
-                              <i class="pi pi-times"></i>
+                              <i class="pi pi-times" aria-hidden="true"></i>
                             </button>
                           </td>
                         </tr>
-                        @if (detail.controls.surtida.value) {
+                        @if (surtida) {
                           @for (f of reparto(detail, fila.costoPieza).filas; track f.sabor) {
                             @if (f.sabor.piezas) {
-                              <tr class="ticket-hija">
-                                <td></td>
-                                <td colspan="2">
-                                  <i class="pi pi-arrow-right"></i> {{ f.nombre }}
-                                  <span
-                                    class="ticket-estado"
-                                    [class.ticket-error]="f.estado.startsWith('Sube')"
-                                    [class.ticket-verde]="f.estado.startsWith('Baja')"
-                                    >{{ f.estado }}</span
-                                  >
+                              <tr class="compra-renglon compra-renglon--sabor">
+                                <td class="compra-renglon__producto">
+                                  {{ f.nombre }}
+                                  @if (f.sabor.variante_nueva) {
+                                    <span class="st-tabla__sub">Sabor nuevo</span>
+                                  }
                                 </td>
-                                <td class="st-tabla__num" data-titulo="Piezas">{{ f.sabor.piezas }}</td>
+                                <td data-titulo="Cantidad">
+                                  {{ f.sabor.piezas }} {{ f.sabor.piezas === 1 ? 'pieza' : 'piezas' }}
+                                </td>
                                 <td class="st-tabla__num" data-titulo="Importe">
                                   {{ f.importe | currency: 'MXN' : 'symbol-narrow' }}
                                 </td>
-                                <td></td>
-                                <td class="st-tabla__num" data-titulo="Costo pieza">
-                                  {{ fila.costoPieza | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}
+                                <td class="st-tabla__num" data-titulo="Costo por pieza">
+                                  {{ fila.costoPieza | currency: 'MXN' : 'symbol-narrow' }}
+                                  <span class="st-tabla__sub" [attr.data-cambio]="f.cambio.tipo">{{ textoCambio(f.cambio) }}</span>
+                                </td>
+                                <td class="st-tabla__num" data-titulo="Precio de venta">
+                                  <ng-container
+                                    [ngTemplateOutlet]="precio"
+                                    [ngTemplateOutletContext]="{ $implicit: comparacionSabor(f.sabor, fila.costoPieza), unidad: '' }"
+                                  />
                                 </td>
                                 <td></td>
                               </tr>
@@ -309,95 +368,96 @@
                   </table>
                 </div>
               }
-              <footer class="st-compras-ticket-pie">
-                <button class="st-boton st-boton--secundario" type="button" (click)="abrirProducto()">
-                  <i class="pi pi-plus" aria-hidden="true"></i>Agregar otro producto
-                </button>
-              </footer>
             </section>
+            <ng-template #precio let-c let-unidad="unidad">
+              {{ c.precio ? (c.precio | currency: 'MXN' : 'symbol-narrow') + unidad : 'Sin precio' }}
+              @if (c.sugerido === c.precio) {
+                <span class="st-tabla__sub">Sin cambio</span>
+              } @else {
+                <span class="st-tabla__sub compra-sugerido">Sugerido {{ c.sugerido | currency: 'MXN' : 'symbol-narrow' }}</span>
+              }
+            </ng-template>
           </div>
-          <aside class="st-compras-nueva__lateral" aria-label="Resumen de la compra">
-            <section class="st-compras-ticket-resumen">
-              <h2>{{ sinComprobante() ? 'Resumen de la compra' : 'Resumen del ticket' }}</h2>
-              <span class="st-ayuda"
-                >{{ proveedor() || 'Proveedor' }} ·
-                <span class="st-compras-ticket-folio">{{
-                  sinComprobante() ? 'Sin comprobante' : form.controls.folio_documento.value || 'Folio'
-                }}</span> ·
-                {{ form.controls.fecha_documento.value | date: 'd MMM y' : 'UTC' : 'es-MX' }}</span
-              >
-              <dl>
-                <div>
-                  <dt>Productos</dt>
-                  <dd>{{ conteo }}</dd>
-                </div>
-                <div>
-                  <dt>Subtotal</dt>
-                  <dd>{{ subtotal() | currency: 'MXN' : 'symbol-narrow' }}</dd>
-                </div>
-                @for (tipo of sinComprobante() ? [] : ['IEPS', 'IVA']; track tipo) {
-                  <div>
-                    <dt>{{ tipo }}</dt>
-                    <dd>{{ (tipo === 'IEPS' ? ieps() : iva()) | currency: 'MXN' : 'symbol-narrow' }}</dd>
-                  </div>
-                  @for (t of tipo === 'IEPS' ? desgloseIeps() : desgloseIva(); track t.tasa) {
-                    <div class="st-compras-ticket-tasas">
-                      <dt>
-                        {{ t.tasa }} % sobre {{ t.base | currency: 'MXN' : 'symbol-narrow' }} · {{ t.productos }}
-                        {{ t.productos === 1 ? 'producto' : 'productos' }}
-                      </dt>
-                      <dd>{{ t.monto | currency: 'MXN' : 'symbol-narrow' }}</dd>
-                    </div>
-                  }
-                  @if (tipo === 'IEPS' && desgloseIeps().length) {
-                    <div>
-                      <dt class="st-compras-ticket-ajuste">
-                        @if (form.controls.ajustar_ieps.value) {
-                          <label class="st-campo"
-                            >Importe IEPS del ticket<input
-                              class="st-control st-control--chico"
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              formControlName="ieps_ajustado"
-                            /><small class="st-ayuda"
-                              >La diferencia ({{ diferenciaIeps() | currency: 'MXN' : 'symbol-narrow' }}) se reparte
-                              entre los productos con IEPS.</small
-                            ></label
-                          >
-                        }
-                        <button type="button" class="st-compras-ticket-enlace" (click)="alternarAjusteIeps()">
-                          {{
-                            form.controls.ajustar_ieps.value ? 'Usar el IEPS calculado' : 'Ajustar importe del ticket'
-                          }}
-                        </button>
-                      </dt>
-                    </div>
-                  }
-                }
-              </dl>
-              <dl>
-                <div class="st-compras-ticket-capturado">
-                  <dt>Total capturado</dt>
-                  <dd>{{ total() | currency: 'MXN' : 'symbol-narrow' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ totalEtiqueta() }}</dt>
-                  <dd>{{ documento() > 0 ? (documento() | currency: 'MXN' : 'symbol-narrow') : '—' }}</dd>
-                </div>
-              </dl>
-            </section>
-            <section class="st-compras-ticket-cuadre" aria-label="Cuadre y guardar">
+
+          <aside class="st-tarjeta compra-resumen" aria-label="Resumen de la compra">
+            <h2 class="compra-titulo">Resumen</h2>
+            <dl>
               <div>
-                Diferencia
-                <strong [class.st-compras-ticket-exacto]="cuadra()">{{
-                  documento() > 0
-                    ? (diferencia() < 0 ? '−' : diferencia() > 0 ? '+' : '') +
-                      (abs(diferencia()) | currency: 'MXN' : 'symbol-narrow')
-                    : '—'
-                }}</strong>
+                <dt>Importe de productos</dt>
+                <dd>{{ subtotal() | currency: 'MXN' : 'symbol-narrow' }}</dd>
               </div>
-              <p aria-live="polite">
+              @if (!sinComprobante()) {
+                <div [class.compra-resumen__incluido]="ticket().iepsIncluido">
+                  <dt>
+                    IEPS<small>{{ notaImpuesto(ieps(), ticket().iepsIncluido) }}</small>
+                  </dt>
+                  <dd>{{ ieps() && !ticket().iepsIncluido ? '+ ' : '' }}{{ ieps() | currency: 'MXN' : 'symbol-narrow' }}</dd>
+                </div>
+                @if (desgloseIeps().length && !ticket().iepsIncluido) {
+                  <div class="compra-resumen__ajuste">
+                    @if (form.controls.ajustar_ieps.value) {
+                      <label class="st-campo"
+                        >IEPS que dice el ticket<input
+                          class="st-control st-control--chico"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          formControlName="ieps_ajustado"
+                        /><small class="st-ayuda"
+                          >La diferencia ({{ diferenciaIeps() | currency: 'MXN' : 'symbol-narrow' }}) se reparte entre los
+                          productos con IEPS.</small
+                        ></label
+                      >
+                    }
+                    <button type="button" class="compra-enlace" (click)="alternarAjusteIeps()">
+                      {{ form.controls.ajustar_ieps.value ? 'Usar el IEPS calculado' : 'Ajustar IEPS' }}
+                    </button>
+                  </div>
+                }
+                <div [class.compra-resumen__incluido]="ticket().ivaIncluido">
+                  <dt>
+                    IVA<small>{{ notaImpuesto(iva(), ticket().ivaIncluido) }}</small>
+                  </dt>
+                  <dd>{{ iva() && !ticket().ivaIncluido ? '+ ' : '' }}{{ iva() | currency: 'MXN' : 'symbol-narrow' }}</dd>
+                </div>
+              }
+            </dl>
+            @if (!sinComprobante() && details.length) {
+              <details class="compra-opcional">
+                <summary>Impuestos por tasa</summary>
+                <dl>
+                  @for (grupo of [desgloseIeps(), desgloseIva()]; track $index) {
+                    @for (t of grupo; track t.tasa) {
+                      <div>
+                        <dt>
+                          {{ grupo === desgloseIeps() ? 'IEPS' : 'IVA' }} {{ t.tasa }} % sobre
+                          {{ t.base | currency: 'MXN' : 'symbol-narrow' }} · {{ t.productos }}
+                          {{ t.productos === 1 ? 'producto' : 'productos' }}
+                        </dt>
+                        <dd>{{ t.monto | currency: 'MXN' : 'symbol-narrow' }}</dd>
+                      </div>
+                    }
+                  }
+                </dl>
+              </details>
+            }
+            <dl class="compra-resumen__totales">
+              <div class="compra-resumen__capturado">
+                <dt>Total capturado</dt>
+                <dd>{{ total() | currency: 'MXN' : 'symbol-narrow' }}</dd>
+              </div>
+              <div>
+                <dt>{{ totalEtiqueta() }}</dt>
+                <dd>{{ documento() > 0 ? (documento() | currency: 'MXN' : 'symbol-narrow') : '—' }}</dd>
+              </div>
+            </dl>
+            <div
+              class="compra-cuadre"
+              role="status"
+              [class.compra-cuadre--exacto]="cuadra()"
+              [class.compra-cuadre--falta]="documento() > 0 && details.length && !cuadra()"
+            >
+              <span>
                 @if (documento() <= 0) {
                   {{ sinComprobante() ? 'Captura el total pagado.' : 'Captura el total del ticket.' }}
                 } @else if (!details.length) {
@@ -409,30 +469,33 @@
                 } @else {
                   Sobran {{ diferencia() | currency: 'MXN' : 'symbol-narrow' }}.
                 }
-              </p>
+              </span>
               @if (sugerencia() !== null) {
-                <button type="button" class="st-compras-ticket-enlace" (click)="aplicarSugerencia()">
+                <button type="button" class="compra-enlace" (click)="aplicarSugerencia()">
                   Ajustar el IEPS a {{ sugerencia() | currency: 'MXN' : 'symbol-narrow' }} para cuadrar
                 </button>
               }
-              @if (error()) {
-                <p role="alert">{{ error() }}</p>
-              }
-              @if (cuadra() && form.invalid) {
-                <p>Revisa los datos de la compra.</p>
-              }
-              @if (iepsInvalido()) {
-                <p>El ajuste deja un producto con IEPS negativo.</p>
-              }
-              <button
-                class="st-boton st-boton--claro st-boton--bloque"
-                type="submit"
-                [disabled]="saving() || !cuadra() || form.invalid || iepsInvalido()"
-              >
-                {{ saving() ? 'Guardando…' : 'Guardar compra' }}
-              </button>
-              <small>Se guarda solo cuando cuadra con {{ sinComprobante() ? 'lo pagado' : 'el ticket' }}. La mercancía entra al stock de la sucursal.</small>
-            </section>
+            </div>
+            @if (error()) {
+              <p class="st-aviso st-aviso--guinda" role="alert">{{ error() }}</p>
+            }
+            @if (cuadra() && form.invalid) {
+              <p class="compra-error">Revisa los datos de la compra.</p>
+            }
+            @if (iepsInvalido()) {
+              <p class="compra-error">El ajuste deja un producto con IEPS negativo.</p>
+            }
+            <button
+              class="st-boton st-boton--primario st-boton--bloque compra-guardar"
+              type="submit"
+              [disabled]="saving() || !cuadra() || form.invalid || iepsInvalido()"
+            >
+              {{ saving() ? 'Guardando…' : 'Guardar compra' }}
+            </button>
+            <span class="st-ayuda"
+              >Los productos entran al inventario de {{ sucursalNombre() }}. Los precios cambian después, en Validar
+              costos.</span
+            >
           </aside>
         </form>
         <app-ventana-compra
@@ -471,216 +534,306 @@
         <app-ventana-compra
           [abierta]="ventana() === 'producto'"
           [sistema]="true"
-          [ancho]="880"
+          [ancho]="940"
           [titulo]="productoIndex() === null ? 'Agregar producto' : 'Editar producto'"
-          [subtitulo]="sinComprobante() ? 'Captura lo que pagaste.' : 'Captúralo como viene en el ticket.'"
+          [subtitulo]="(proveedor() || 'Sin proveedor') + ' · ' + (sinComprobante() ? 'sin comprobante' : form.controls.folio_documento.value || 'sin folio')"
           (cerrar)="cerrarVentana()"
         >
           @if (ventana() === 'producto') {
             @let d = borrador.getRawValue();
             @let calculo = calculoBorrador();
-            <div class="st-ventana-form" [class.ticket-sin-impuestos]="sinComprobante()" [formGroup]="borrador">
-              @if (d.producto_nuevo) {
-                <div class="st-compras-con-accion ticket-nuevo">
-                  <label class="st-campo"
-                    >Nombre del producto<input class="st-control" formControlName="nombre_producto_nuevo"
-                  /></label>
-                  <label class="st-campo"
-                    >Código de barras<input
-                      class="st-control"
-                      formControlName="codigo_barras_nuevo"
-                      placeholder="Opcional"
-                  /></label>
-                  <label class="st-campo"
-                    >Se vende por<select class="st-control" formControlName="venta_por" (change)="cambiarVentaPor()">
-                      @for (forma of formasVenta; track forma.valor) {
-                        <option [value]="forma.valor">{{ forma.texto }}</option>
-                      }
-                    </select></label
-                  >
-                  <button class="st-boton st-boton--secundario" type="button" (click)="selectProduct('')">
-                    Elegir existente
-                  </button>
-                </div>
-                <small class="st-ayuda">Se crea sin precio de venta al guardar la compra.</small>
-              } @else {
-                <div class="st-compras-con-accion">
-                  <label class="st-campo"
-                    >Producto<p-select
-                      appendTo="self"
-                      formControlName="producto_negocio_id"
-                      [options]="productOptions()"
-                      [group]="true"
-                      optionGroupLabel="label"
-                      optionGroupChildren="items"
-                      optionLabel="nombre"
-                      optionValue="id"
-                      [filter]="true"
-                      filterBy="nombre,sku,codigo_barras"
-                      [virtualScroll]="true"
-                      [virtualScrollItemSize]="38"
-                      scrollHeight="16rem"
-                      emptyFilterMessage="Sin coincidencias"
-                      [placeholder]="
-                        form.controls.proveedor_id.value ? 'Escanea o busca un producto' : 'Elige primero un proveedor'
-                      "
-                      (onChange)="selectProduct($event.value)"
-                  /></label>
-                  <button type="button" class="st-boton st-boton--secundario" (click)="selectProduct('', true)">
-                    <i class="pi pi-plus" aria-hidden="true"></i>Nuevo
-                  </button>
-                </div>
-                @if (productoElegido && !productoElegido.del_proveedor) {
-                  <small class="st-ayuda">Se ligará a este proveedor al guardar.</small>
-                }
-              }
-              <div class="ticket-importes" [class.ticket-importes--granel]="esGranel(d.venta_por)">
-                <!-- A granel solo aparece si el negocio no tiene ninguna unidad, para poder crearla. -->
-                @if (!esGranel(d.venta_por) || !d.unidad_medida_id) {
-                  <div class="st-compras-con-accion">
-                    <label class="st-campo"
-                      >Unidad<select class="st-control" formControlName="unidad_medida_id">
-                        <option value="">Selecciona</option>
-                        @for (u of unitOptions(); track u.id) {
-                          <option [value]="u.id">{{ esGranel(d.venta_por) ? u.nombre : u.etiqueta }}</option>
-                        }
-                      </select></label
-                    >
-                    <button
-                      *appPuede="P.catalogoGestionar"
-                      class="st-boton st-boton--secundario st-compras-boton-cuadro"
-                      type="button"
-                      aria-label="Nueva unidad de empaque"
-                      (click)="startUnit()"
-                    >
-                      <i class="pi pi-plus" aria-hidden="true"></i>
-                    </button>
-                  </div>
-                }
-                @if (!esGranel(d.venta_por)) {
-                  <label class="st-campo"
-                    >Empaques<input class="st-control" type="number" min="1" formControlName="cantidad_empaques"
-                  /></label>
-                }
-                @if (esGranel(d.venta_por)) {
-                  <label class="st-campo"
-                    >{{ unidadesVenta(d.venta_por) }} recibidos<input
-                      class="st-control"
-                      type="number"
-                      min="0.001"
-                      step="0.001"
-                      placeholder="Ej. 48.5"
-                      formControlName="cantidad_recibida"
-                  /></label>
-                }
-                <div class="st-compras-ticket-precio">
-                  @if (d.por_precio) {
-                    <label class="st-campo"
-                      >Precio por {{ esGranel(d.venta_por) ? d.venta_por.toLowerCase() : 'empaque' }}<input
-                        class="st-control"
-                        type="number"
-                        [attr.min]="esGranel(d.venta_por) ? 0.0001 : 0.01"
-                        [attr.step]="esGranel(d.venta_por) ? 0.0001 : 0.01"
-                        formControlName="costo_empaque"
-                    /></label>
-                    <small class="st-ayuda"
-                      >Importe del renglón {{ bruto(borrador) | currency: 'MXN' : 'symbol-narrow' }}.</small
-                    >
+            @let c = comparacionBorrador();
+            @let unidadVenta = esGranel(d.venta_por) ? simboloVenta(d.venta_por) : 'pieza';
+            <div class="compra-ventana" [formGroup]="borrador">
+              <div class="compra-ventana__columnas">
+                <div class="compra-ventana__captura">
+                  @if (d.producto_nuevo) {
+                    <div class="compra-producto-nuevo">
+                      <label class="st-campo"
+                        >Nombre del producto nuevo<input class="st-control" formControlName="nombre_producto_nuevo"
+                      /></label>
+                      <label class="st-campo"
+                        >Código de barras<input
+                          class="st-control st-control--mono"
+                          formControlName="codigo_barras_nuevo"
+                          placeholder="Opcional"
+                      /></label>
+                      <label class="st-campo"
+                        >Se vende por<select class="st-control" formControlName="venta_por" (change)="cambiarVentaPor()">
+                          @for (forma of formasVenta; track forma.valor) {
+                            <option [value]="forma.valor">{{ forma.texto }}</option>
+                          }
+                        </select></label
+                      >
+                      <button class="compra-enlace compra-enlace--campo" type="button" (click)="selectProduct('')">
+                        Elegir del catálogo
+                      </button>
+                    </div>
                   } @else {
-                    <label class="st-campo"
-                      >Importe del renglón<input
-                        class="st-control"
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        formControlName="importe_renglon"
-                    /></label>
-                    <small class="st-ayuda">
-                      @if (esGranel(d.venta_por) && d.importe_renglon && d.cantidad_recibida) {
+                    <div class="compra-campo-accion">
+                      <span class="compra-campo-accion__cabeza">
+                        <label for="compra-producto">Producto</label>
+                        <button type="button" class="compra-enlace" (click)="selectProduct('', true)">Producto nuevo</button>
+                      </span>
+                      <span class="st-campo">
+                        <p-select
+                          inputId="compra-producto"
+                          appendTo="self"
+                          formControlName="producto_negocio_id"
+                          [options]="productOptions()"
+                          [group]="true"
+                          optionGroupLabel="label"
+                          optionGroupChildren="items"
+                          optionLabel="nombre"
+                          optionValue="id"
+                          [filter]="true"
+                          filterBy="nombre,sku,codigo_barras"
+                          [virtualScroll]="true"
+                          [virtualScrollItemSize]="38"
+                          scrollHeight="16rem"
+                          emptyFilterMessage="Sin coincidencias"
+                          [placeholder]="
+                            form.controls.proveedor_id.value
+                              ? 'Escanea o busca por nombre o código'
+                              : 'Elige primero un proveedor'
+                          "
+                          (onChange)="selectProduct($event.value)"
+                        />
+                      </span>
+                      @if (productoElegido && !productoElegido.del_proveedor) {
+                        <small class="st-ayuda">Se ligará a este proveedor al guardar.</small>
+                      }
+                    </div>
+                  }
+                  <div>
+                    <div class="compra-importes" [class.compra-importes--granel]="esGranel(d.venta_por)">
+                      <!-- A granel solo aparece si el negocio no tiene ninguna unidad, para poder crearla. -->
+                      @if (!esGranel(d.venta_por) || !d.unidad_medida_id) {
+                        <div class="compra-campo-accion">
+                          <span class="compra-campo-accion__cabeza">
+                            <label for="compra-unidad">Viene en</label>
+                            <button *appPuede="P.catalogoGestionar" class="compra-enlace" type="button" (click)="startUnit()">
+                              Nueva unidad
+                            </button>
+                          </span>
+                          <select id="compra-unidad" class="st-control" formControlName="unidad_medida_id">
+                            <option value="">Selecciona</option>
+                            @for (u of unitOptions(); track u.id) {
+                              <option [value]="u.id">{{ esGranel(d.venta_por) ? u.nombre : u.etiqueta }}</option>
+                            }
+                          </select>
+                        </div>
+                      }
+                      @if (esGranel(d.venta_por)) {
+                        <label class="st-campo"
+                          >{{ unidadesVenta(d.venta_por) }} recibidos<input
+                            class="st-control"
+                            type="number"
+                            min="0.001"
+                            step="0.001"
+                            placeholder="Ej. 48.5"
+                            formControlName="cantidad_recibida"
+                        /></label>
+                      } @else {
+                        <label class="st-campo"
+                          >Cantidad<input class="st-control" type="number" min="1" formControlName="cantidad_empaques"
+                        /></label>
+                      }
+                      @if (d.por_precio) {
+                        <label class="st-campo"
+                          >Precio por {{ esGranel(d.venta_por) ? d.venta_por.toLowerCase() : 'empaque' }}<input
+                            class="st-control"
+                            type="number"
+                            [attr.min]="esGranel(d.venta_por) ? 0.0001 : 0.01"
+                            [attr.step]="esGranel(d.venta_por) ? 0.0001 : 0.01"
+                            formControlName="costo_empaque"
+                        /></label>
+                      } @else {
+                        <label class="st-campo"
+                          >Importe del renglón<input
+                            class="st-control"
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            formControlName="importe_renglon"
+                        /></label>
+                      }
+                      <label class="st-campo"
+                        >Descuento<input class="st-control" type="number" min="0" step="0.01" formControlName="descuento"
+                      /></label>
+                    </div>
+                    <p class="st-ayuda compra-modo">
+                      @if (d.por_precio) {
+                        Importe del renglón {{ bruto(borrador) | currency: 'MXN' : 'symbol-narrow' }}.
+                      } @else if (esGranel(d.venta_por) && d.importe_renglon && d.cantidad_recibida) {
                         Sale a
-                        {{ d.importe_renglon / d.cantidad_recibida | currency: 'MXN' : 'symbol-narrow' : '1.4-4' }} por
+                        {{ d.importe_renglon / d.cantidad_recibida | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }} por
                         {{ simboloVenta(d.venta_por) }}.
                       } @else if (!esGranel(d.venta_por) && d.importe_renglon && d.cantidad_empaques > 0) {
                         Sale a
-                        {{ d.importe_renglon / d.cantidad_empaques | currency: 'MXN' : 'symbol-narrow' : '1.4-4' }} por
+                        {{ d.importe_renglon / d.cantidad_empaques | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }} por
                         empaque.
                       } @else {
                         Escribe lo que {{ sinComprobante() ? 'pagaste' : 'cobra el ticket' }} por todo el renglón.
                       }
-                    </small>
-                  }
-                  <button type="button" class="st-compras-ticket-enlace" (click)="cambiarModo()">
-                    {{
-                      d.por_precio
-                        ? 'Capturar importe del renglón'
-                        : 'Capturar precio por ' + (esGranel(d.venta_por) ? d.venta_por.toLowerCase() : 'empaque')
-                    }}
-                  </button>
-                </div>
-                <label class="st-campo"
-                  >Descuento<input class="st-control" type="number" min="0" step="0.01" formControlName="descuento"
-                /></label>
-              </div>
-              @if (!sinComprobante()) {
-                <div class="st-compras-impuestos">
-                  <div class="st-compras-impuesto" [class.st-compras-impuesto--activo]="d.aplica_ieps">
-                    <label class="st-casilla"><input type="checkbox" formControlName="aplica_ieps" /> Aplica IEPS</label>
-                    @if (d.aplica_ieps) {
-                      <label class="st-compras-impuesto__tasa"
-                        >Tasa<select
-                          class="st-control st-control--chico"
-                          formControlName="tasa_ieps"
-                          [attr.aria-label]="'Tasa de IEPS del producto '"
-                        >
-                          @for (tasa of tasasIeps; track tasa) {
-                            <option [ngValue]="tasa">{{ tasa }} %</option>
-                          }
-                        </select></label
-                      >
-                      <span class="st-compras-impuesto__monto"
-                        >IEPS de este producto
-                        <strong>{{ calculo.ieps | currency: 'MXN' : 'symbol-narrow' }}</strong></span
-                      >
-                    } @else {
-                      <span class="st-compras-impuesto__monto st-compras-impuesto__monto--nota"
-                        >Sin IEPS: no se le suma al costo.</span
-                      >
-                    }
+                      <button type="button" class="compra-enlace" (click)="cambiarModo()">
+                        {{
+                          d.por_precio
+                            ? 'Capturar importe del renglón'
+                            : 'Capturar precio por ' + (esGranel(d.venta_por) ? d.venta_por.toLowerCase() : 'empaque')
+                        }}
+                      </button>
+                    </p>
                   </div>
-                  <div class="st-compras-impuesto">
-                    <label class="st-compras-impuesto__tasa st-compras-impuesto__tasa--fuerte"
-                      >IVA<select
-                        class="st-control st-control--chico"
-                        formControlName="tasa_iva"
-                        [attr.aria-label]="'IVA del producto '"
-                      >
-                        @for (tasa of tasasIva; track tasa) {
-                          <option [ngValue]="tasa">{{ tasa }} %</option>
+                  @if (!sinComprobante()) {
+                    <div class="compra-dos">
+                      <label class="st-campo"
+                        >IVA<select class="st-control" formControlName="tasa_iva">
+                          <option [ngValue]="16">16 %</option>
+                          <option [ngValue]="0">0 % (alimentos)</option>
+                        </select>
+                        @if (calculo.tasaIva) {
+                          <small class="st-ayuda"
+                            >{{ ticket().ivaIncluido ? 'Ya incluido' : 'Se suma' }}:
+                            {{ calculo.iva | currency: 'MXN' : 'symbol-narrow' }}</small
+                          >
                         }
-                      </select></label
-                    >
-                    @if (Number(d.tasa_iva) > 0) {
-                      <span class="st-compras-impuesto__monto"
-                        >IVA de este producto <strong>{{ calculo.iva | currency: 'MXN' : 'symbol-narrow' }}</strong></span
-                      >
-                    } @else {
-                      <span class="st-compras-impuesto__monto st-compras-impuesto__monto--nota"
-                        >IVA 0 %: no se le suma al costo.</span
-                      >
-                    }
-                  </div>
+                      </label>
+                      <label class="st-campo"
+                        >IEPS<select
+                          class="st-control"
+                          name="ieps"
+                          [ngModelOptions]="{ standalone: true }"
+                          [ngModel]="iepsElegido()"
+                          (ngModelChange)="elegirIeps($event)"
+                        >
+                          <option [ngValue]="0">No lleva</option>
+                          @for (tasa of tasasIeps; track tasa) {
+                            <option [ngValue]="tasa">{{ tasa }} %{{ tasa === 8 ? ' (botanas y dulces)' : '' }}</option>
+                            @if (tasa === 8) {
+                              <option ngValue="cuota">Refresco (cuota por litro)</option>
+                            }
+                          }
+                        </select>
+                        @if (d.ieps_cuota) {
+                          <small class="st-ayuda">Ya va en el importe</small>
+                        } @else if (calculo.tasaIeps) {
+                          <small class="st-ayuda"
+                            >{{ ticket().iepsIncluido ? 'Ya incluido' : 'Se suma' }}:
+                            {{ calculo.ieps | currency: 'MXN' : 'symbol-narrow' }}</small
+                          >
+                        }
+                      </label>
+                    </div>
+                  }
+                  <details
+                    class="compra-opcional"
+                    [open]="!!(d.numero_lote || d.fecha_caducidad || d.piezas_danadas || d.piezas_faltantes)"
+                  >
+                    <summary>
+                      {{ esGranel(d.venta_por) ? 'Lote y caducidad' : 'Lote, caducidad, dañadas y faltantes' }}
+                    </summary>
+                    <div class="compra-importes compra-importes--iguales">
+                      <label class="st-campo">Lote<input class="st-control" formControlName="numero_lote" /></label>
+                      <label class="st-campo"
+                        >Caducidad<input class="st-control" type="date" formControlName="fecha_caducidad"
+                      /></label>
+                      @if (!esGranel(d.venta_por)) {
+                        <label class="st-campo"
+                          >Dañadas<input class="st-control" type="number" min="0" formControlName="piezas_danadas"
+                        /></label>
+                        <label class="st-campo"
+                          >Faltantes<input class="st-control" type="number" min="0" formControlName="piezas_faltantes"
+                        /></label>
+                      }
+                    </div>
+                  </details>
                 </div>
-              }
+                @if (!d.surtida) {
+                  <section class="compra-pieza" [attr.aria-label]="'Costo y precio por ' + unidadVenta">
+                    <div class="compra-pieza__cabeza">
+                      <h3>Por {{ unidadVenta }}</h3>
+                      <span class="st-ayuda ticket-entrada">
+                        @if (calculo.piezas > 0) {
+                          {{ calculo.piezas === 1 ? 'Entra' : 'Entran' }}
+                          {{
+                            esGranel(d.venta_por)
+                              ? textoCantidad(calculo.piezas, d.venta_por)
+                              : calculo.piezas + (calculo.piezas === 1 ? ' pieza' : ' piezas')
+                          }}
+                        }
+                      </span>
+                    </div>
+                    <table>
+                      <thead>
+                        <tr>
+                          <td></td>
+                          <th scope="col">Antes</th>
+                          <th scope="col">Ahora</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <th scope="row">Costo</th>
+                          <td>{{ c.anterior ? (c.anterior | currency: 'MXN' : 'symbol-narrow') : '—' }}</td>
+                          <td>
+                            <strong>{{ c.costo ? (c.costo | currency: 'MXN' : 'symbol-narrow') : '—' }}</strong>
+                          </td>
+                        </tr>
+                        <tr>
+                          <th scope="row">Precio</th>
+                          <td>{{ c.precio ? (c.precio | currency: 'MXN' : 'symbol-narrow') : '—' }}</td>
+                          <td>
+                            <strong class="compra-sugerido">{{
+                              c.sugerido ? (c.sugerido | currency: 'MXN' : 'symbol-narrow') : '—'
+                            }}</strong>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <strong class="compra-pieza__cambio" [attr.data-cambio]="c.costo ? c.cambio.tipo : null" role="status">{{
+                      !c.costo
+                        ? 'Escribe el importe para comparar'
+                        : c.cambio.tipo === 'nuevo'
+                          ? 'Primer costo'
+                          : 'El costo ' + textoCambio(c.cambio).charAt(0).toLowerCase() + textoCambio(c.cambio).slice(1)
+                    }}</strong>
+                    @if (alertaCosto()) {
+                      <ng-container [ngTemplateOutlet]="confirmarCambio" />
+                    }
+                    @if (c.costo) {
+                      <span class="st-ayuda">{{
+                        c.sugerido !== c.precio
+                          ? 'El precio de la derecha es una sugerencia. Se cambia al validar.'
+                          : 'El precio de venta se queda igual.'
+                      }}</span>
+                    }
+                  </section>
+                }
+              </div>
+              <ng-template #confirmarCambio>
+                <div class="compra-alerta" role="alert">
+                  <span>Cambió {{ avisoPorcentaje() }} % o más. Revisa cantidad, empaque e importe.</span>
+                  <label class="compra-opcion"
+                    ><input
+                      #correcto
+                      type="checkbox"
+                      [checked]="costoConfirmado()"
+                      (change)="confirmarCosto(correcto.checked)"
+                    />El costo es correcto</label
+                  >
+                </div>
+              </ng-template>
 
               @if (productoElegido?.familia_producto_id) {
-                <label class="st-casilla ticket-caja"
+                <label class="compra-opcion compra-caja"
                   ><input type="checkbox" formControlName="surtida" (change)="activarCaja()" />Caja surtida: repartir
                   entre los sabores de {{ productoElegido?.familia_nombre }}</label
                 >
               }
               @if (d.surtida && d.familia) {
                 @let rep = reparto(borrador, calculo.costoPieza);
-                <div class="ticket-reparto">
+                <div class="compra-reparto">
                   <p>
                     {{ d.familia.familia.nombre }} · {{ selectedUnit(borrador)?.nombre }} × {{ d.cantidad_empaques }} =
                     {{ rep.esperadas }} piezas · {{ calculo.subtotal | currency: 'MXN' : 'symbol-narrow' }} ·
@@ -688,7 +841,7 @@
                     pieza antes de impuestos
                   </p>
                   <div class="st-tabla-desplazable">
-                    <table class="st-tabla st-compras-ticket-productos">
+                    <table class="st-tabla compra-sabores">
                       <thead>
                         <tr>
                           <th>Variante</th>
@@ -704,7 +857,7 @@
                           @if (v.variante_nueva; as nueva) {
                             <tr>
                               <td colspan="5">
-                                <div class="ticket-sabor">
+                                <div class="compra-sabor">
                                   @for (a of nueva.atributos; track a.nombre) {
                                     <label class="st-campo"
                                       >{{ a.nombre
@@ -749,7 +902,7 @@
                             <td>{{ f.nombre }}</td>
                             <td data-titulo="Piezas">
                               <input
-                                class="st-control st-control--chico ticket-piezas"
+                                class="st-control st-control--chico compra-sabores__piezas"
                                 type="number"
                                 min="0"
                                 [attr.aria-label]="'Piezas ' + f.nombre"
@@ -764,10 +917,7 @@
                               {{ v.anterior ? (v.anterior | currency: 'MXN' : 'symbol-narrow') : '—' }}
                             </td>
                             <td>
-                              <span
-                                class="ticket-estado"
-                                [class.ticket-error]="f.estado.startsWith('Sube')"
-                                [class.ticket-verde]="f.estado.startsWith('Baja')"
+                              <span [attr.data-cambio]="v.variante_nueva ? null : f.cambio.tipo"
                                 >{{ f.estado }}</span
                               >
                             </td>
@@ -785,12 +935,12 @@
                       + Agregar sabor nuevo
                     </button>
                   }
-                  <div class="ticket-entrada">
+                  <div class="compra-reparto__pie">
                     <span
                       >Esperadas {{ rep.esperadas }} · Repartidas {{ rep.repartidas }} · Pendientes
                       {{ rep.pendientes }}</span
                     >
-                    <strong [class.ticket-error]="rep.pendientes !== 0">{{
+                    <strong [class.compra-error]="rep.pendientes !== 0">{{
                       rep.pendientes === 0
                         ? 'Reparto completo'
                         : rep.pendientes > 0
@@ -798,56 +948,16 @@
                           : 'Sobran ' + -rep.pendientes
                     }}</strong>
                   </div>
+                  @if (alertaCosto()) {
+                    <ng-container [ngTemplateOutlet]="confirmarCambio" />
+                  }
                 </div>
               }
-              <div class="ticket-entrada">
-                @if (esGranel(d.venta_por)) {
-                  Entran {{ textoCantidad(calculo.piezas, d.venta_por) }} · costo por {{ simboloVenta(d.venta_por) }}
-                } @else {
-                  {{ calculo.piezas === 1 ? 'Entra 1 pieza' : 'Entran ' + calculo.piezas + ' piezas' }} · costo por pieza
-                }
-                {{ calculo.costoPieza | currency: 'MXN' : 'symbol-narrow' : '1.4-4' }}
-                @if (!d.surtida && productoElegido?.costo_vigente; as anterior) {
-                  @if (calculo.costoPieza) {
-                    <span [class.ticket-error]="calculo.costoPieza > anterior"
-                      >Costo anterior {{ anterior | currency: 'MXN' : 'symbol-narrow' }} ·
-                      {{
-                        calculo.costoPieza === anterior
-                          ? 'igual'
-                          : (calculo.costoPieza > anterior ? 'sube ' : 'baja ') +
-                            (abs(calculo.costoPieza - anterior) | currency: 'MXN' : 'symbol-narrow')
-                      }}</span
-                    >
-                  }
-                }
-              </div>
-              <details
-                class="st-compras-opcional"
-                [open]="!!(d.numero_lote || d.fecha_caducidad || d.piezas_danadas || d.piezas_faltantes)"
-              >
-                <summary>
-                  {{ esGranel(d.venta_por) ? 'Lote y caducidad (opcional)' : 'Lote, caducidad, dañadas y faltantes (opcional)' }}
-                </summary>
-                <div class="ticket-importes">
-                  <label class="st-campo">Lote<input class="st-control" formControlName="numero_lote" /></label>
-                  <label class="st-campo"
-                    >Caducidad<input class="st-control" type="date" formControlName="fecha_caducidad"
-                  /></label>
-                  @if (!esGranel(d.venta_por)) {
-                    <label class="st-campo"
-                      >Dañadas<input class="st-control" type="number" min="0" formControlName="piezas_danadas"
-                    /></label>
-                    <label class="st-campo"
-                      >Faltantes<input class="st-control" type="number" min="0" formControlName="piezas_faltantes"
-                    /></label>
-                  }
-                </div>
-              </details>
             </div>
           }
-          <div pie class="st-ventana-botones ticket-botones">
+          <div pie class="st-ventana-botones compra-botones">
             @let bloqueo = ventana() === 'producto' ? motivoBloqueo() : '';
-            <span role="status" class="ticket-error">{{ bloqueo }}</span>
+            <span role="status" class="compra-error">{{ bloqueo }}</span>
             <button type="button" class="st-boton st-boton--secundario" (click)="cerrarVentana()">Cancelar</button>
             @if (productoIndex() === null) {
               <button
@@ -891,7 +1001,7 @@
               }
             </div>
             <label class="st-campo">Nombre<input pInputText formControlName="nombre" /></label>
-            <div class="st-compras-rejilla">
+            <div class="compra-dos">
               <label class="st-campo">Símbolo<input pInputText formControlName="simbolo" /></label>
               <label class="st-campo"
                 >Piezas por empaque<input pInputText type="number" min="1" formControlName="factor_a_base"

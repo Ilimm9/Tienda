@@ -42,7 +42,8 @@ func TasaValida(tipo string, tasa float64) bool {
 }
 
 // CostoFinal es el costo por pieza buena, o por kilo, litro o metro recibido, con impuestos que entra al inventario y a la propuesta.
-// Renglón con impuestos propios: (subtotal + IEPS + IVA) ÷ piezas buenas.
+// Renglón con impuestos propios: (subtotal + los impuestos que se suman) ÷ piezas buenas.
+// Lo que ya viene en el importe no se suma otra vez.
 // Compra anterior: los impuestos de la compra se prorratean por subtotal, como siempre.
 func CostoFinal(compra CompraProveedor, detalle CompraProveedorDetalle) float64 {
 	entrada := detalle.Entrada()
@@ -50,7 +51,7 @@ func CostoFinal(compra CompraProveedor, detalle CompraProveedorDetalle) float64 
 		return 0
 	}
 	if detalle.ImpuestosPorRenglon {
-		return Money4((detalle.Subtotal + detalle.IEPS + detalle.IVA) / entrada.Stock())
+		return Money4((detalle.Subtotal + compra.ImpuestosTicket().Sumados(detalle)) / entrada.Stock())
 	}
 	prorrateo := 0.0
 	if compra.Subtotal > 0 {
@@ -59,16 +60,61 @@ func CostoFinal(compra CompraProveedor, detalle CompraProveedorDetalle) float64 
 	return Money4((detalle.Subtotal + prorrateo) / entrada.Stock())
 }
 
+// ImpuestosTicket dice qué impuestos ya vienen en los importes del ticket.
+type ImpuestosTicket struct{ IVAIncluido, IEPSIncluido bool }
+
+func (c CompraProveedor) ImpuestosTicket() ImpuestosTicket {
+	return ImpuestosTicket{IVAIncluido: c.IVAIncluido, IEPSIncluido: c.IEPSIncluido}
+}
+
+// Sumados es la parte de los impuestos del renglón que se agrega a su importe.
+func (t ImpuestosTicket) Sumados(d CompraProveedorDetalle) float64 {
+	suma := 0.0
+	if !t.IEPSIncluido {
+		suma += d.IEPS
+	}
+	if !t.IVAIncluido {
+		suma += d.IVA
+	}
+	return suma
+}
+
+// ieps es el del renglón: aparte es importe por tasa; incluido se separa del importe sin IVA.
+func (t ImpuestosTicket) ieps(d CompraProveedorDetalle) float64 {
+	if !t.IEPSIncluido {
+		return Money(d.Subtotal * d.TasaIEPS)
+	}
+	sinIVA := d.Subtotal
+	if t.IVAIncluido {
+		sinIVA = d.Subtotal / (1 + d.TasaIVA)
+	}
+	return Money(sinIVA - sinIVA/(1+d.TasaIEPS))
+}
+
+func (t ImpuestosTicket) iva(d CompraProveedorDetalle) float64 {
+	if t.IVAIncluido {
+		return Money(d.Subtotal - d.Subtotal/(1+d.TasaIVA))
+	}
+	base := d.Subtotal
+	if !t.IEPSIncluido {
+		base += d.IEPS
+	}
+	return Money(base * d.TasaIVA)
+}
+
 // CalcularImpuestosRenglon llena IEPS e IVA de cada renglón con sus tasas. Si `iepsAjustado`
 // viene y difiere de la suma calculada, la diferencia se reparte entre los renglones con IEPS,
 // proporcional a su subtotal; el último absorbe los centavos para que la suma cuadre exacta.
-func CalcularImpuestosRenglon(detalles []CompraProveedorDetalle, iepsAjustado *float64) error {
+func CalcularImpuestosRenglon(detalles []CompraProveedorDetalle, ticket ImpuestosTicket, iepsAjustado *float64) error {
+	if ticket.IEPSIncluido && iepsAjustado != nil {
+		return errors.New("el IEPS ya viene en los importes; no se puede ajustar")
+	}
 	calculado := 0.0
 	baseIEPS := 0.0
 	ultimo := -1
 	for i := range detalles {
 		detalles[i].ImpuestosPorRenglon = true
-		detalles[i].IEPS = Money(detalles[i].Subtotal * detalles[i].TasaIEPS)
+		detalles[i].IEPS = ticket.ieps(detalles[i])
 		calculado += detalles[i].IEPS
 		if detalles[i].TasaIEPS > 0 {
 			baseIEPS += detalles[i].Subtotal
@@ -103,7 +149,7 @@ func CalcularImpuestosRenglon(detalles []CompraProveedorDetalle, iepsAjustado *f
 		}
 	}
 	for i := range detalles {
-		detalles[i].IVA = Money((detalles[i].Subtotal + detalles[i].IEPS) * detalles[i].TasaIVA)
+		detalles[i].IVA = ticket.iva(detalles[i])
 	}
 	return nil
 }

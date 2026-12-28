@@ -1,0 +1,48 @@
+<section class="st-pagina">
+  <div class="st-pagina__contenido">
+    <header class="st-encabezado">
+      <div class="st-encabezado__titulos">
+        <span class="st-encabezado__contexto">{{ contexto.negocio()?.nombre_comercial }}</span>
+        <h1 class="st-encabezado__titulo">Configuración</h1>
+      </div>
+    </header>
+
+    <div
+      class="config-pestanas"
+      role="tablist"
+      aria-label="Secciones de configuración"
+      (keydown.arrowRight)="mover($event, 1)"
+      (keydown.arrowLeft)="mover($event, -1)"
+    >
+      @for (pestana of pestanas(); track pestana.clave) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'config-tab-' + pestana.clave"
+          [attr.aria-controls]="'config-panel-' + pestana.clave"
+          [attr.aria-selected]="activa() === pestana.clave"
+          [attr.tabindex]="activa() === pestana.clave ? 0 : -1"
+          (click)="elegir(pestana.clave)"
+        >
+          {{ pestana.nombre }}
+        </button>
+      }
+    </div>
+
+    <!-- Los paneles no se destruyen: cambiar de pestaña conserva lo que falta guardar. -->
+    @for (pestana of pestanas(); track pestana.clave) {
+      <div
+        role="tabpanel"
+        [id]="'config-panel-' + pestana.clave"
+        [attr.aria-labelledby]="'config-tab-' + pestana.clave"
+        [hidden]="activa() !== pestana.clave"
+      >
+        @if (pestana.clave === 'precios') {
+          <app-configuracion-precios />
+        } @else {
+          <app-vistas />
+        }
+      </div>
+    }
+  </div>
+</section>

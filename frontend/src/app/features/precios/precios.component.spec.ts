@@ -2,7 +2,7 @@ import '@angular/common/locales/global/es-MX';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { ContextoService } from '../../contexto/contexto.service';
 import { PreciosComponent } from './precios.component';
@@ -23,6 +23,7 @@ describe('PreciosComponent', () => {
     pending: vi.fn(),
     authorize: vi.fn(() => of({})),
     authorizePurchase: vi.fn(() => of({})),
+    authorizeSelection: vi.fn(() => of({})),
     history: vi.fn(),
     adjust: vi.fn(),
   };
@@ -74,8 +75,8 @@ describe('PreciosComponent', () => {
     const component = (await crear([propuesta('a', 'c1'), propuesta('b', 'c1')])).componentInstance;
     component.validarTicket(component.gruposVisibles()[0]);
     expect(service.authorizePurchase).toHaveBeenCalledWith('negocio-1', 'c1', [
-      { propuesta_id: 'a', costo: 25.0558, margen: 0.3, precio_venta: 33 },
-      { propuesta_id: 'b', costo: 25.0558, margen: 0.3, precio_venta: 33 },
+      { propuesta_id: 'a', costo: 25.0558, precio_venta: 33 },
+      { propuesta_id: 'b', costo: 25.0558, precio_venta: 33 },
     ]);
     expect(component.renglones().length).toBe(0);
   });
@@ -86,6 +87,41 @@ describe('PreciosComponent', () => {
     component.margenMasivo.set(10);
     component.aplicarMargen();
     expect(component.renglones().map((r) => r.precio)).toEqual([33, 22]);
+  });
+
+  it('valida la selección de varios tickets en una sola petición', async () => {
+    const component = (await crear([propuesta('a', 'c1'), propuesta('b', 'c2')])).componentInstance;
+    component.renglones().forEach((r) => component.alternarRenglon(r, true));
+    component.validarSeleccionados();
+    expect(service.authorizeSelection).toHaveBeenCalledWith('negocio-1', [
+      { propuesta_id: 'a', costo: 25.0558, precio_venta: 33 },
+      { propuesta_id: 'b', costo: 25.0558, precio_venta: 33 },
+    ]);
+  });
+
+  it('si el costo cambió, avisa y recarga', async () => {
+    const component = (await crear([propuesta('a', 'c1')])).componentInstance;
+    service.authorize.mockReturnValueOnce(throwError(() => ({ error: { codigo: 'COSTO_CAMBIADO', mensaje: 'el costo cambió' } })));
+    service.pending.mockClear();
+    component.validar(component.renglones()[0]);
+    expect(service.pending).toHaveBeenCalledTimes(1);
+    expect(component.error()).toBe('el costo cambió');
+  });
+
+  it('muestra la regla, ofrece bajar el precio y bloquea lo que ya superó otra compra', async () => {
+    const fixture = await crear([
+      propuesta('a', 'c1', { costo_capturado: '12', costo_anterior: '14', precio_anterior: '18', precio_sugerido: '18', precio_opcional: '16' }),
+      propuesta('b', 'c2', { posterior: 'VALIDADA' }),
+    ]);
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).toContain('conserva la ganancia en pesos y redondea hacia arriba al peso');
+    expect(root.textContent).toContain('Bajó $2.00 (14.3 %)');
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Bajar a'))!.click();
+    expect(fixture.componentInstance.renglones()[0].precio).toBe(16);
+    expect(root.textContent).toContain('Ya se validó una compra más reciente');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLInputElement>('[aria-label="Precio de Producto b"]')!.disabled).toBe(true);
   });
 
   it('muestra «Todo validado» sin pendientes', async () => {

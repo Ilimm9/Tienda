@@ -18,7 +18,10 @@ type EditarDetalleInput struct {
 
 // EditarCompraInput cambia el documento y, si ningún costo está validado, los productos.
 // Sin `Detalles` solo cambia el encabezado. El proveedor no se cambia.
+// IVAIncluido e IEPSIncluido nulos conservan lo que tenía la compra; solo cambian junto con `Detalles`.
 type EditarCompraInput struct {
+	IVAIncluido    *bool                `json:"iva_incluido"`
+	IEPSIncluido   *bool                `json:"ieps_incluido"`
 	TotalDocumento *float64             `json:"total_documento"`
 	TipoDocumento  string               `json:"tipo_documento"`
 	FolioDocumento string               `json:"folio_documento"`

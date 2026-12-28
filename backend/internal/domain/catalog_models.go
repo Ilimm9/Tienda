@@ -176,18 +176,20 @@ type ProductoUnidad struct {
 }
 
 type ProductoNegocio struct {
-	ID                     uuid.UUID         `gorm:"type:uuid;primaryKey" json:"id"`
-	NegocioID              uuid.UUID         `gorm:"type:uuid;not null;uniqueIndex:idx_producto_negocio" json:"negocio_id"`
-	ProductoID             *uuid.UUID        `gorm:"type:uuid;uniqueIndex:idx_producto_negocio" json:"producto_id,omitempty"`
-	ProductoVarianteID     *uuid.UUID        `gorm:"type:uuid;index" json:"producto_variante_id,omitempty"`
-	SKUInterno             *string           `gorm:"type:varchar(120)" json:"sku_interno,omitempty"`
-	PrecioIncluyeImpuestos bool              `gorm:"not null;default:true" json:"precio_incluye_impuestos"`
-	Activo                 bool              `gorm:"not null;default:true" json:"activo"`
-	CreadoEn               time.Time         `gorm:"autoCreateTime" json:"creado_en"`
-	ActualizadoEn          time.Time         `gorm:"autoUpdateTime" json:"actualizado_en"`
-	Negocio                Negocio           `gorm:"foreignKey:NegocioID" json:"-"`
-	Producto               *Producto         `gorm:"foreignKey:ProductoID" json:"-"`
-	ProductoVariante       *ProductoVariante `gorm:"foreignKey:ProductoVarianteID" json:"-"`
+	ID                     uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
+	NegocioID              uuid.UUID  `gorm:"type:uuid;not null;uniqueIndex:idx_producto_negocio" json:"negocio_id"`
+	ProductoID             *uuid.UUID `gorm:"type:uuid;uniqueIndex:idx_producto_negocio" json:"producto_id,omitempty"`
+	ProductoVarianteID     *uuid.UUID `gorm:"type:uuid;index" json:"producto_variante_id,omitempty"`
+	SKUInterno             *string    `gorm:"type:varchar(120)" json:"sku_interno,omitempty"`
+	PrecioIncluyeImpuestos bool       `gorm:"not null;default:true" json:"precio_incluye_impuestos"`
+	// IEPSCuota recuerda que al comprarlo el IEPS es una cuota por litro ya incluida en el importe (refrescos).
+	IEPSCuota        bool              `gorm:"column:ieps_cuota;not null;default:false" json:"ieps_cuota"`
+	Activo           bool              `gorm:"not null;default:true" json:"activo"`
+	CreadoEn         time.Time         `gorm:"autoCreateTime" json:"creado_en"`
+	ActualizadoEn    time.Time         `gorm:"autoUpdateTime" json:"actualizado_en"`
+	Negocio          Negocio           `gorm:"foreignKey:NegocioID" json:"-"`
+	Producto         *Producto         `gorm:"foreignKey:ProductoID" json:"-"`
+	ProductoVariante *ProductoVariante `gorm:"foreignKey:ProductoVarianteID" json:"-"`
 }
 
 // ProductoSKUConsecutivo reserves the next generated SKU number for a business.
@@ -233,14 +235,17 @@ type InventarioSucursal struct {
 }
 
 type Proveedor struct {
-	ID            uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	NegocioID     uuid.UUID `gorm:"type:uuid;not null;index" json:"negocio_id"`
-	Nombre        string    `gorm:"type:varchar(180);not null" json:"nombre"`
-	RazonSocial   *string   `gorm:"type:varchar(180)" json:"razon_social,omitempty"`
-	RFC           *string   `gorm:"type:varchar(30)" json:"rfc,omitempty"`
-	Telefono      *string   `gorm:"type:varchar(30)" json:"telefono,omitempty"`
-	Email         *string   `gorm:"type:varchar(255)" json:"email,omitempty"`
-	Direccion     *string   `gorm:"type:text" json:"direccion,omitempty"`
+	ID          uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	NegocioID   uuid.UUID `gorm:"type:uuid;not null;index" json:"negocio_id"`
+	Nombre      string    `gorm:"type:varchar(180);not null" json:"nombre"`
+	RazonSocial *string   `gorm:"type:varchar(180)" json:"razon_social,omitempty"`
+	RFC         *string   `gorm:"type:varchar(30)" json:"rfc,omitempty"`
+	Telefono    *string   `gorm:"type:varchar(30)" json:"telefono,omitempty"`
+	Email       *string   `gorm:"type:varchar(255)" json:"email,omitempty"`
+	Direccion   *string   `gorm:"type:text" json:"direccion,omitempty"`
+	// Cómo vienen los impuestos en sus tickets, según la última compra; nulo si aún no se sabe.
+	IVAIncluido   *bool     `gorm:"column:iva_incluido" json:"iva_incluido"`
+	IEPSIncluido  *bool     `gorm:"column:ieps_incluido" json:"ieps_incluido"`
 	Activo        bool      `gorm:"not null;default:true" json:"activo"`
 	CreadoEn      time.Time `gorm:"autoCreateTime" json:"creado_en"`
 	ActualizadoEn time.Time `gorm:"autoUpdateTime" json:"actualizado_en"`

@@ -1,72 +1,61 @@
-<section class="st-pagina">
-  <div class="st-pagina__contenido">
-    <header class="st-encabezado">
-      <div class="st-encabezado__titulos">
-        <span class="st-encabezado__contexto">{{ contexto.negocio()?.nombre_comercial }}</span>
-        <h1 class="st-encabezado__titulo">Configuración</h1>
-      </div>
-    </header>
+@if (guardado()) {
+  <p class="vistas-guardado" role="status">Cambios guardados</p>
+}
+@if (error(); as mensaje) {
+  <p class="st-estado st-estado--guinda vistas-error" role="alert">{{ mensaje }}</p>
+}
 
-    @if (guardado()) {
-      <p class="vistas-guardado" role="status">Cambios guardados</p>
-    }
-    @if (error(); as mensaje) {
-      <p class="st-estado st-estado--guinda vistas-error" role="alert">{{ mensaje }}</p>
-    }
-
-    <section class="st-tarjeta vistas-tarjeta" aria-labelledby="vistas-catalogo">
-      <div class="vistas-cabeza">
-        <h2 id="vistas-catalogo">Catálogo</h2>
-        <p>Lo que ocultes desaparece del menú para todo el equipo. Los datos se conservan.</p>
-      </div>
-      @if (cargando()) {
-        <p class="vistas-fila vistas-dato">Cargando…</p>
-      } @else {
-        @for (seccion of secciones; track seccion.clave) {
-          <div class="vistas-fila">
-            <div class="vistas-texto">
-              <span class="vistas-nombre">{{ seccion.nombre }}</span>
-              <span class="vistas-dato">{{ dato(seccion) }}</span>
-            </div>
-            @if (seccion.fija) {
-              <span class="st-estado st-estado--neutro">Siempre visible</span>
-            } @else {
-              <button
-                type="button"
-                class="vistas-interruptor"
-                role="switch"
-                [attr.aria-checked]="visible(seccion)"
-                [attr.aria-label]="'Mostrar ' + seccion.nombre"
-                [disabled]="guardando()"
-                (click)="alternar(seccion)"
-              >
-                <span></span>
-              </button>
-            }
-          </div>
-        }
-      }
-      <footer class="vistas-pie">
-        <span>{{
-          cambios() === 0 ? '' : cambios() === 1 ? '1 cambio sin guardar' : cambios() + ' cambios sin guardar'
-        }}</span>
-        <button
-          type="button"
-          class="st-boton st-boton--secundario"
-          [disabled]="!cambios() || guardando()"
-          (click)="descartar()"
-        >
-          Descartar
-        </button>
-        <button
-          type="button"
-          class="st-boton st-boton--primario"
-          [disabled]="!cambios() || guardando()"
-          (click)="guardar()"
-        >
-          {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
-        </button>
-      </footer>
-    </section>
+<section class="st-tarjeta vistas-tarjeta" aria-labelledby="vistas-catalogo">
+  <div class="vistas-cabeza">
+    <h2 id="vistas-catalogo">Catálogo</h2>
+    <p>Lo que ocultes desaparece del menú para todo el equipo. Los datos se conservan.</p>
   </div>
+  @if (cargando()) {
+    <p class="vistas-fila vistas-dato">Cargando…</p>
+  } @else {
+    @for (seccion of secciones; track seccion.clave) {
+      <div class="vistas-fila">
+        <div class="vistas-texto">
+          <span class="vistas-nombre">{{ seccion.nombre }}</span>
+          <span class="vistas-dato">{{ dato(seccion) }}</span>
+        </div>
+        @if (seccion.fija) {
+          <span class="st-estado st-estado--neutro">Siempre visible</span>
+        } @else {
+          <button
+            type="button"
+            class="vistas-interruptor"
+            role="switch"
+            [attr.aria-checked]="visible(seccion)"
+            [attr.aria-label]="'Mostrar ' + seccion.nombre"
+            [disabled]="guardando()"
+            (click)="alternar(seccion)"
+          >
+            <span></span>
+          </button>
+        }
+      </div>
+    }
+  }
+  <footer class="vistas-pie">
+    <span>{{
+      cambios() === 0 ? '' : cambios() === 1 ? '1 cambio sin guardar' : cambios() + ' cambios sin guardar'
+    }}</span>
+    <button
+      type="button"
+      class="st-boton st-boton--secundario"
+      [disabled]="!cambios() || guardando()"
+      (click)="descartar()"
+    >
+      Descartar
+    </button>
+    <button
+      type="button"
+      class="st-boton st-boton--primario"
+      [disabled]="!cambios() || guardando()"
+      (click)="guardar()"
+    >
+      {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+    </button>
+  </footer>
 </section>

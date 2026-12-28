@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--st-tinta);
+}
+.st-pagina__contenido {
+  gap: 1.5rem;
+}
+.config-pestanas {
+  display: flex;
+  gap: 1.75rem;
+  border-bottom: 0.0625rem solid var(--st-linea);
+}
+.config-pestanas button {
+  min-height: 2.75rem;
+  margin-bottom: -0.0625rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 0.125rem solid transparent;
+  background: transparent;
+  color: var(--st-texto-sec);
+  font-family: var(--st-fuente);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.config-pestanas button:hover {
+  color: var(--st-tinta);
+}
+.config-pestanas button:focus-visible {
+  outline: none;
+  box-shadow: var(--st-foco);
+}
+.config-pestanas button[aria-selected='true'] {
+  border-bottom-color: var(--st-accion);
+  color: var(--st-accion-hover);
+}
+[role='tabpanel'][hidden] {
+  display: none;
+}

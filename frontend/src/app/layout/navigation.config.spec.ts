@@ -59,9 +59,9 @@ describe('NAVIGATION_ITEMS', () => {
     expect(visibles.some((item) => item.label === 'Inicio')).toBe(true);
   });
 
-  it('Configuración es solo del propietario', () => {
+  it('Configuración es del propietario o de quien configura precios', () => {
     const configuracion = NAVIGATION_ITEMS.find((item) => item.label === 'Configuración');
-    expect(configuracion).toMatchObject({ soloPropietario: true });
+    expect(configuracion).toMatchObject({ soloPropietario: true, oPermiso: 'precios.configurar' });
     expect(configuracion?.route).toBe('/configuracion');
     expect(configuracion?.children).toBeUndefined();
     const empleado = filtrarNavegacion(NAVIGATION_ITEMS, (item) => !item.soloPropietario);

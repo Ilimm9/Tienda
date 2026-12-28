@@ -49,10 +49,10 @@ export function resumir(lineas: readonly LineaVenta[]): ResumenVenta {
   return { productos: lineas.length, piezas, total, ...desgloseIVA(total) };
 }
 
-/** Margen (precio − costo) ÷ precio; null sin costo o sin precio. */
+/** Margen sobre el costo, (precio − costo) ÷ costo, igual que en Precios y Productos; null sin costo o sin precio. */
 export function margen(precioCentavos: number, costoCentavos: number | null): number | null {
-  if (costoCentavos === null || precioCentavos <= 0) return null;
-  return (precioCentavos - costoCentavos) / precioCentavos;
+  if (costoCentavos === null || costoCentavos <= 0 || precioCentavos <= 0) return null;
+  return (precioCentavos - costoCentavos) / costoCentavos;
 }
 
 export function nivelMargen(

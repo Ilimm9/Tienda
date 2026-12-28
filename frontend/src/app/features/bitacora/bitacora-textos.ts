@@ -29,6 +29,7 @@ const FRASES: Record<string, string> = {
   caja_retiro: 'Retiró dinero de la caja',
   cajon_abierto: 'Abrió el cajón sin vender en',
   precio_cambiado: 'Cambió el precio o costo de',
+  regla_precios_editada: 'Cambió cómo se sugieren los precios en',
   existencia_ajustada: 'Ajustó la existencia de',
   merma: 'Registró merma de',
   producto_creado: 'Creó el producto',

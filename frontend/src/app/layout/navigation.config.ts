@@ -14,6 +14,8 @@ export interface NavigationItem {
   readonly vista?: SeccionOcultable;
   /** Solo la ve el propietario del negocio activo. */
   readonly soloPropietario?: boolean;
+  /** Permiso que también la muestra a quien no es propietario. */
+  readonly oPermiso?: CodigoPermiso;
   readonly children?: readonly NavigationItem[];
   /** Título del bloque del menú que abre este elemento (General, Operación…). */
   readonly grupo?: string;
@@ -64,6 +66,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     icon: 'pi pi-cog',
     grupo: 'Ajustes',
     soloPropietario: true,
+    oPermiso: PERMISOS.precioConfigurar,
     route: '/configuracion',
   },
 ];

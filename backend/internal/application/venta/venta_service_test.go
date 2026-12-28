@@ -48,7 +48,7 @@ func TestBuscarCodigoPrimeroYNombreSinAcentos(t *testing.T) {
 	if !resultado.PorCodigo || len(resultado.Items) != 1 || repo.nombres != 0 {
 		t.Fatalf("un código corto exacto debe encontrarse sin buscar por nombre: %+v", resultado)
 	}
-	if resultado.Items[0].Margen == nil || *resultado.Items[0].Margen != 0.25 || *resultado.Items[0].NivelMargen != venta.NivelMargenOK {
+	if resultado.Items[0].Margen == nil || *resultado.Items[0].Margen != 0.3333 || *resultado.Items[0].NivelMargen != venta.NivelMargenOK {
 		t.Fatalf("con permiso de costos se calcula el margen: %+v", resultado.Items[0])
 	}
 

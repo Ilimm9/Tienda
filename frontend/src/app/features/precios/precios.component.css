@@ -302,3 +302,11 @@
 .validar-cantidad {
   white-space: nowrap;
 }
+
+.validar-posterior {
+  display: block;
+  max-width: 22rem;
+  margin-top: 0.25rem;
+  color: var(--st-aviso-texto);
+  font-size: 0.78125rem;
+}

@@ -146,6 +146,9 @@ func (h *Handler) Registra(accion string, entidad bitacora.Entidad, param string
 			return
 		}
 		evento := bitacora.Evento{NegocioID: negocioID, SucursalID: anotacion.SucursalID, UsuarioID: usuarioID, Accion: accion, EntidadID: entidadID, Descripcion: descripcion}
+		if entidad == bitacora.EntidadReglaPrecios {
+			evento.SucursalID = entidadID
+		}
 		if err := h.service.Registrar(evento, antes, despues); err != nil {
 			log.Printf("bitácora: no se registró %s: %v", accion, err)
 		}

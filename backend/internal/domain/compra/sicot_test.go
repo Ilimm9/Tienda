@@ -51,7 +51,7 @@ func TestTicketsSICOT(t *testing.T) {
 		filas := grupos[r[0]]
 		total := numero(r[4])
 		calcular := func(ajuste *float64) (float64, float64) {
-			if err := CalcularImpuestosRenglon(filas, ajuste); err != nil {
+			if err := CalcularImpuestosRenglon(filas, ImpuestosTicket{}, ajuste); err != nil {
 				t.Fatalf("ticket %s: %v", r[0], err)
 			}
 			suma, ieps := 0.0, 0.0

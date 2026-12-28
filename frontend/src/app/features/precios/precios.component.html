@@ -5,7 +5,7 @@
       <h1>Validar costos y precios</h1>
       <p class="descripcion">
         La mercancía ya está en tu inventario. Revisa cada ticket: costo por pieza, kg, L o m con impuestos y precio al público.
-        El precio sugerido se redondea hacia arriba al peso; puedes escribir otro.
+        {{ textoRegla() }}
       </p>
     </div>
     <button class="boton boton--secundario" type="button" (click)="abrirExcel()">
@@ -82,13 +82,13 @@
     <div class="tarjeta validar-seleccion" [class.validar-seleccion--activa]="seleccionados().length">
       <strong>{{ seleccionados().length ? seleccionados().length + (seleccionados().length === 1 ? ' producto seleccionado' : ' productos seleccionados') : 'Marca productos o tickets para validarlos juntos' }}</strong>
       <span class="validar-seleccion__acciones">
-        <label for="margen-masivo">Margen para seleccionados</label>
+        <label for="margen-masivo">Margen sobre costo para seleccionados</label>
         <span class="campo-grupo validar-numero">
           <input id="margen-masivo" type="number" step="0.1" min="0" [ngModel]="margenMasivo()" (ngModelChange)="margenMasivo.set($event)" />
           <span aria-hidden="true">%</span>
         </span>
         <button class="boton boton--secundario boton--compacto" type="button" [disabled]="!seleccionados().length" (click)="aplicarMargen()">Aplicar</button>
-        <button *appPuede="P.precioAutorizar" class="boton boton--compacto" type="button" [disabled]="!seleccionados().length" (click)="validarSeleccionados()">
+        <button *appPuede="P.precioAutorizar" class="boton boton--compacto" type="button" [disabled]="!seleccionados().length || saving() !== null" (click)="validarSeleccionados()">
           <i class="pi pi-check" aria-hidden="true"></i> Validar seleccionados
         </button>
       </span>
@@ -131,7 +131,7 @@
                   <th scope="col">Producto</th>
                   <th scope="col" class="validar-num">Recibido</th>
                   <th scope="col">Costo unitario</th>
-                  <th scope="col">Margen</th>
+                  <th scope="col">Margen sobre costo</th>
                   <th scope="col">Precio al público</th>
                   <th scope="col" class="validar-num">Ganas por unidad</th>
                   <th scope="col"><span class="sr-only">Acciones</span></th>
@@ -149,6 +149,9 @@
                       @if (r.nuevo) {
                         <span class="pastilla pastilla--aceptada validar-nuevo">Producto nuevo</span>
                       }
+                      @if (avisoPosterior(r); as avisoRenglon) {
+                        <span class="validar-posterior">{{ avisoRenglon }}</span>
+                      }
                     </td>
                     <td class="validar-num validar-cantidad">{{ cantidad(r.piezas, r.ventaPor) }}</td>
                     <td>
@@ -163,16 +166,19 @@
                     </td>
                     <td>
                       <span class="campo-grupo validar-numero">
-                        <input type="number" step="0.1" min="0" [attr.aria-label]="'Margen de ' + r.producto" [ngModel]="r.margen" (ngModelChange)="cambiarMargen(r, $event)" />
+                        <input type="number" step="0.1" min="0" [disabled]="fijo(r)" [attr.aria-label]="'Margen de ' + r.producto" [ngModel]="r.margen" (ngModelChange)="cambiarMargen(r, $event)" />
                         <span aria-hidden="true">%</span>
                       </span>
                     </td>
                     <td>
                       <span class="campo-grupo validar-numero validar-numero--precio">
                         <span aria-hidden="true">$</span>
-                        <input type="number" step="1" min="0" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="cambiarPrecio(r, $event)" />
+                        <input type="number" step="1" min="0" [disabled]="fijo(r)" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="cambiarPrecio(r, $event)" />
                       </span>
-                      <span class="validar-nota">Sugerido {{ r.sugerido | currency: 'MXN' }}{{ porUnidad(r) }} (al peso) · hoy {{ r.precioAnterior | currency: 'MXN' }}</span>
+                      <span class="validar-nota">Hoy {{ r.precioAnterior | currency: 'MXN' }} · sugerido {{ r.sugerido | currency: 'MXN' }}{{ porUnidad(r) }}</span>
+                      @if (r.opcional !== null) {
+                        <button class="enlace-boton" type="button" (click)="cambiarPrecio(r, r.opcional)">Bajar a {{ r.opcional | currency: 'MXN' }}</button>
+                      }
                     </td>
                     <td class="validar-num">
                       <strong class="validar-ganas" [class.validar-ganas--pierde]="ganancia(r) < 0">{{ ganancia(r) | currency: 'MXN' }}{{ porUnidad(r) }}</strong>

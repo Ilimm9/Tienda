@@ -39,21 +39,22 @@ const (
 )
 
 type CompraProveedor struct {
-	ID                    uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	NegocioID             uuid.UUID `gorm:"type:uuid;not null;index" json:"negocio_id"`
-	ProveedorID           uuid.UUID `gorm:"type:uuid;not null;index;uniqueIndex:idx_compra_documento" json:"proveedor_id"`
-	SucursalID            uuid.UUID `gorm:"type:uuid;not null;index" json:"sucursal_id"`
-	TipoDocumento         string    `gorm:"type:varchar(20);not null;uniqueIndex:idx_compra_documento" json:"tipo_documento"`
-	FolioDocumento        string    `gorm:"type:varchar(120);not null;uniqueIndex:idx_compra_documento" json:"folio_documento"`
-	NumeroCuenta          *string   `gorm:"type:varchar(120)" json:"numero_cuenta,omitempty"`
-	FechaDocumento        time.Time `gorm:"type:date;not null" json:"fecha_documento"`
-	FechaRecepcion        time.Time `gorm:"type:date;not null" json:"fecha_recepcion"`
-	FormaPago             string    `gorm:"type:varchar(30);not null" json:"forma_pago"`
-	TotalDocumento        *float64  `gorm:"type:numeric(14,2)" json:"total_documento,omitempty"`
-	ImportePagado         float64   `gorm:"type:numeric(14,2);not null" json:"importe_pagado"`
-	Subtotal              float64   `gorm:"type:numeric(14,2);not null" json:"subtotal"`
-	IEPS                  float64   `gorm:"type:numeric(14,2);not null;default:0" json:"ieps"`
-	IVA                   float64   `gorm:"type:numeric(14,2);not null;default:0" json:"iva"`
+	ID             uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	NegocioID      uuid.UUID `gorm:"type:uuid;not null;index" json:"negocio_id"`
+	ProveedorID    uuid.UUID `gorm:"type:uuid;not null;index;uniqueIndex:idx_compra_documento" json:"proveedor_id"`
+	SucursalID     uuid.UUID `gorm:"type:uuid;not null;index" json:"sucursal_id"`
+	TipoDocumento  string    `gorm:"type:varchar(20);not null;uniqueIndex:idx_compra_documento" json:"tipo_documento"`
+	FolioDocumento string    `gorm:"type:varchar(120);not null;uniqueIndex:idx_compra_documento" json:"folio_documento"`
+	NumeroCuenta   *string   `gorm:"type:varchar(120)" json:"numero_cuenta,omitempty"`
+	FechaDocumento time.Time `gorm:"type:date;not null" json:"fecha_documento"`
+	FechaRecepcion time.Time `gorm:"type:date;not null" json:"fecha_recepcion"`
+	FormaPago      string    `gorm:"type:varchar(30);not null" json:"forma_pago"`
+	TotalDocumento *float64  `gorm:"type:numeric(14,2)" json:"total_documento,omitempty"`
+	ImportePagado  float64   `gorm:"type:numeric(14,2);not null" json:"importe_pagado"`
+	Subtotal       float64   `gorm:"type:numeric(14,2);not null" json:"subtotal"`
+	IEPS           float64   `gorm:"type:numeric(14,2);not null;default:0" json:"ieps"`
+	IVA            float64   `gorm:"type:numeric(14,2);not null;default:0" json:"iva"`
+	// Impuestos es lo que se suma al subtotal; lo ya incluido en los importes no cuenta aquí.
 	Impuestos             float64   `gorm:"type:numeric(14,2);not null;default:0" json:"impuestos"`
 	Total                 float64   `gorm:"type:numeric(14,2);not null" json:"total"`
 	Observaciones         *string   `gorm:"type:text" json:"observaciones,omitempty"`
@@ -61,6 +62,10 @@ type CompraProveedor struct {
 	RecibidoPorUsuarioID  uuid.UUID `gorm:"type:uuid;not null;index" json:"recibido_por_usuario_id"`
 	CreadoEn              time.Time `json:"creado_en"`
 	// Columnas aditivas: estado de la compra y quién la suspendió, reactivó o editó.
+	// IVAIncluido e IEPSIncluido dicen que el impuesto ya viene en los importes: se separa, pero no se suma.
+	// Las compras anteriores quedan en false: ambos se suman al final.
+	IVAIncluido            bool                     `gorm:"column:iva_incluido;not null;default:false" json:"iva_incluido"`
+	IEPSIncluido           bool                     `gorm:"column:ieps_incluido;not null;default:false" json:"ieps_incluido"`
 	Estado                 string                   `gorm:"type:varchar(20);not null;default:'ACTIVA';index" json:"estado"`
 	MotivoSuspension       *string                  `gorm:"type:text" json:"motivo_suspension,omitempty"`
 	SuspendidoPorUsuarioID *uuid.UUID               `gorm:"type:uuid" json:"suspendido_por_usuario_id,omitempty"`
@@ -103,9 +108,11 @@ type CompraProveedorDetalle struct {
 	// Las compras anteriores quedan en false y siguen con el prorrateo de la compra.
 	ImpuestosPorRenglon bool    `gorm:"not null;default:false" json:"impuestos_por_renglon"`
 	TasaIEPS            float64 `gorm:"type:numeric(8,4);not null;default:0" json:"tasa_ieps"`
-	IEPS                float64 `gorm:"type:numeric(14,2);not null;default:0" json:"ieps"`
-	TasaIVA             float64 `gorm:"type:numeric(8,4);not null;default:0" json:"tasa_iva"`
-	IVA                 float64 `gorm:"type:numeric(14,2);not null;default:0" json:"iva"`
+	// IEPSCuota marca refrescos: el IEPS es una cuota por litro que ya va en el importe, sin tasa ni cálculo.
+	IEPSCuota bool    `gorm:"column:ieps_cuota;not null;default:false" json:"ieps_cuota"`
+	IEPS      float64 `gorm:"type:numeric(14,2);not null;default:0" json:"ieps"`
+	TasaIVA   float64 `gorm:"type:numeric(8,4);not null;default:0" json:"tasa_iva"`
+	IVA       float64 `gorm:"type:numeric(14,2);not null;default:0" json:"iva"`
 	// Cancelado marca el renglón quitado al editar; se conserva para el historial.
 	Cancelado bool `gorm:"not null;default:false" json:"cancelado"`
 	// LoteID es el lote que creó el renglón al recibirse; nulo si no llevó lote o es anterior.

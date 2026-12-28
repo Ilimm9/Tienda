@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ReglaPrecios } from '../precios/precio-sugerido';
 import {
   CatalogOption,
   FamiliaCompra,
@@ -12,6 +13,7 @@ import {
   PackagingUnit,
   PurchaseListResponse,
   PurchaseProduct,
+  PurchaseProvider,
 } from './compras.models';
 
 @Injectable({ providedIn: 'root' })
@@ -27,8 +29,12 @@ export class ComprasService {
       params: { sucursal_id: branchId },
     });
   }
-  providers(id: string): Observable<CatalogOption[]> {
-    return this.http.get<CatalogOption[]>(`${this.base(id)}/catalogo/proveedores`);
+  providers(id: string): Observable<PurchaseProvider[]> {
+    return this.http.get<PurchaseProvider[]>(`${this.base(id)}/catalogo/proveedores`);
+  }
+  /** Cómo sugiere precios la sucursal y desde qué cambio de costo pide confirmar. */
+  regla(id: string, sucursal: string): Observable<ReglaPrecios> {
+    return this.http.get<ReglaPrecios>(`${this.base(id)}/precios/configuracion/${sucursal}`);
   }
   createProvider(id: string, request: { nombre: string }): Observable<void> {
     return this.http.post<void>(`${this.base(id)}/catalogo/proveedores`, request);

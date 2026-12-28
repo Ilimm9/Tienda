@@ -200,6 +200,21 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 	}
 	// Las cajas conservan sus impuestos y su stock. El ajuste del documento
 	// solo distribuye la parte que queda entre los renglones editables.
+	ticket := purchase.ImpuestosTicket()
+	if input.IVAIncluido != nil {
+		ticket.IVAIncluido = *input.IVAIncluido
+	}
+	if input.IEPSIncluido != nil {
+		ticket.IEPSIncluido = *input.IEPSIncluido
+	}
+	if input.TipoDocumento == compradomain.DocumentoSinComprobante {
+		ticket = compradomain.ImpuestosTicket{}
+	}
+	if len(cajas) > 0 && ticket != purchase.ImpuestosTicket() {
+		return errors.New(avisoCaja)
+	}
+	corregido := ticket != purchase.ImpuestosTicket()
+	purchase.IVAIncluido, purchase.IEPSIncluido = ticket.IVAIncluido, ticket.IEPSIncluido
 	ajuste := input.IEPSAjustado
 	if ajuste != nil && len(cajas) > 0 {
 		restante := *ajuste
@@ -208,7 +223,7 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 		}
 		ajuste = &restante
 	}
-	if err := compradomain.CalcularImpuestosRenglon(activos, ajuste); err != nil {
+	if err := compradomain.CalcularImpuestosRenglon(activos, ticket, ajuste); err != nil {
 		return err
 	}
 	activos = append(activos, cajas...)
@@ -217,11 +232,17 @@ func (r *Repository) editDetails(tx *gorm.DB, businessID, userID uuid.UUID, purc
 		subtotal, ieps, iva = subtotal+detail.Subtotal, ieps+detail.IEPS, iva+detail.IVA
 	}
 	purchase.Subtotal, purchase.IEPS, purchase.IVA = money(subtotal), money(ieps), money(iva)
-	purchase.Impuestos = money(purchase.IEPS + purchase.IVA)
+	purchase.Impuestos = money(ticket.Sumados(compradomain.CompraProveedorDetalle{IEPS: purchase.IEPS, IVA: purchase.IVA}))
 	purchase.Total = money(purchase.Subtotal + purchase.Impuestos)
-	if err := tx.Model(&compradomain.CompraProveedor{}).Where("id = ?", purchase.ID).Updates(map[string]any{"subtotal": purchase.Subtotal, "ieps": purchase.IEPS, "iva": purchase.IVA,
+	if err := tx.Model(&compradomain.CompraProveedor{}).Where("id = ?", purchase.ID).Updates(map[string]any{"iva_incluido": ticket.IVAIncluido, "ieps_incluido": ticket.IEPSIncluido, "subtotal": purchase.Subtotal, "ieps": purchase.IEPS, "iva": purchase.IVA,
 		"impuestos": purchase.Impuestos, "total": purchase.Total, "importe_pagado": purchase.Total}).Error; err != nil {
 		return err
+	}
+	// Corregir otra cosa de un ticket viejo no cambia lo que se recuerda del proveedor.
+	if corregido && input.TipoDocumento != compradomain.DocumentoSinComprobante {
+		if err := rememberProvider(tx, purchase.ProveedorID, ticket); err != nil {
+			return err
+		}
 	}
 	// Los renglones nuevos entran a nombre de quien edita.
 	receiving := *purchase
@@ -294,8 +315,13 @@ func (r *Repository) updateDetail(tx *gorm.DB, purchase compradomain.CompraProve
 		}
 		return err
 	}
+	regla, err := reglaPrecios(tx, purchase.SucursalID)
+	if err != nil {
+		return err
+	}
+	suggested := regla.Sugerir(cost, proposal.CostoAnterior, proposal.PrecioAnterior).Precio
 	return tx.Model(&proposal).Updates(map[string]any{"costo_capturado": cost, "piezas_buenas": after.PiezasBuenas,
-		"precio_sugerido": preciodomain.PrecioSugerido(cost, proposal.MargenSugerido)}).Error
+		"precio_sugerido": suggested, "margen_sugerido": preciodomain.Margen(cost, suggested)}).Error
 }
 
 // removeDetail cancela un renglón: salen sus piezas, baja su lote y su propuesta pasa a CANCELADA.

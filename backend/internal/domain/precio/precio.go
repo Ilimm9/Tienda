@@ -99,6 +99,20 @@ type ConfiguracionSucursal struct {
 	ID                   uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
 	SucursalID           uuid.UUID `gorm:"type:uuid;not null;uniqueIndex" json:"sucursal_id"`
 	MargenPredeterminado float64   `gorm:"type:numeric(8,4);not null;default:0.30" json:"margen_predeterminado"`
+	// Columnas aditivas: qué se conserva al subir el costo, el redondeo y el aviso por cambio de costo.
+	Conservar  string  `gorm:"type:varchar(12);not null;default:'PESOS'" json:"conservar"`
+	Redondeo   string  `gorm:"type:varchar(12);not null;default:'PESO'" json:"redondeo"`
+	AvisoCosto float64 `gorm:"type:numeric(8,4);not null;default:0.15" json:"aviso_costo"`
+}
+
+// ConfiguracionInicial es la de una sucursal que aún no guarda la suya.
+func ConfiguracionInicial(sucursalID uuid.UUID) ConfiguracionSucursal {
+	regla := ReglaInicial()
+	return ConfiguracionSucursal{SucursalID: sucursalID, MargenPredeterminado: regla.MargenInicial, Conservar: regla.Conservar, Redondeo: regla.Redondeo, AvisoCosto: regla.AvisoCosto}
+}
+
+func (p ConfiguracionSucursal) Regla() Regla {
+	return Regla{Conservar: p.Conservar, Redondeo: p.Redondeo, MargenInicial: p.MargenPredeterminado, AvisoCosto: p.AvisoCosto}
 }
 
 func (ConfiguracionSucursal) TableName() string { return "configuracion_precios_sucursal" }

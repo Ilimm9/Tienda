@@ -21,6 +21,11 @@ type ProductoComprable struct {
 	// Tasas recordadas del producto; nil si nunca se capturaron.
 	TasaIEPS *float64 `json:"tasa_ieps"`
 	TasaIVA  *float64 `json:"tasa_iva"`
+	// IEPSCuota: refresco, el IEPS por litro ya va en el importe.
+	IEPSCuota bool `gorm:"column:ieps_cuota" json:"ieps_cuota"`
+	// Precio de venta y margen sobre costo vigentes en la sucursal; nil sin precio.
+	PrecioVenta *float64 `json:"precio_venta"`
+	Margen      *float64 `json:"margen"`
 }
 
 // CompraResumen es un renglón de la lista: la compra con proveedor, piezas y estado de sus costos.
@@ -56,9 +61,14 @@ type CrearDetalleInput struct {
 	// Tasas por renglón (fracción). Si algún renglón las trae, la compra calcula impuestos por renglón.
 	TasaIEPS *float64 `json:"tasa_ieps"`
 	TasaIVA  *float64 `json:"tasa_iva"`
+	// IEPSCuota: refresco, el IEPS por litro ya va en el importe. No lleva tasa.
+	IEPSCuota bool `json:"ieps_cuota"`
 }
 
 type CrearCompraInput struct {
+	// Impuestos que ya vienen en los importes. Sin estos campos (cliente anterior) ambos se suman al final.
+	IVAIncluido    bool     `json:"iva_incluido"`
+	IEPSIncluido   bool     `json:"ieps_incluido"`
 	TotalDocumento *float64 `json:"total_documento"`
 	ProveedorID    string   `json:"proveedor_id"`
 	SucursalID     string   `json:"sucursal_id"`

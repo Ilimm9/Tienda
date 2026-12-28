@@ -50,7 +50,9 @@ export class SidebarComponent {
         this.contexto.puede(item.permiso) &&
         (!item.algunPermiso || item.algunPermiso.some((codigo) => this.contexto.puede(codigo))) &&
         (item.acceso !== 'ver-negocios' || this.contexto.puedeVerNegocios()) &&
-        (!item.soloPropietario || this.contexto.negocio()?.tipo_miembro === 'propietario') &&
+        (!item.soloPropietario ||
+          this.contexto.negocio()?.tipo_miembro === 'propietario' ||
+          (!!item.oPermiso && this.contexto.puede(item.oPermiso))) &&
         this.vistas.visible(item.vista),
     ),
   );

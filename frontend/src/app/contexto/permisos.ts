@@ -23,6 +23,7 @@ export const PERMISOS = {
   compraSuspender: 'compras.suspender',
   precioVer: 'precios.ver',
   precioAutorizar: 'precios.autorizar',
+  precioConfigurar: 'precios.configurar',
   inventarioAjustar: 'inventario.ajustar',
   ventaRegistrar: 'ventas.registrar',
   ventaVer: 'ventas.ver',

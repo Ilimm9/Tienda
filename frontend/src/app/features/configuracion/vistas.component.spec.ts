@@ -2,7 +2,6 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { ContextoService } from '../../contexto/contexto.service';
 import { SeccionOcultable, VistasService } from '../../contexto/vistas.service';
 import { VistasComponent } from './vistas.component';
 
@@ -18,7 +17,6 @@ describe('VistasComponent', () => {
       imports: [VistasComponent],
       providers: [
         { provide: VistasService, useValue: { asegurar: () => of(undefined), ocultas, guardar } },
-        { provide: ContextoService, useValue: { negocio: signal({ id: 'n1', nombre_comercial: 'Empresa THRS' }) } },
       ],
     });
     fixture = TestBed.createComponent(VistasComponent);
@@ -35,7 +33,6 @@ describe('VistasComponent', () => {
 
   it('empieza con lo guardado y deja fijas Productos y Unidades', () => {
     const root = crear(['marcas']);
-    expect(root.textContent).toContain('Empresa THRS');
     expect(interruptor(root, 'Marcas').getAttribute('aria-checked')).toBe('false');
     expect(interruptor(root, 'Categorías').getAttribute('aria-checked')).toBe('true');
     // Productos y Unidades no tienen interruptor: muestran «Siempre visible».

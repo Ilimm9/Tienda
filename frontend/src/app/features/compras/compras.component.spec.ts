@@ -7,6 +7,7 @@ import { Select } from 'primeng/select';
 import { of, Subject, throwError } from 'rxjs';
 
 import { ContextoService } from '../../contexto/contexto.service';
+import { REGLA_INICIAL } from '../precios/precio-sugerido';
 import { ComprasComponent } from './compras.component';
 import { ComprasService } from './compras.service';
 
@@ -21,6 +22,7 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 
 describe('ComprasComponent', () => {
   const service = {
+    regla: vi.fn(() => of(REGLA_INICIAL)),
     providers: vi.fn(() => of([])),
     branches: vi.fn(() => of([{ id: 'sucursal-1', nombre: 'Matriz' }])),
     units: vi.fn(() => of([{ id: 'caja-1', nombre: 'Caja', tipo: 'EMPAQUE', factor_a_base: 12 }])),
@@ -35,6 +37,7 @@ describe('ComprasComponent', () => {
           nombre,
           producto_negocio_id: nombre,
           costo_vigente: 9.5,
+          precio_venta: 15,
           atributos: [{ nombre: 'Sabor', valor: nombre }],
         })),
       }),
@@ -171,6 +174,8 @@ describe('ComprasComponent', () => {
     vi.stubGlobal('localStorage', { getItem: () => modo, setItem: (_: string, v: string) => (modo = v) });
     service.create.mockClear();
   });
+  /** Ambos impuestos se suman al final. */
+  const aparte = (c: ComprasComponent) => c.form.patchValue({ iva_incluido: false, ieps_incluido: false });
   function agregar(c: ComprasComponent, importe: number, ieps = false, iva = 0, otro = false) {
     c.abrirProducto();
     c.borrador.patchValue({
@@ -185,6 +190,7 @@ describe('ComprasComponent', () => {
   it('agrega, sigue capturando y edita sin mutar al cancelar', async () => {
     const f = await createFixture(),
       c = f.componentInstance;
+    aparte(c);
     expect(f.nativeElement.textContent).toContain('Sin productos');
     c.abrirProducto();
     f.detectChanges();
@@ -240,6 +246,7 @@ describe('ComprasComponent', () => {
   it('sin comprobante no pide folio ni impuestos y los recupera al volver a ticket', async () => {
     const f = await createFixture(),
       c = f.componentInstance;
+    aparte(c);
     c.form.patchValue({ proveedor_id: 'prov', folio_documento: 'A1', total_documento: 900 });
     agregar(c, 900, true, 16);
     expect(c.cuadra()).toBe(false);
@@ -522,7 +529,7 @@ describe('ComprasComponent', () => {
     expect(c.calculoBorrador().costoPieza).toBe(18.5567);
     expect(fixture.nativeElement.querySelector('.ticket-entrada')?.textContent).toContain('48.500 kg');
     // Precio por kilo: conserva el importe al ir y volver, y al guardar se manda el importe.
-    fixture.nativeElement.querySelector('.st-compras-ticket-precio button').click();
+    fixture.nativeElement.querySelector('.compra-modo button').click();
     expect(c.borrador.value.costo_empaque).toBe(18.5567);
     expect(c.bruto(c.borrador)).toBe(900);
     fixture.detectChanges();
@@ -530,7 +537,7 @@ describe('ComprasComponent', () => {
     c.aceptarProducto();
     expect(c.totalRecibido()).toBe('48.500 kg');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-titulo="Empaque"]')?.textContent).toContain('A granel');
+    expect(fixture.nativeElement.querySelector('[data-titulo="Cantidad"]')?.textContent).toContain('A granel');
     c.submit();
     const [, compra] = service.create.mock.lastCall as [string, { detalles: Record<string, unknown>[] }];
     expect(compra.detalles[0]).toMatchObject({
@@ -593,11 +600,10 @@ describe('ComprasComponent', () => {
     expect(otra.form.controls.tipo_documento.value).toBe('TICKET');
   });
 
-  it('el botón de proveedor solo muestra el icono', async () => {
+  it('el alta de proveedor está junto al campo', async () => {
     const f = await createFixture();
     const boton: HTMLButtonElement = f.nativeElement.querySelector('.ticket-proveedor button');
-    expect(boton.textContent?.trim()).toBe('');
-    expect(boton.getAttribute('aria-label')).toBe('Nuevo proveedor');
+    expect(boton.textContent?.trim()).toBe('Nuevo proveedor');
   });
 
   it('abre la compra preparada en el inicio con cantidades y sin importe, y no guarda sin él', async () => {
@@ -645,5 +651,157 @@ describe('ComprasComponent', () => {
     c.submit();
     expect(service.create).not.toHaveBeenCalled();
     expect(c.error()).toBe('Captura el importe de cada producto antes de guardar.');
+  });
+
+  describe('impuestos del ticket, costo y precio', () => {
+    const takis = { id: 'tak', nombre: 'Takis Fuego 62 g', sku: 'TK', codigo_barras: '7501030459941', del_proveedor: true, tasa_ieps: 0.08, tasa_iva: 0, costo_vigente: 14.55, precio_venta: 18 };
+    const corona = { id: 'cor', nombre: 'Corona Mega', sku: null, codigo_barras: '7501064191435', del_proveedor: false, tasa_ieps: 0, tasa_iva: 0, costo_vigente: 41.33, precio_venta: 50 };
+    const trident = { id: 'tri', nombre: 'Tridént Menta', sku: null, codigo_barras: '7622210254849', del_proveedor: true, tasa_iva: 0.16, costo_vigente: 7.25, precio_venta: 10 };
+
+    async function capturar(proveedor: Record<string, unknown> = {}) {
+      service.units.mockReturnValueOnce(
+        of([
+          { id: 'pieza-1', nombre: 'Pieza', tipo: 'EMPAQUE', factor_a_base: 1 },
+          { id: 'caja-10', nombre: 'Caja 10', tipo: 'EMPAQUE', factor_a_base: 10 },
+          { id: 'caja-12', nombre: 'Caja 12', tipo: 'EMPAQUE', factor_a_base: 12 },
+        ]) as never,
+      );
+      service.providers.mockReturnValueOnce(of([{ id: 'barcel', nombre: 'Barcel', ...proveedor }]) as never);
+      service.products.mockReturnValueOnce(of([takis, trident, corona]) as never);
+      const f = await createFixture();
+      const c = f.componentInstance;
+      c.form.patchValue({ proveedor_id: 'barcel', folio_documento: 'B-1' });
+      c.loadProducts();
+      f.detectChanges();
+      return { f, c, el: f.nativeElement as HTMLElement };
+    }
+    const buscar = (f: ComponentFixture<ComprasComponent>, texto: string, enter = true) => {
+      const campo: HTMLInputElement = f.nativeElement.querySelector('.compra-buscar input');
+      campo.value = texto;
+      campo.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      campo.dispatchEvent(new Event('input'));
+      if (enter) campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      f.detectChanges();
+    };
+
+    it('empieza con IVA incluido e IEPS aparte y recuerda lo del proveedor', async () => {
+      const { c } = await capturar();
+      expect(c.ticket()).toEqual({ ivaIncluido: true, iepsIncluido: false });
+      TestBed.resetTestingModule();
+      const otro = await capturar({ iva_incluido: false, ieps_incluido: true });
+      expect(otro.c.ticket()).toEqual({ ivaIncluido: false, iepsIncluido: true });
+    });
+
+    it('Barcel: IEPS 11.42 aparte, costo 15.41, sugiere 19 y el vigente sigue en 18', async () => {
+      const { f, c, el } = await capturar();
+      buscar(f, '7501030459941');
+      expect(c.borrador.value.producto_negocio_id).toBe('tak');
+      const panel = () => el.querySelector('.compra-pieza')!.textContent!;
+      expect(panel()).toContain('$14.55');
+      expect(panel()).toContain('$18.00');
+      c.borrador.patchValue({ unidad_medida_id: 'caja-10', importe_renglon: 142.69 });
+      f.detectChanges();
+      expect(panel()).toContain('$15.41');
+      expect(panel()).toContain('$19.00');
+      expect(panel()).toContain('El costo subió $0.86 (5.9 %)');
+      expect(el.querySelector('dialog[open]')!.textContent).toContain('Se suma: $11.42');
+      c.aceptarProducto();
+      f.detectChanges();
+      const renglon = el.querySelector('.compra-renglon')!.textContent!;
+      expect(renglon).toContain('+ IEPS $11.42');
+      expect(renglon).toContain('$18.00');
+      expect(renglon).toContain('Sugerido $19.00');
+      expect([c.ieps(), c.total()]).toEqual([11.42, 154.11]);
+      c.regla.set({ ...REGLA_INICIAL, conservar: 'PORCENTAJE' });
+      expect(c.comparacionRenglon(0).sugerido).toBe(20);
+    });
+
+    it('Mondelez: el IVA incluido no se suma al total ni al costo, y así se envía', async () => {
+      const { f, c, el } = await capturar();
+      c.form.controls.total_documento.setValue(87);
+      buscar(f, 'trident');
+      c.borrador.patchValue({ unidad_medida_id: 'caja-12', importe_renglon: 87 });
+      f.detectChanges();
+      expect(el.querySelector('dialog[open]')!.textContent).toContain('Ya incluido: $12.00');
+      c.aceptarProducto();
+      f.detectChanges();
+      expect([c.iva(), c.total(), c.costoPieza(0)]).toEqual([12, 87, 7.25]);
+      expect(el.querySelector('aside')!.textContent).toContain('Ya incluido, no se suma');
+      expect(el.querySelector('.compra-renglon')!.textContent).toContain('Se mantuvo');
+      service.create.mockReturnValueOnce(of({}));
+      c.submit();
+      expect(service.create.mock.calls[0][1]).toMatchObject({ iva_incluido: true, ieps_incluido: false, detalles: [{ tasa_iva: 0.16, tasa_ieps: 0, ieps_cuota: false }] });
+    });
+
+    it('Corona Mega sin cambio de costo se queda en 50', async () => {
+      const { f, c, el } = await capturar();
+      buscar(f, 'corona');
+      c.borrador.patchValue({ importe_renglon: 41.33 });
+      c.aceptarProducto();
+      f.detectChanges();
+      expect(el.querySelector('.compra-renglon')!.textContent).toContain('Sin cambio');
+      expect(c.comparacionRenglon(0)).toMatchObject({ precio: 50, sugerido: 50 });
+    });
+
+    it('si el costo llega al aviso no deja agregar sin confirmar, y cambiar un dato vuelve a pedirlo', async () => {
+      const { f, c, el } = await capturar();
+      buscar(f, 'takis');
+      const boton = () => [...el.querySelectorAll<HTMLButtonElement>('dialog[open] button')].find((b) => b.textContent?.trim() === 'Agregar producto')!;
+      const casilla = () => el.querySelector<HTMLInputElement>('.compra-alerta input')!;
+      c.borrador.patchValue({ unidad_medida_id: 'caja-10', importe_renglon: 200 });
+      f.detectChanges();
+      expect(el.textContent).toContain('Cambió 15 % o más');
+      expect(boton().disabled).toBe(true);
+      casilla().click();
+      f.detectChanges();
+      expect(boton().disabled).toBe(false);
+      const importe: HTMLInputElement = el.querySelector('[formcontrolname=importe_renglon]')!;
+      importe.value = '210';
+      importe.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      expect(casilla().checked).toBe(false);
+      expect(boton().disabled).toBe(true);
+      c.aceptarProducto();
+      expect(c.details.length).toBe(0);
+      c.confirmarCosto(true);
+      c.aceptarProducto();
+      expect(c.details.length).toBe(1);
+      c.abrirProducto(0);
+      expect(c.costoConfirmado()).toBe(true);
+      c.borrador.patchValue({ importe_renglon: 100 });
+      expect(c.motivoBloqueo()).toBe('Confirma que el costo es correcto.');
+    });
+
+    it('refresco: el IEPS por litro ya va en el importe, sin tasa', async () => {
+      const { f, c, el } = await capturar();
+      buscar(f, 'trident');
+      c.elegirIeps('cuota');
+      c.borrador.patchValue({ unidad_medida_id: 'caja-12', importe_renglon: 87 });
+      f.detectChanges();
+      expect(el.querySelector('dialog[open]')!.textContent).toContain('Ya va en el importe');
+      expect(c.calculoBorrador()).toMatchObject({ ieps: 0, costoPieza: 7.25 });
+      c.elegirIeps(8);
+      expect(c.borrador.getRawValue()).toMatchObject({ ieps_cuota: false, aplica_ieps: true, tasa_ieps: 8 });
+    });
+
+    it('busca sin acentos, muestra costo y venta, y ofrece crear', async () => {
+      const { f, c, el } = await capturar();
+      buscar(f, 'TRIDENT', false);
+      const hallados = () => [...el.querySelectorAll('.compra-hallados button')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
+      expect(hallados()).toEqual(['Tridént MentaCosto $7.25 · Venta $10.00', 'Crear «TRIDENT»']);
+      buscar(f, 'Galleta nueva');
+      expect(c.borrador.value).toMatchObject({ producto_nuevo: true, nombre_producto_nuevo: 'Galleta nueva' });
+      c.cerrarVentana();
+      f.detectChanges();
+      // Un código escaneado que no existe no abre otro parecido.
+      buscar(f, '75010304');
+      expect(c.borrador.value).toMatchObject({ producto_nuevo: true, codigo_barras_nuevo: '75010304', nombre_producto_nuevo: '' });
+    });
+
+    it('la foto del ticket se ve desactivada, sin campo para elegir archivo', async () => {
+      const { el } = await capturar();
+      expect(el.querySelector('.compra-foto')!.textContent).toContain('Próximamente');
+      expect(el.querySelector('input[type=file]')).toBeNull();
+    });
   });
 });

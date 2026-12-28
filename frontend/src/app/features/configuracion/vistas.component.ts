@@ -1,6 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 
-import { ContextoService } from '../../contexto/contexto.service';
 import { SeccionOcultable, VistasService } from '../../contexto/vistas.service';
 
 interface SeccionVista {
@@ -32,7 +31,7 @@ const SECCIONES: readonly SeccionVista[] = [
   { clave: 'unidades', nombre: 'Unidades de medida', descripcion: 'Las usan compras e inventario', fija: true },
 ];
 
-/** Configuración > Vistas: el propietario elige qué secciones ve su equipo (adecuación 1). */
+/** Configuración > Catálogo: el propietario elige qué secciones ve su equipo (adecuación 1). */
 @Component({
   selector: 'app-vistas',
   templateUrl: './vistas.component.html',
@@ -40,7 +39,6 @@ const SECCIONES: readonly SeccionVista[] = [
 })
 export class VistasComponent implements OnInit {
   private readonly vistas = inject(VistasService);
-  readonly contexto = inject(ContextoService);
 
   readonly secciones = SECCIONES;
   readonly cargando = signal(true);

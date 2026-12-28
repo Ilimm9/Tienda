@@ -48,17 +48,20 @@ func TestCobro(t *testing.T) {
 }
 
 func TestMargenYNivel(t *testing.T) {
-	if margen, ok := Margen(2000, 1500); !ok || margen != 0.25 {
-		t.Fatalf("margen 25 %%: %v %v", margen, ok)
+	if margen, ok := Margen(1500, 1000); !ok || margen != 0.5 {
+		t.Fatalf("con costo $10 y precio $15 el margen es 50 %%, igual que en Precios: %v %v", margen, ok)
 	}
-	if margen, ok := Margen(1000, 1200); !ok || margen != -0.2 {
+	if margen, ok := Margen(1000, 1200); !ok || margen != -0.1667 {
 		t.Fatalf("margen negativo: %v", margen)
 	}
-	if margen, _ := Margen(300, 100); margen != 0.6667 {
+	if margen, _ := Margen(400, 300); margen != 0.3333 {
 		t.Fatalf("margen redondeado a 4 decimales: %v", margen)
 	}
 	if _, ok := Margen(0, 100); ok {
 		t.Fatal("sin precio no hay margen")
+	}
+	if _, ok := Margen(100, 0); ok {
+		t.Fatal("sin costo no hay margen")
 	}
 	for _, caso := range []struct {
 		precio, costo Centavos

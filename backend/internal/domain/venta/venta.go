@@ -142,16 +142,17 @@ func Cobro(formaPago string, total Centavos, recibido *Centavos) (Centavos, Cent
 	}
 }
 
-// Margen calcula (precio − costo) ÷ precio con cuatro decimales; sin precio no hay margen.
+// Margen es la ganancia sobre el costo, (precio − costo) ÷ costo, con cuatro decimales. Es la misma cuenta que
+// Precios y Productos usan sobre el costo; sin precio o sin costo no hay margen.
 func Margen(precio, costo Centavos) (float64, bool) {
-	if precio <= 0 {
+	if precio <= 0 || costo <= 0 {
 		return 0, false
 	}
-	diezmilesimas := (int64(precio-costo)*10000*2 + sign(int64(precio-costo))*int64(precio)) / (int64(precio) * 2)
+	diezmilesimas := (int64(precio-costo)*10000*2 + sign(int64(precio-costo))*int64(costo)) / (int64(costo) * 2)
 	return float64(diezmilesimas) / 10000, true
 }
 
-// NivelMargen clasifica el margen para la alerta de «Verificar costos».
+// NivelMargen avisa en «Verificar costos» cuando la ganancia es menor al 25 % del costo (20 % del precio).
 func NivelMargen(precio, costo Centavos) string {
 	switch {
 	case costo > precio:

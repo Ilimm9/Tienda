@@ -176,7 +176,8 @@ func TestComprasImpuestosPorRenglon(t *testing.T) {
 		if !cerca(gomilocas.CostoCapturado, 25.0558) || !cerca(leche.CostoCapturado, 22) {
 			t.Fatalf("costos = %v / %v", gomilocas.CostoCapturado, leche.CostoCapturado)
 		}
-		if gomilocas.PrecioSugerido != preciodomain.PrecioSugerido(25.0558, gomilocas.MargenSugerido) {
+		// Costo de 19 a 25.06 y precio de 28: conserva la ganancia en pesos y sube al peso.
+		if gomilocas.PrecioSugerido != 35 || leche.PrecioSugerido != 28 {
 			t.Fatalf("precio sugerido = %v", gomilocas.PrecioSugerido)
 		}
 		var movimiento domain.MovimientoInventario
@@ -283,7 +284,7 @@ func TestValidarCostosPorCompra(t *testing.T) {
 				if item.FolioDocumento != primera.FolioDocumento || item.TotalCompra != primera.Total || !strings.Contains(item.Nota, "IEPS 8 %") || !strings.Contains(item.Nota, "1 × Caja 12") {
 					t.Fatalf("renglón de gomilocas = %+v", item)
 				}
-				if item.PrecioSugerido != preciodomain.PrecioSugerido(item.CostoCapturado, item.MargenSugerido) {
+				if item.PrecioSugerido != 35 || item.MargenSugerido != preciodomain.Margen(item.CostoCapturado, 35) {
 					t.Fatalf("precio sugerido inconsistente: %+v", item)
 				}
 			}
@@ -502,7 +503,7 @@ func TestComprasEditarSuspenderReactivar(t *testing.T) {
 		}
 		p := f.propuesta(t, compra.Detalles[0].ID)
 		// 600 + 48 IEPS + 103.68 IVA = 751.68 / 24 = 31.32
-		if !cerca(p.CostoCapturado, 31.32) || p.PiezasBuenas != 24 || p.PrecioSugerido != preciodomain.PrecioSugerido(31.32, p.MargenSugerido) {
+		if !cerca(p.CostoCapturado, 31.32) || p.PiezasBuenas != 24 || p.PrecioSugerido != preciodomain.ReglaInicial().Sugerir(31.32, p.CostoAnterior, p.PrecioAnterior).Precio {
 			t.Fatalf("propuesta = %+v", p)
 		}
 		var l domain.Lote

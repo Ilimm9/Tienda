@@ -40,7 +40,8 @@ describe('cálculos de venta', () => {
   });
 
   it('clasifica el margen para «Verificar costos»', () => {
-    expect(margen(2000, 1500)).toBe(0.25);
+    expect(margen(1500, 1000)).toBe(0.5);
+    expect(margen(1500, 0)).toBeNull();
     expect(margen(2000, null)).toBeNull();
     expect(nivelMargen(1000, 1200)).toBe('negativo');
     expect(nivelMargen(1000, 900)).toBe('bajo');

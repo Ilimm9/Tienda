@@ -1,21 +1,28 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
 import { forkJoin } from 'rxjs';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { aMilesimas, esGranel, FORMAS_VENTA, resumenCantidades, simboloVenta, textoCantidad, unidadesVenta, VentaPor } from '../../shared/medida';
 import { ContextoService } from '../../contexto/contexto.service';
-import { calcularReparto, claveSabor, SaborCompra, saboresFamilia } from './caja-surtida';
+import {
+  CambioCosto,
+  compararCosto,
+  pideConfirmar,
+  precioSugerido,
+  REGLA_INICIAL,
+  ReglaPrecios,
+} from '../precios/precio-sugerido';
+import { calcularReparto, claveSabor, SaborCompra, saboresFamilia, textoCambio } from './caja-surtida';
 import {
   FamiliaCompra,
-  CatalogOption,
   PackagingUnit,
   PurchaseProduct,
   PurchaseProductGroup,
+  PurchaseProvider,
   PurchaseRow,
   esSinComprobante,
   textoTotalDocumento,
@@ -30,7 +37,7 @@ import { PuedeDirective } from '../../contexto/puede.directive';
 import { VentanaCompraComponent } from './ventana-compra.component';
 import { ComprasListaComponent } from './compras-lista.component';
 import { CompraVentanasComponent } from './compra-ventanas.component';
-import { calcularImpuestos, desglosar, money, money4, TASAS_IEPS, TASAS_IVA } from './impuestos';
+import { calcularImpuestos, desglosar, IMPUESTOS_INICIALES, money, money4, TASAS_IEPS } from './impuestos';
 
 @Component({
   selector: 'app-compras',
@@ -47,14 +54,12 @@ import { calcularImpuestos, desglosar, money, money4, TASAS_IEPS, TASAS_IVA } fr
     RouterLink,
     InputTextModule,
     SelectModule,
-    TextareaModule,
   ],
   templateUrl: './compras.component.html',
   styleUrl: './compras.component.css',
 })
 export class ComprasComponent {
   readonly P = PERMISOS;
-  readonly Number = Number;
   private readonly service = inject(ComprasService);
   private readonly context = inject(ContextoService);
   private readonly fb = inject(FormBuilder);
@@ -72,7 +77,7 @@ export class ComprasComponent {
   readonly accion = signal<{ tipo: 'ver' | 'editar' | 'suspender' | 'reactivar'; compra: PurchaseRow } | null>(null);
   /** Mensaje tras editar, suspender o reactivar. */
   readonly aviso = signal<string | null>(null);
-  readonly providers = signal<CatalogOption[]>([]);
+  readonly providers = signal<PurchaseProvider[]>([]);
 
   readonly units = signal<PackagingUnit[]>([]);
   readonly products = signal<PurchaseProduct[]>([]);
@@ -90,7 +95,6 @@ export class ComprasComponent {
   readonly unitSaving = signal(false);
 
   readonly tasasIeps = TASAS_IEPS;
-  readonly tasasIva = TASAS_IVA;
   readonly paymentMethods = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'CREDITO', 'OTRO'];
   private readonly calculationVersion = signal(0);
   readonly form = this.fb.nonNullable.group({
@@ -102,6 +106,8 @@ export class ComprasComponent {
     fecha_documento: [this.today(), Validators.required],
     fecha_recepcion: [this.today(), Validators.required],
     forma_pago: ['EFECTIVO', Validators.required],
+    iva_incluido: [IMPUESTOS_INICIALES.ivaIncluido],
+    ieps_incluido: [IMPUESTOS_INICIALES.iepsIncluido],
     incluye_ieps: [false],
     ieps: [0, Validators.min(0)],
     incluye_iva: [false],
@@ -197,19 +203,26 @@ export class ComprasComponent {
     this.calculationVersion();
     return this.details.controls.map((d) => this.base(d));
   });
+  /** Sin comprobante no hay impuestos que separar. */
+  readonly ticket = computed(() => {
+    this.calculationVersion();
+    const { iva_incluido, ieps_incluido } = this.form.controls;
+    const aparte = this.sinComprobante();
+    return { ivaIncluido: !aparte && iva_incluido.value, iepsIncluido: !aparte && ieps_incluido.value };
+  });
   readonly filasImpuestos = computed(() => {
     this.calculationVersion();
     const ajuste = this.form.controls.ajustar_ieps.value ? Number(this.form.controls.ieps_ajustado.value) : null;
-    return calcularImpuestos(this.bases(), ajuste);
+    return calcularImpuestos(this.bases(), ajuste, this.ticket());
   });
-  readonly iepsCalculado = computed(() => money(calcularImpuestos(this.bases()).reduce((n, d) => n + d.ieps, 0)));
+  readonly iepsCalculado = computed(() => money(calcularImpuestos(this.bases(), null, this.ticket()).reduce((n, d) => n + d.ieps, 0)));
   readonly ieps = computed(() => money(this.filasImpuestos().reduce((total, fila) => total + fila.ieps, 0)));
   readonly iva = computed(() => money(this.filasImpuestos().reduce((total, fila) => total + fila.iva, 0)));
-  readonly desgloseIeps = computed(() => desglosar(this.filasImpuestos(), 'ieps'));
-  readonly desgloseIva = computed(() => desglosar(this.filasImpuestos(), 'iva'));
+  readonly desgloseIeps = computed(() => desglosar(this.filasImpuestos(), 'ieps', this.ticket()));
+  readonly desgloseIva = computed(() => desglosar(this.filasImpuestos(), 'iva', this.ticket()));
   readonly iepsInvalido = computed(() => this.filasImpuestos().some((d) => d.ieps < 0));
   readonly diferenciaIeps = computed(() => money(this.ieps() - this.iepsCalculado()));
-  readonly total = computed(() => money(this.subtotal() + this.ieps() + this.iva()));
+  readonly total = computed(() => money(this.subtotal() + this.filasImpuestos().reduce((total, fila) => total + fila.sumado, 0)));
   readonly documento = computed(() => {
     this.calculationVersion();
     return money(Number(this.form.controls.total_documento.value));
@@ -222,15 +235,16 @@ export class ComprasComponent {
   });
   readonly sugerencia = computed(() => {
     const dif = this.diferencia();
+    if (this.ticket().iepsIncluido) return null;
     if (!dif || Math.abs(dif) > 0.1 || !this.desgloseIeps().length || this.documento() <= 0) return null;
     // El IVA también puede cambiar un centavo al variar la base con IEPS.
     for (let i = 1; i <= 10; i++) {
       const valor = money(this.ieps() - (Math.sign(dif) * i) / 100);
       if (valor < 0) break;
-      const filas = calcularImpuestos(this.bases(), valor);
+      const filas = calcularImpuestos(this.bases(), valor, this.ticket());
       if (
         filas.every((f) => f.ieps >= 0) &&
-        money(filas.reduce((s, f) => s + f.subtotal + f.ieps + f.iva, 0)) === this.documento()
+        money(filas.reduce((s, f) => s + f.subtotal + f.sumado, 0)) === this.documento()
       )
         return valor;
     }
@@ -299,6 +313,7 @@ export class ComprasComponent {
       cantidad_recibida: new FormControl<number | null>(null),
       nombre_producto_nuevo: [''],
       codigo_barras_nuevo: [''],
+      ieps_cuota: [false],
       aplica_ieps: [false],
       tasa_ieps: [8],
       tasa_iva: [16],
@@ -383,7 +398,27 @@ export class ComprasComponent {
     tipo_documento.setValue(tipo ?? 'TICKET');
     this.tipoRecordado.set(!!tipo);
   }
+  /** Propone cómo vienen los impuestos en los tickets del proveedor. */
+  private recordarImpuestos(): void {
+    const proveedor = this.providers().find((p) => p.id === this.form.controls.proveedor_id.value);
+    if (!proveedor) return;
+    this.form.patchValue({
+      iva_incluido: proveedor.iva_incluido ?? IMPUESTOS_INICIALES.ivaIncluido,
+      ieps_incluido: proveedor.ieps_incluido ?? IMPUESTOS_INICIALES.iepsIncluido,
+    });
+    this.limpiarAjuste();
+  }
+  elegirIncluido(campo: 'iva_incluido' | 'ieps_incluido', incluido: boolean): void {
+    this.form.controls[campo].setValue(incluido);
+    this.limpiarAjuste();
+  }
+  /** Si falla se usa la regla inicial: solo cambia lo que se muestra, el servidor sugiere con la suya. */
+  private cargarRegla(): void {
+    const sucursal = this.context.sucursal()?.id;
+    if (sucursal) this.service.regla(this.businessId, sucursal).subscribe({ next: (r) => this.regla.set(r), error: () => undefined });
+  }
   private loadForm(): void {
+    this.cargarRegla();
     this.cargarUltimosTipos();
     forkJoin({
       providers: this.service.providers(this.businessId),
@@ -417,6 +452,7 @@ export class ComprasComponent {
   }
   loadProducts(): void {
     this.recordarTipo();
+    this.recordarImpuestos();
     const providerId = this.form.controls.proveedor_id.value;
     this.products.set([]);
     if (!providerId) return;
@@ -434,6 +470,7 @@ export class ComprasComponent {
     this.ventana.set('proveedor');
   }
   cerrarVentana(): void {
+    if (this.ventana() === 'producto') setTimeout(() => this.buscador()?.nativeElement.focus());
     this.ventana.set(null);
     this.productoIndex.set(null);
   }
@@ -474,28 +511,150 @@ export class ComprasComponent {
     });
   }
   abrirProducto(index: number | null = null): void {
+    this.confirmado.set(null);
     this.errorFamilia.set(null);
     this.borrador = this.newDetail();
     if (index === null) this.borrador.controls.unidad_medida_id.setValue(this.piezaId());
     else this.borrador.setValue(structuredClone(this.details.at(index).getRawValue()));
+    // Al editar, el costo que ya se había confirmado sigue confirmado hasta que algo cambie.
+    if (index !== null && this.confirmados.get(this.details.at(index)) === this.huella()) this.confirmado.set(this.huella());
     this.productoIndex.set(index);
     this.ventana.set('producto');
+    this.enfocarCaptura();
   }
   aceptarProducto(otro = false): void {
     if (this.motivoBloqueo()) return;
     const index = this.productoIndex();
+    const confirmado = this.confirmado();
+    if (confirmado) this.confirmados.set(this.borrador, confirmado);
     if (index === null) this.details.push(this.borrador);
     else this.details.setControl(index, this.borrador);
     this.limpiarAjuste();
     if (otro) this.abrirProducto();
     else this.cerrarVentana();
   }
+  // ---------- Buscador de la tarjeta Productos ----------
+  readonly buscado = signal('');
+  readonly buscadorActivo = signal(false);
+  private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+  private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Hasta 8 productos que coinciden por nombre, SKU o código; primero los del proveedor. */
+  readonly hallados = computed(() => {
+    const palabras = sinAcentos(this.buscado()).split(/\s+/).filter(Boolean);
+    if (!palabras.length) return [];
+    return this.products()
+      .filter((p) => {
+        const texto = sinAcentos([p.nombre, p.sku, p.codigo_barras].filter(Boolean).join(' '));
+        return palabras.every((palabra) => texto.includes(palabra));
+      })
+      .slice(0, 8);
+  });
+  cerrarHallados(evento: FocusEvent): void {
+    if (!(evento.currentTarget as HTMLElement).contains(evento.relatedTarget as Node | null)) this.buscadorActivo.set(false);
+  }
+  /** Enter, también el que manda el escáner: código exacto, si no el primero de la lista y si no hay, crear. */
+  buscarEnter(evento: Event): void {
+    evento.preventDefault();
+    const texto = this.buscado().trim();
+    if (!texto || !this.form.controls.proveedor_id.value) return;
+    const exacto = this.products().find((p) => p.codigo_barras === texto || p.sku?.toLowerCase() === texto.toLowerCase());
+    // Un código completo que no existe no debe abrir otro que solo se parece.
+    const producto = exacto ?? (/^[0-9]{8,14}$/.test(texto) ? undefined : this.hallados()[0]);
+    if (producto) this.agregarBuscado(producto.id);
+    else this.crearBuscado();
+  }
+  agregarBuscado(id: string): void {
+    this.abrirProducto();
+    this.selectProduct(id);
+    this.enfocarCaptura();
+    this.limpiarBusqueda();
+  }
+  crearBuscado(): void {
+    const texto = this.buscado().trim();
+    this.abrirProducto();
+    this.selectProduct('', true);
+    this.borrador.patchValue(/^[0-9]{6,}$/.test(texto) ? { codigo_barras_nuevo: texto } : { nombre_producto_nuevo: texto });
+    this.enfocarCaptura();
+    this.limpiarBusqueda();
+  }
+  private limpiarBusqueda(): void {
+    this.buscado.set('');
+    this.buscadorActivo.set(false);
+  }
+  /** Lleva el foco a lo que sigue: la cantidad si ya hay producto, si no el producto. */
+  private enfocarCaptura(): void {
+    setTimeout(() => {
+      const d = this.borrador.getRawValue();
+      const campo =
+        d.producto_nuevo && !d.nombre_producto_nuevo
+          ? 'input[formcontrolname=nombre_producto_nuevo]'
+          : d.producto_nuevo || d.producto_negocio_id
+            ? esGranel(d.venta_por)
+              ? 'input[formcontrolname=cantidad_recibida]'
+              : 'input[formcontrolname=cantidad_empaques]'
+            : '[formcontrolname=producto_negocio_id] [role=combobox]';
+      const control = this.raiz.nativeElement.querySelector<HTMLInputElement>(`dialog[open] ${campo}`);
+      control?.focus();
+      if (control instanceof HTMLInputElement) control.select();
+    });
+  }
+
+  // ---------- Costo y precio por pieza ----------
+  readonly regla = signal<ReglaPrecios>(REGLA_INICIAL);
+  readonly textoCambio = textoCambio;
+  /** Compara el costo capturado con el vigente y calcula el precio que se sugerirá al validar. */
+  private comparar(costo: number, anterior: number | null | undefined, precio: number | null | undefined) {
+    const vigente = Number(precio) || 0;
+    const cambio: CambioCosto = compararCosto(costo, anterior);
+    const sugerido = costo > 0 ? precioSugerido(this.regla(), costo, anterior || null, vigente) : null;
+    return { costo, anterior: anterior || null, precio: vigente || null, cambio, sugerido, alerta: costo > 0 && pideConfirmar(cambio, this.regla()) };
+  }
+  /** Antes y ahora del producto de la ventana. */
+  comparacionBorrador() {
+    const producto = this.borrador.controls.producto_nuevo.value ? undefined : this.productoElegido;
+    return this.comparar(this.calculoBorrador().costoPieza, producto?.costo_vigente, producto?.precio_venta);
+  }
+  comparacionRenglon(i: number) {
+    const d = this.details.at(i).getRawValue();
+    const producto = d.producto_nuevo ? undefined : this.products().find((p) => p.id === d.producto_negocio_id);
+    return this.comparar(this.costoPieza(i), producto?.costo_vigente, producto?.precio_venta);
+  }
+  /** Un sabor nuevo entra con el precio que se le escribe. */
+  comparacionSabor(sabor: SaborCompra, costo: number) {
+    const nuevo = sabor.variante_nueva;
+    const comparacion = this.comparar(costo, sabor.anterior, nuevo ? nuevo.precio_venta : sabor.precio);
+    return nuevo?.precio_venta ? { ...comparacion, sugerido: nuevo.precio_venta } : comparacion;
+  }
+  /** Datos del renglón al marcar «El costo es correcto»: si algo cambia, se vuelve a pedir. */
+  private readonly confirmado = signal<string | null>(null);
+  private readonly confirmados = new WeakMap<object, string>();
+  private huella(): string {
+    return JSON.stringify([this.borrador.getRawValue(), this.ticket()], (clave, valor) => (clave === 'familia' || clave === 'codigoEstado' ? undefined : valor));
+  }
+  costoConfirmado(): boolean {
+    const confirmado = this.confirmado();
+    return confirmado !== null && confirmado === this.huella();
+  }
+  confirmarCosto(correcto: boolean): void {
+    this.confirmado.set(correcto ? this.huella() : null);
+  }
+  /** El costo de la pieza, o el de algún sabor de la caja, llega al aviso de la sucursal. */
+  alertaCosto(): boolean {
+    const { surtida, sabores } = this.borrador.getRawValue();
+    if (!surtida) return this.comparacionBorrador().alerta;
+    const { costoPieza } = this.calculoBorrador();
+    return sabores.some((s) => s.piezas > 0 && !s.variante_nueva && this.comparacionSabor(s, costoPieza).alerta);
+  }
+  avisoPorcentaje(): number {
+    return Math.round(this.regla().aviso_costo * 10000) / 100;
+  }
+
   removeDetail(index: number): void {
     this.details.removeAt(index);
     this.limpiarAjuste();
   }
   private limpiarAjuste() {
-    if (!this.desgloseIeps().length) this.form.patchValue({ ajustar_ieps: false, ieps_ajustado: 0 });
+    if (!this.desgloseIeps().length || this.ticket().iepsIncluido) this.form.patchValue({ ajustar_ieps: false, ieps_ajustado: 0 });
   }
   get productoElegido() {
     return this.products().find((p) => p.id === this.borrador.controls.producto_negocio_id.value);
@@ -522,6 +681,7 @@ export class ComprasComponent {
       cantidad_recibida: null,
       nombre_producto_nuevo: '',
       codigo_barras_nuevo: '',
+      ieps_cuota: !!product?.ieps_cuota,
       aplica_ieps: ieps > 0,
       tasa_ieps: ieps > 0 ? Math.round(ieps * 10) / 10 : 8,
       tasa_iva: Math.round((product?.tasa_iva ?? 0.16) * 100),
@@ -567,6 +727,15 @@ export class ComprasComponent {
       piezas_faltantes: 0,
     });
   }
+  readonly conObservaciones = signal(false);
+  readonly impuestosDelTicket = [
+    { campo: 'iva_incluido', nombre: 'IVA' },
+    { campo: 'ieps_incluido', nombre: 'IEPS' },
+  ] as const;
+  readonly opcionesIncluido = [
+    { incluido: true, texto: 'Ya viene en los importes' },
+    { incluido: false, texto: 'Se suma al final' },
+  ];
   readonly errorFamilia = signal<string | null>(null);
   activarCaja(): void {
     const detail = this.borrador;
@@ -697,6 +866,9 @@ export class ComprasComponent {
     }
   }
   motivoBloqueo(): string {
+    return this.datosIncompletos() || (this.alertaCosto() && !this.costoConfirmado() ? 'Confirma que el costo es correcto.' : '');
+  }
+  private datosIncompletos(): string {
     const d = this.borrador.getRawValue();
     if (d.producto_nuevo ? !d.nombre_producto_nuevo.trim() : !d.producto_negocio_id) return 'Elige o crea el producto.';
     if (!d.unidad_medida_id) return 'Elige la unidad de empaque.';
@@ -798,7 +970,33 @@ export class ComprasComponent {
     };
   }
   calculoBorrador() {
-    return calcularImpuestos([this.base(this.borrador)])[0];
+    return calcularImpuestos([this.base(this.borrador)], null, this.ticket())[0];
+  }
+  /** Valor del selector de IEPS: 0 no lleva, «cuota» refresco o la tasa. */
+  iepsElegido(): number | 'cuota' {
+    const { ieps_cuota, aplica_ieps, tasa_ieps } = this.borrador.getRawValue();
+    return ieps_cuota ? 'cuota' : aplica_ieps ? tasa_ieps : 0;
+  }
+  elegirIeps(valor: number | 'cuota'): void {
+    this.borrador.patchValue({
+      ieps_cuota: valor === 'cuota',
+      aplica_ieps: valor !== 'cuota' && valor > 0,
+      tasa_ieps: valor === 'cuota' || !valor ? 8 : valor,
+    });
+  }
+  /** «+ IEPS $11.42 · IVA incluido» bajo el importe del renglón. */
+  textoImpuestos(i: number): string {
+    const fila = this.filasImpuestos()[i];
+    const { ivaIncluido, iepsIncluido } = this.ticket();
+    return [
+      fila.tasaIeps ? (iepsIncluido ? 'IEPS incluido' : `+ IEPS $${fila.ieps.toFixed(2)}`) : '',
+      fila.tasaIva ? (ivaIncluido ? 'IVA incluido' : `+ IVA $${fila.iva.toFixed(2)}`) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  notaImpuesto(monto: number, incluido: boolean): string {
+    return !monto ? 'Ningún producto lleva' : incluido ? 'Ya incluido, no se suma' : 'Se suma al final';
   }
   costoPieza(i: number) {
     return this.filasImpuestos()[i].costoPieza;
@@ -849,6 +1047,8 @@ export class ComprasComponent {
         folio_documento: sinComprobante ? '' : value.folio_documento,
         total_documento: this.documento(),
         // Las casillas globales quedan en el modelo por compatibilidad; los impuestos van por renglón.
+        iva_incluido: !sinComprobante && value.iva_incluido,
+        ieps_incluido: !sinComprobante && value.ieps_incluido,
         incluye_ieps: false,
         ieps: 0,
         incluye_iva: false,
@@ -877,6 +1077,7 @@ export class ComprasComponent {
                 : money(this.bruto(this.details.at(i)) / d.cantidad_empaques),
             nombre_producto_nuevo: d.nombre_producto_nuevo.trim(),
             codigo_barras_nuevo: d.codigo_barras_nuevo.trim(),
+            ieps_cuota: d.ieps_cuota && !sinComprobante,
             tasa_ieps: aplica_ieps && !sinComprobante ? Number(tasa_ieps) / 100 : 0,
             tasa_iva: sinComprobante ? 0 : Number(tasa_iva) / 100,
             numero_lote: d.numero_lote || null,
@@ -895,3 +1096,6 @@ export class ComprasComponent {
 }
 
 type DetalleCompra = ComprasComponent['borrador'];
+
+const sinAcentos = (texto: string): string =>
+  texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
