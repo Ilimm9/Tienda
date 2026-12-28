@@ -1,0 +1,148 @@
+<main class="st-pagina">
+  <div class="st-pagina__contenido">
+    <app-encabezado titulo="Bitácora" />
+
+    <div class="filtros">
+      <app-periodo (cambio)="periodo.set($event)" />
+      @if (sucursales().length > 1) {
+        <label>
+          <span class="st-oculto">Sucursal</span>
+          <select #sucursal class="st-control st-control--chico" (change)="sucursalId.set(sucursal.value)">
+            <option value="" [selected]="!sucursalId()">Sucursales</option>
+            @for (item of sucursales(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === sucursalId()">{{ item.nombre }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label>
+        <span class="st-oculto">Tipo de acción</span>
+        <select #tipo class="st-control st-control--chico" (change)="grupo.set(tipo.value)">
+          <option value="" [selected]="!grupo()">Acciones</option>
+          @for (item of grupos; track item.valor) {
+            <option [value]="item.valor" [selected]="item.valor === grupo()">{{ item.texto }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span class="st-oculto">Persona</span>
+        <select #persona class="st-control st-control--chico" (change)="usuarioId.set(persona.value)">
+          <option value="" [selected]="!usuarioId()">Personas</option>
+          @for (item of personas(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === usuarioId()">{{ item.nombre }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        class="st-boton st-boton--compacto"
+        [class.st-boton--primario]="revisar()"
+        [class.st-boton--secundario]="!revisar()"
+        [attr.aria-pressed]="revisar()"
+        (click)="revisar.set(!revisar())"
+      >
+        <i class="pi pi-flag" aria-hidden="true"></i> Por revisar
+      </button>
+      @if (hayFiltros()) {
+        <button type="button" class="st-enlace" aria-label="Limpiar filtros" (click)="limpiar()">Limpiar</button>
+      }
+    </div>
+
+    <div class="st-tarjeta st-tabla-desplazable">
+      <table class="st-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Persona</th>
+            <th scope="col">Qué hizo</th>
+            <th scope="col" class="st-tabla__num">Importe</th>
+            <th scope="col">Sucursal</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr class="accion">
+              <td class="fecha">{{ item.creado_en | fechaMexico: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ item.usuario || 'Sin registro' }}</td>
+              <td class="que">
+                {{ frase(item) }}
+                @if (item.venta_id && verTickets()) {
+                  <a class="st-enlace" [routerLink]="['/ventas', item.venta_id]">{{ item.referencia }}</a>
+                } @else {
+                  <strong>{{ item.referencia }}</strong>
+                }
+                @if (item.revisar) {
+                  <span class="st-pastilla st-pastilla--guinda st-pastilla--chica">Por revisar</span>
+                }
+                @if (detalle(item); as texto) {
+                  <span class="st-tabla__sub">{{ texto }}</span>
+                }
+                @if (item.cambios.length) {
+                  @if (!cambiosALaVista(item)) {
+                    <div>
+                      <button
+                        type="button"
+                        class="st-enlace"
+                        [attr.aria-expanded]="abierta() === item.id"
+                        (click)="alternar(item.id)"
+                      >
+                        {{ abierta() === item.id ? 'Ocultar cambios' : 'Ver qué cambió' }}
+                      </button>
+                    </div>
+                  }
+                  @if (cambiosALaVista(item) || abierta() === item.id) {
+                    <ul class="cambios">
+                      @for (cambio of item.cambios; track cambio.campo) {
+                        <li>
+                          {{ cambio.campo }}:
+                          @if (cambio.campo !== 'Datos de contacto') {
+                            {{ valor(cambio.campo, cambio.antes) }} →
+                          }
+                          <strong>{{ valor(cambio.campo, cambio.despues) }}</strong>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+              </td>
+              <td class="st-tabla__num" [class.sin-importe]="item.importe === undefined">{{ item.importe === undefined ? '—' : dinero(item.importe) }}</td>
+              <td>{{ item.sucursal || 'Todo el negocio' }}</td>
+            </tr>
+          } @empty {
+            @if (!error()) {
+              <tr>
+                <td class="st-tabla__vacia" colspan="5">
+                  @if (cargando()) {
+                    Cargando bitácora…
+                  } @else if (revisar()) {
+                    No hay nada por revisar con estos filtros.
+                  } @else {
+                    No hay acciones con estos filtros.
+                  }
+                  @if (!cargando() && hayFiltros()) {
+                    <button type="button" class="st-enlace" (click)="limpiar()">Limpiar filtros</button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (error(); as mensaje) {
+      <p class="st-aviso st-aviso--guinda" role="alert">
+        {{ mensaje }} <button type="button" class="st-enlace" (click)="pedir(siguiente())">Reintentar</button>
+      </p>
+    } @else if (siguiente()) {
+      <button
+        type="button"
+        class="st-boton st-boton--secundario mas"
+        [disabled]="cargando()"
+        (click)="pedir(siguiente())"
+      >
+        {{ cargando() ? 'Cargando…' : 'Cargar más' }}
+      </button>
+    }
+  </div>
+</main>

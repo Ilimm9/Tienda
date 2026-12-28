@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tienda/backend/internal/application"
+	bitacoraapplication "tienda/backend/internal/application/bitacora"
 	cajaapplication "tienda/backend/internal/application/caja"
 	compraapplication "tienda/backend/internal/application/compra"
 	correoapplication "tienda/backend/internal/application/correo"
@@ -14,11 +15,14 @@ import (
 	negocioapplication "tienda/backend/internal/application/negocio"
 	plataformaapplication "tienda/backend/internal/application/plataforma"
 	precioapplication "tienda/backend/internal/application/precio"
+	tableroapplication "tienda/backend/internal/application/tablero"
 	ventaapplication "tienda/backend/internal/application/venta"
 	"tienda/backend/internal/config"
 	"tienda/backend/internal/database"
+	bitacoradomain "tienda/backend/internal/domain/bitacora"
 	negociodomain "tienda/backend/internal/domain/negocio"
 	"tienda/backend/internal/infrastructure"
+	bitacorainfra "tienda/backend/internal/infrastructure/bitacora"
 	cajainfra "tienda/backend/internal/infrastructure/caja"
 	comprainfra "tienda/backend/internal/infrastructure/compra"
 	correoinfra "tienda/backend/internal/infrastructure/correo"
@@ -27,8 +31,10 @@ import (
 	negocioinfra "tienda/backend/internal/infrastructure/negocio"
 	plataformainfra "tienda/backend/internal/infrastructure/plataforma"
 	precioinfra "tienda/backend/internal/infrastructure/precio"
+	tableroinfra "tienda/backend/internal/infrastructure/tablero"
 	ventainfra "tienda/backend/internal/infrastructure/venta"
 	transporthttp "tienda/backend/internal/interfaces/http"
+	bitacorahttp "tienda/backend/internal/interfaces/http/bitacora"
 	cajahttp "tienda/backend/internal/interfaces/http/caja"
 	comprahttp "tienda/backend/internal/interfaces/http/compra"
 	cuentahttp "tienda/backend/internal/interfaces/http/cuenta"
@@ -36,6 +42,7 @@ import (
 	negociohttp "tienda/backend/internal/interfaces/http/negocio"
 	plataformahttp "tienda/backend/internal/interfaces/http/plataforma"
 	preciohttp "tienda/backend/internal/interfaces/http/precio"
+	tablerohttp "tienda/backend/internal/interfaces/http/tablero"
 	ventahttp "tienda/backend/internal/interfaces/http/venta"
 
 	"github.com/gin-gonic/gin"
@@ -128,6 +135,8 @@ func main() {
 	ventaReporteHandler := ventahttp.NewReporteHandler(ventaHandler, ventaapplication.NewReporteService(ventaRepo, ventainfra.Excel{}))
 	cajaHandler := cajahttp.NewHandler(cajaapplication.NewService(cajainfra.NewRepository(db), cajainfra.Excel{}), contextoService, rolService)
 	mermaHandler := inventariohttp.NewMermaHandler(inventarioapplication.NewMermaService(inventarioinfra.NewMermaRepository(db)), contextoService, rolService)
+	tableroHandler := tablerohttp.NewHandler(tableroapplication.NewService(tableroinfra.NewRepository(db)), contextoService, rolService)
+	bitacoraHandler := bitacorahttp.NewHandler(bitacoraapplication.NewService(bitacorainfra.NewRepository(db)), contextoService, rolService)
 	plataformaHandler := plataformahttp.NewHandler(plataformaService)
 	router := gin.Default()
 	if err := router.SetTrustedProxies([]string{"127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
@@ -167,28 +176,28 @@ func main() {
 	negocios.GET("/:negocioId/administracion/permisos", rolHandler.Permisos)
 	negocios.GET("/:negocioId/administracion/mis-permisos", rolHandler.MisPermisos)
 	negocios.GET("/:negocioId/administracion/roles", rolHandler.Listar)
-	negocios.POST("/:negocioId/administracion/roles", rolHandler.Crear)
+	negocios.POST("/:negocioId/administracion/roles", bitacoraHandler.Registra(bitacoradomain.RolCreado, bitacoradomain.EntidadRol, ""), rolHandler.Crear)
 	negocios.GET("/:negocioId/administracion/roles/:rolId", rolHandler.Obtener)
-	negocios.PATCH("/:negocioId/administracion/roles/:rolId", rolHandler.Actualizar)
-	negocios.DELETE("/:negocioId/administracion/roles/:rolId", rolHandler.Eliminar)
+	negocios.PATCH("/:negocioId/administracion/roles/:rolId", bitacoraHandler.Registra(bitacoradomain.RolEditado, bitacoradomain.EntidadRol, "rolId"), rolHandler.Actualizar)
+	negocios.DELETE("/:negocioId/administracion/roles/:rolId", bitacoraHandler.Registra(bitacoradomain.RolEliminado, bitacoradomain.EntidadRol, "rolId"), rolHandler.Eliminar)
 	negocios.GET("/:negocioId/administracion/miembros", rolHandler.ListarMiembros)
-	negocios.PUT("/:negocioId/administracion/miembros/:membresiaId/roles", rolHandler.AsignarRoles)
+	negocios.PUT("/:negocioId/administracion/miembros/:membresiaId/roles", bitacoraHandler.Registra(bitacoradomain.RolesAsignados, bitacoradomain.EntidadMembresia, "membresiaId"), rolHandler.AsignarRoles)
 	negocios.GET("/:negocioId/administracion/empleados", empleadoHandler.Listar)
-	negocios.POST("/:negocioId/administracion/empleados", empleadoHandler.Crear)
+	negocios.POST("/:negocioId/administracion/empleados", bitacoraHandler.Registra(bitacoradomain.EmpleadoCreado, bitacoradomain.EntidadEmpleado, ""), empleadoHandler.Crear)
 	negocios.GET("/:negocioId/administracion/empleados/:empleadoId", empleadoHandler.Obtener)
-	negocios.PATCH("/:negocioId/administracion/empleados/:empleadoId", empleadoHandler.Actualizar)
-	negocios.POST("/:negocioId/administracion/empleados/:empleadoId/reactivar", empleadoHandler.Reactivar)
+	negocios.PATCH("/:negocioId/administracion/empleados/:empleadoId", bitacoraHandler.Registra(bitacoradomain.EmpleadoEditado, bitacoradomain.EntidadEmpleado, "empleadoId"), empleadoHandler.Actualizar)
+	negocios.POST("/:negocioId/administracion/empleados/:empleadoId/reactivar", bitacoraHandler.Registra(bitacoradomain.EmpleadoReactivado, bitacoradomain.EntidadEmpleado, "empleadoId"), empleadoHandler.Reactivar)
 	negocios.GET("/:negocioId/administracion/puestos", puestoHandler.Listar)
 	negocios.POST("/:negocioId/administracion/puestos", puestoHandler.Crear)
 	negocios.PATCH("/:negocioId/administracion/puestos/:puestoId", puestoHandler.Actualizar)
 	negocios.GET("/:negocioId/administracion/invitaciones", invitacionHandler.Listar)
 	negocios.POST("/:negocioId/administracion/invitaciones", invitacionHandler.Crear)
-	negocios.DELETE("/:negocioId/administracion/invitaciones/:invitacionId", invitacionHandler.Cancelar)
+	negocios.DELETE("/:negocioId/administracion/invitaciones/:invitacionId", bitacoraHandler.Registra(bitacoradomain.InvitacionCancelada, bitacoradomain.EntidadInvitacion, "invitacionId"), invitacionHandler.Cancelar)
 	negocios.POST("/:negocioId/administracion/invitaciones/:invitacionId/reenviar", invitacionHandler.Reenviar)
 	negocios.GET("/:negocioId/administracion/empleados/:empleadoId/sucursales", asignacionHandler.Listar)
-	negocios.POST("/:negocioId/administracion/empleados/:empleadoId/sucursales", asignacionHandler.Asignar)
-	negocios.POST("/:negocioId/administracion/empleados/:empleadoId/sucursales/:asignacionId/principal", asignacionHandler.EstablecerPrincipal)
-	negocios.DELETE("/:negocioId/administracion/empleados/:empleadoId/sucursales/:asignacionId", asignacionHandler.Finalizar)
+	negocios.POST("/:negocioId/administracion/empleados/:empleadoId/sucursales", bitacoraHandler.Registra(bitacoradomain.SucursalesEmpleado, bitacoradomain.EntidadAsignacion, "empleadoId"), asignacionHandler.Asignar)
+	negocios.POST("/:negocioId/administracion/empleados/:empleadoId/sucursales/:asignacionId/principal", bitacoraHandler.Registra(bitacoradomain.SucursalesEmpleado, bitacoradomain.EntidadAsignacion, "empleadoId"), asignacionHandler.EstablecerPrincipal)
+	negocios.DELETE("/:negocioId/administracion/empleados/:empleadoId/sucursales/:asignacionId", bitacoraHandler.Registra(bitacoradomain.SucursalesEmpleado, bitacoradomain.EntidadAsignacion, "empleadoId"), asignacionHandler.Finalizar)
 	// Consulta y registro son públicos: quien abre el enlace todavía puede no tener cuenta.
 	invitacionesPublicas := router.Group("/api/v1/invitaciones")
 	invitacionesPublicas.GET("/:token", transporthttp.LimitarPorIP(60, time.Minute), invitacionHandler.Consultar)
@@ -236,10 +245,10 @@ func main() {
 
 	catalogoGestion := negocioActual.Group("")
 	catalogoGestion.Use(negociohttp.RequierePermiso(rolService, negociodomain.PermisoCatalogoGestionar))
-	catalogoGestion.POST("/catalogo/productos", productHandler.SoloPropietario(), productHandler.Create)
+	catalogoGestion.POST("/catalogo/productos", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ProductoCreado, bitacoradomain.EntidadProducto, ""), productHandler.Create)
 	catalogoGestion.GET("/catalogo/productos/fuera-de-sucursal", productHandler.SoloPropietario(), productHandler.CatalogNotInBranch)
-	catalogoGestion.POST("/catalogo/productos/agregar-a-sucursal", productHandler.SoloPropietario(), productHandler.AddToBranch)
-	catalogoGestion.POST("/catalogo/productos/:productoId/agregar-a-sucursal", productHandler.SoloPropietario(), productHandler.AddProductToBranch)
+	catalogoGestion.POST("/catalogo/productos/agregar-a-sucursal", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ProductoEnSucursal, bitacoradomain.EntidadProducto, ""), productHandler.AddToBranch)
+	catalogoGestion.POST("/catalogo/productos/:productoId/agregar-a-sucursal", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ProductoEnSucursal, bitacoradomain.EntidadProducto, "productoId"), productHandler.AddProductToBranch)
 	comprasGestion := negocioActual.Group("")
 	comprasGestion.Use(negociohttp.RequierePermiso(rolService, negociodomain.PermisoCompraRegistrar))
 	comprasGestion.POST("/compras", compraHandler.Create)
@@ -255,7 +264,12 @@ func main() {
 	negocioActual.GET("/ventas/reporte/exportar", ventaReporteHandler.Exportar)
 	negocioActual.GET("/ventas/:ventaId", ventaHandler.Get)
 	negocioActual.POST("/ventas/:ventaId/cancelar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoVentaCancelar), ventaHandler.Cancelar)
+	// Inicio. Cada ruta exige su permiso en el handler y omite lo que la persona no puede ver.
+	negocioActual.GET("/tablero/administrador", tableroHandler.Administrador)
+	negocioActual.GET("/tablero/compras-sugeridas", tableroHandler.ComprasSugeridas)
+	negocioActual.GET("/tablero/vendedor", tableroHandler.Vendedor)
 	// Caja. El handler comprueba `caja.administrar` o `caja.contar` porque la respuesta cambia según el permiso.
+	negocioActual.GET("/bitacora", bitacoraHandler.Listar)
 	negocioActual.GET("/cajas", cajaHandler.Cajas)
 	negocioActual.POST("/cajas", cajaHandler.Crear)
 	negocioActual.PATCH("/cajas/:cajaId", cajaHandler.Actualizar)
@@ -271,16 +285,16 @@ func main() {
 	negocioActual.PATCH("/precios/propuestas/:propuestaId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.Authorize)
 	negocioActual.PATCH("/precios/compras/:compraId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AuthorizePurchase)
 	negocioActual.PATCH("/precios/productos/:productoNegocioId", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AdjustPrice)
-	catalogoGestion.PATCH("/catalogo/productos/:productoId", productHandler.Update)
+	catalogoGestion.PATCH("/catalogo/productos/:productoId", bitacoraHandler.Registra(bitacoradomain.ProductoEditado, bitacoradomain.EntidadProducto, "productoId"), productHandler.Update)
 	catalogoGestion.PATCH("/catalogo/productos/:productoId/inventario", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), productHandler.AdjustInventory)
 	// Registrar merma solo pide ajustar existencias; no exige gestionar el catálogo.
 	negocioActual.POST("/catalogo/productos/:productoId/merma", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), mermaHandler.Registrar)
 	negocioActual.GET("/inventario/mermas", negociohttp.RequierePermiso(rolService, negociodomain.PermisoInventarioAjustar), mermaHandler.Listar)
-	catalogoGestion.DELETE("/catalogo/productos/:productoId", productHandler.Deactivate)
+	catalogoGestion.DELETE("/catalogo/productos/:productoId", bitacoraHandler.Registra(bitacoradomain.ProductoDesactivado, bitacoradomain.EntidadProducto, "productoId"), productHandler.Deactivate)
 	catalogoGestion.GET("/catalogo/productos/importacion/plantilla", productHandler.ProductImportTemplate)
 	catalogoGestion.POST("/catalogo/productos/validar-importacion", productHandler.SoloPropietario(), productHandler.PreviewProductImport)
 	catalogoGestion.POST("/catalogo/productos/importacion/errores", productHandler.SoloPropietario(), productHandler.ProductImportErrors)
-	catalogoGestion.POST("/catalogo/productos/importar", productHandler.SoloPropietario(), productHandler.ImportProducts)
+	catalogoGestion.POST("/catalogo/productos/importar", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ProductosImportacion, bitacoradomain.EntidadProducto, ""), productHandler.ImportProducts)
 	catalogoGestion.GET("/catalogo/productos/importaciones/:importacionId", productHandler.SoloPropietario(), productHandler.ProductImportStatus)
 	catalogoGestion.POST("/catalogo/marcas", productHandler.CreateBrand)
 	catalogoGestion.PATCH("/catalogo/marcas/:id", productHandler.UpdateBrand)
@@ -303,13 +317,13 @@ func main() {
 	catalogoGestion.GET("/catalogo/unidades/importacion/plantilla", productHandler.UnitImportTemplate)
 	catalogoGestion.POST("/catalogo/unidades/importar", productHandler.ImportUnits)
 	catalogoGestion.POST("/catalogo/unidades/lista", productHandler.ImportUnitList)
-	catalogoGestion.POST("/catalogo/proveedores", productHandler.CreateProvider)
-	catalogoGestion.PATCH("/catalogo/proveedores/:id", productHandler.UpdateProvider)
+	catalogoGestion.POST("/catalogo/proveedores", bitacoraHandler.Registra(bitacoradomain.ProveedorCreado, bitacoradomain.EntidadProveedor, ""), productHandler.CreateProvider)
+	catalogoGestion.PATCH("/catalogo/proveedores/:id", bitacoraHandler.Registra(bitacoradomain.ProveedorEditado, bitacoradomain.EntidadProveedor, "id"), productHandler.UpdateProvider)
 	catalogoGestion.GET("/catalogo/proveedores/:id/uso", productHandler.CheckProviderDeletion)
-	catalogoGestion.DELETE("/catalogo/proveedores/:id", productHandler.DeleteProvider)
+	catalogoGestion.DELETE("/catalogo/proveedores/:id", bitacoraHandler.Registra(bitacoradomain.ProveedorEliminado, bitacoradomain.EntidadProveedor, "id"), productHandler.DeleteProvider)
 	catalogoGestion.GET("/catalogo/proveedores/importacion/plantilla", productHandler.ProviderImportTemplate)
-	catalogoGestion.POST("/catalogo/proveedores/importar", productHandler.ImportProviders)
-	catalogoGestion.POST("/catalogo/proveedores/lista", productHandler.ImportProviderList)
+	catalogoGestion.POST("/catalogo/proveedores/importar", bitacoraHandler.Registra(bitacoradomain.ProveedoresImportado, bitacoradomain.EntidadProveedor, ""), productHandler.ImportProviders)
+	catalogoGestion.POST("/catalogo/proveedores/lista", bitacoraHandler.Registra(bitacoradomain.ProveedoresImportado, bitacoradomain.EntidadProveedor, ""), productHandler.ImportProviderList)
 	log.Printf("API escuchando en http://localhost:%s", cfg.AppPort)
 	if err := router.Run(":" + cfg.AppPort); err != nil {
 		log.Fatal(err)

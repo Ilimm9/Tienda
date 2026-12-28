@@ -70,12 +70,14 @@
                   <td>
                     @if (r.caja_surtida_id) {
                       {{ r.piezas_buenas }} piezas
+                    } @else if (soloMedida(r)) {
+                      A granel
                     } @else {
                       {{ r.cantidad_empaques }} × {{ r.unidad }}
                     }
                   </td>
                   <td class="st-tabla__num">{{ esGranel(r.venta_por) ? entrada(r) : entrada(r) + ' pz' }}</td>
-                  <td class="st-tabla__num">{{ r.costo_empaque | currency: 'MXN' : 'symbol-narrow' }}</td>
+                  <td class="st-tabla__num">{{ soloMedida(r) ? '—' : (r.costo_empaque | currency: 'MXN' : 'symbol-narrow') }}</td>
                   <td class="st-tabla__num">
                     {{ r.importe_renglon != null ? (r.importe_renglon | currency: 'MXN' : 'symbol-narrow') : '—' }}
                   </td>
@@ -248,21 +250,23 @@
             </p>
           }
           @for (r of renglones(); track r.fila.id; let i = $index) {
-            <div class="st-ventana-renglon" [class.st-ventana-renglon--granel]="esGranel(r.fila.venta_por)">
+            <div class="st-ventana-renglon" [class.st-ventana-renglon--granel]="esGranel(r.fila.venta_por) && !soloMedida(r.fila)">
               <span class="st-ventana-renglon__nombre"
                 ><strong>{{ r.fila.producto }}</strong
-                ><span class="st-tabla__sub">{{ r.fila.unidad }} · {{ esGranel(r.fila.venta_por) ? entrada(r.fila) + ' recibidos' : entrada(r.fila) + ' piezas buenas' }}</span></span
+                ><span class="st-tabla__sub">{{ soloMedida(r.fila) ? 'A granel' : r.fila.unidad }} · {{ esGranel(r.fila.venta_por) ? entrada(r.fila) + ' recibidos' : entrada(r.fila) + ' piezas buenas' }}</span></span
               >
-              <label class="st-campo"
-                ><span class="st-etiqueta">{{ r.fila.caja_surtida_id ? 'Piezas' : 'Empaques' }}</span
-                ><input
-                  class="st-control"
-                  type="number"
-                  min="1"
-                  [disabled]="bloqueada() || !!r.fila.caja_surtida_id"
-                  [ngModel]="r.empaques"
-                  (ngModelChange)="cambiarRenglon(i, { empaques: $event })"
-              /></label>
+              @if (!soloMedida(r.fila)) {
+                <label class="st-campo"
+                  ><span class="st-etiqueta">{{ r.fila.caja_surtida_id ? 'Piezas' : 'Empaques' }}</span
+                  ><input
+                    class="st-control"
+                    type="number"
+                    min="1"
+                    [disabled]="bloqueada() || !!r.fila.caja_surtida_id"
+                    [ngModel]="r.empaques"
+                    (ngModelChange)="cambiarRenglon(i, { empaques: $event })"
+                /></label>
+              }
               @if (esGranel(r.fila.venta_por)) {
                 <label class="st-campo"
                   ><span class="st-etiqueta">Recibido en {{ simboloVenta(r.fila.venta_por) }}</span
@@ -317,7 +321,7 @@
                 </label>
               }
             </div>
-            @if (!bloqueada() && !r.fila.caja_surtida_id) {
+            @if (!bloqueada() && !r.fila.caja_surtida_id && !soloMedida(r.fila)) {
               <button
                 type="button"
                 class="st-boton st-boton--secundario st-boton--compacto"

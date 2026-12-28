@@ -217,6 +217,13 @@ export const routes: Routes = [
           import('./features/precios/precios.component').then((module) => module.PreciosComponent),
       },
       {
+        path: 'bitacora',
+        canActivate: [contextoGuard, permisoGuard],
+        data: { breadcrumb: 'Bitácora', permiso: PERMISOS.bitacoraVer },
+        loadComponent: () =>
+          import('./features/bitacora/bitacora.component').then((module) => module.BitacoraComponent),
+      },
+      {
         path: 'cuenta',
         data: { breadcrumb: 'Mi cuenta' },
         loadComponent: () =>

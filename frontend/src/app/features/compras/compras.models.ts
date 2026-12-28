@@ -227,3 +227,10 @@ export interface ParteCompra {
   piezas: number;
   variante_nueva?: { atributos: AtributoCompra[]; codigo_barras: string | null; precio_venta: number };
 }
+
+/** Compra preparada desde «Qué comprar»: abre Registrar compra con estos productos, sin guardar nada. */
+export interface CompraPreparada {
+  proveedor_id: string | null;
+  renglones: { producto_negocio_id: string; nombre: string; venta_por: VentaPor; cantidad: number }[];
+}
+export const ESTADO_COMPRA_PREPARADA = 'compraPreparada';

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -173,6 +174,7 @@ func (h *ProductHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"mensaje": err.Error()})
 		return
 	}
+	AnotarBitacora(c, Anotacion{SucursalID: &input.SucursalID, Descripcion: strings.TrimSpace(input.Nombre)})
 	c.JSON(http.StatusCreated, gin.H{"mensaje": "Producto creado correctamente"})
 }
 
@@ -217,6 +219,13 @@ func (h *ProductHandler) AddToBranch(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"mensaje": err.Error()})
 		return
 	}
+	if added > 0 {
+		descripcion := fmt.Sprintf("%d productos", added)
+		if added == 1 {
+			descripcion = "1 producto"
+		}
+		AnotarBitacora(c, Anotacion{SucursalID: &input.SucursalID, Descripcion: descripcion})
+	}
 	c.JSON(http.StatusOK, gin.H{"agregados": added})
 }
 
@@ -252,6 +261,7 @@ func (h *ProductHandler) AddProductToBranch(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"mensaje": err.Error()})
 		return
 	}
+	AnotarBitacora(c, Anotacion{SucursalID: &input.SucursalID})
 	c.JSON(http.StatusCreated, gin.H{"mensaje": "Producto agregado a la sucursal"})
 }
 
@@ -620,7 +630,15 @@ func (h *ProductHandler) importCatalogList(c *gin.Context, section string) {
 		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible guardar la lista; no se agregó ningún registro"})
 		return
 	}
+	anotarImportacion(c, result)
 	c.JSON(http.StatusOK, result)
+}
+
+// anotarImportacion deja en la bitácora solo las importaciones que agregaron algo.
+func anotarImportacion(c *gin.Context, result domain.CatalogImportResult) {
+	if result.Creadas > 0 {
+		AnotarBitacora(c, Anotacion{Descripcion: fmt.Sprintf("%d agregados", result.Creadas)})
+	}
 }
 
 func bindCatalogList(c *gin.Context, body any) bool {
@@ -687,7 +705,7 @@ func (h *ProductHandler) ImportProducts(c *gin.Context) {
 	if !ok {
 		return
 	}
-	branchID, content, _, ok := h.productImportUpload(c, businessID)
+	branchID, content, fileName, ok := h.productImportUpload(c, businessID)
 	if !ok {
 		return
 	}
@@ -702,6 +720,7 @@ func (h *ProductHandler) ImportProducts(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible iniciar la importación"})
 		return
 	}
+	AnotarBitacora(c, Anotacion{SucursalID: &branchID, Descripcion: fileName})
 	c.JSON(http.StatusAccepted, job)
 }
 
@@ -838,6 +857,7 @@ func (h *ProductHandler) importCatalog(c *gin.Context, section string) {
 		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible importar el archivo"})
 		return
 	}
+	anotarImportacion(c, result)
 	c.JSON(http.StatusOK, result)
 }
 func (h *ProductHandler) ListProviders(c *gin.Context) {
@@ -866,6 +886,7 @@ func (h *ProductHandler) CreateProvider(c *gin.Context) {
 		c.JSON(400, gin.H{"mensaje": e.Error()})
 		return
 	}
+	AnotarBitacora(c, Anotacion{Descripcion: strings.TrimSpace(i.Nombre)})
 	c.Status(201)
 }
 func (h *ProductHandler) UpdateProvider(c *gin.Context) {

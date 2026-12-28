@@ -1,0 +1,119 @@
+@if (caja(); as c) {
+  <p class="caja" role="status"><i class="pi pi-wallet" aria-hidden="true"></i> {{ c }}</p>
+}
+<div class="fila">
+  <section class="st-tarjeta precio" aria-labelledby="titulo-precio">
+    <label id="titulo-precio" for="consultar-precio" class="titulo-grande">Consultar precio</label>
+    <input
+      id="consultar-precio"
+      class="st-control buscador"
+      type="search"
+      placeholder="Nombre o código de barras"
+      autocomplete="off"
+      [value]="texto()"
+      (input)="alEscribir($any($event.target).value)"
+    />
+    <div class="resultados" aria-live="polite" [attr.aria-busy]="buscando()">
+      @for (f of filas(); track f.p.producto_negocio_id) {
+        <div class="resultado">
+          <div class="resultado__nombre">
+            <strong>{{ f.p.nombre }}</strong>
+            <span class="estado" [attr.data-tono]="f.tono">{{ f.estado }}</span>
+          </div>
+          <span class="resultado__precio"
+            >{{ f.precio }}<span class="unidad">{{ f.unidad }}</span></span
+          >
+          <button type="button" class="boton boton--secundario" [disabled]="f.p.agotado" (click)="agregar(f.p)">
+            Agregar a venta
+          </button>
+        </div>
+      }
+      @if (mensajeBusqueda(); as m) {
+        <p class="mensaje">{{ m }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="st-tarjeta dia" aria-labelledby="titulo-dia">
+    <h2 id="titulo-dia">Mi día</h2>
+    @if (error()) {
+      <p class="mensaje" role="alert">
+        No fue posible cargar tus ventas.
+        <button type="button" class="boton-enlace" (click)="reintentar()">Reintentar</button>
+      </p>
+    } @else if (datos(); as d) {
+      <div class="vendido">
+        <span class="rotulo">Vendido</span>
+        <strong>{{ moneda(d.actual.vendido) }}</strong>
+      </div>
+      <div class="pares">
+        <div>
+          <span class="rotulo">Tickets</span><strong>{{ d.actual.tickets }}</strong>
+        </div>
+        <div>
+          <span class="rotulo">Ticket promedio</span><strong>{{ moneda(d.actual.promedio) }}</strong>
+        </div>
+      </div>
+      @if (diferencia(); as dif) {
+        <p class="contra" [attr.data-tono]="dif.arriba ? 'exito' : 'neutro'">
+          Vas {{ moneda(dif.arriba ? dif.valor : -dif.valor) }} {{ dif.arriba ? 'arriba' : 'abajo' }} de tu promedio a esta hora.
+        </p>
+      }
+    } @else {
+      <p class="mensaje" role="status">Cargando…</p>
+    }
+  </section>
+</div>
+
+@if (grafica(); as g) {
+  <section class="st-tarjeta avance" aria-labelledby="titulo-avance">
+    <div class="cabecera">
+      <div class="resumen">
+        <h2 id="titulo-avance">Mi avance por hora</h2>
+        <span class="nota" aria-live="polite">{{ lectura() }}</span>
+      </div>
+      <div class="leyenda" aria-hidden="true">
+        <span><span class="muestra hoy"></span>Hoy</span>
+        @if (g.promedio) {
+          <span><span class="muestra promedio"></span>Mi promedio</span>
+        }
+      </div>
+    </div>
+    <div class="grafica">
+      <div class="marcas" aria-hidden="true">
+        @for (m of g.marcas; track $index) {
+          <span>{{ m }}</span>
+        }
+      </div>
+      <div class="lienzo">
+        <svg role="img" [attr.aria-label]="descripcion()" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path d="M0 0H100M0 50H100M0 100H100" class="guia" vector-effect="non-scaling-stroke" />
+          @if (g.area) {
+            <path [attr.d]="g.area" class="area" />
+          }
+          @if (g.promedio) {
+            <path [attr.d]="g.promedio" class="linea-promedio" vector-effect="non-scaling-stroke" />
+          }
+          @if (g.hoy) {
+            <path [attr.d]="g.hoy" class="linea-hoy" vector-effect="non-scaling-stroke" />
+          }
+          @if (g.cruz !== null) {
+            <path [attr.d]="'M' + g.cruz + ' 0V100'" class="cruz" vector-effect="non-scaling-stroke" />
+          }
+        </svg>
+        <span class="punto" aria-hidden="true" [style.left.%]="g.punto.x" [style.top.%]="g.punto.y"></span>
+        <div class="zonas" (mouseleave)="horaVista.set(null)">
+          @for (h of g.horas; track h) {
+            <span (mouseenter)="horaVista.set(h)"></span>
+          }
+        </div>
+      </div>
+      <span></span>
+      <div class="horas" aria-hidden="true">
+        @for (h of g.etiquetas; track h) {
+          <span [style.left.%]="g.x(h)">{{ h }}:00</span>
+        }
+      </div>
+    </div>
+  </section>
+}

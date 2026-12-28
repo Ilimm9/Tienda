@@ -19,6 +19,9 @@ export interface ProductoVendible {
   nivel_margen?: NivelMargen;
 }
 
+/** Estado de navegación con el que «Consultar precio» abre Nueva venta y agrega el producto. */
+export const ESTADO_AGREGAR_PRODUCTO = 'agregarProducto';
+
 export interface ResultadoBusqueda {
   items: ProductoVendible[];
   por_codigo: boolean;

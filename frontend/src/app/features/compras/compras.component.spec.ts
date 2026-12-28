@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { Select } from 'primeng/select';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { ContextoService } from '../../contexto/contexto.service';
 import { ComprasComponent } from './compras.component';
@@ -55,7 +55,7 @@ describe('ComprasComponent', () => {
           useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal: signal({ id: 'sucursal-1' }) },
         },
         { provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'create' } } } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -89,7 +89,7 @@ describe('ComprasComponent', () => {
           useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal: signal({ id: 'sucursal-1' }) },
         },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -134,7 +134,7 @@ describe('ComprasComponent', () => {
           provide: ActivatedRoute,
           useValue: { snapshot: { data: {}, queryParamMap: convertToParamMap({ compra: 'compra-9' }) } },
         },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -150,7 +150,7 @@ describe('ComprasComponent', () => {
         { provide: ComprasService, useValue: service },
         { provide: ContextoService, useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal } },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ComprasComponent);
@@ -508,8 +508,10 @@ describe('ComprasComponent', () => {
     c.loadProducts();
     c.abrirProducto();
     c.selectProduct('jitomate');
-    c.borrador.patchValue({ unidad_medida_id: 'caja-1', por_precio: false, importe_renglon: 900 });
+    c.borrador.patchValue({ por_precio: false, importe_renglon: 900 });
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[formcontrolname="unidad_medida_id"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[formcontrolname="cantidad_empaques"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[formcontrolname="piezas_danadas"]')).toBeNull();
     expect(c.motivoBloqueo()).toBe('Captura los kilos recibidos.');
     const recibida: HTMLInputElement = fixture.nativeElement.querySelector('[formcontrolname="cantidad_recibida"]');
@@ -519,11 +521,129 @@ describe('ComprasComponent', () => {
     expect(c.motivoBloqueo()).toBe('');
     expect(c.calculoBorrador().costoPieza).toBe(18.5567);
     expect(fixture.nativeElement.querySelector('.ticket-entrada')?.textContent).toContain('48.500 kg');
+    // Precio por kilo: conserva el importe al ir y volver, y al guardar se manda el importe.
+    fixture.nativeElement.querySelector('.st-compras-ticket-precio button').click();
+    expect(c.borrador.value.costo_empaque).toBe(18.5567);
+    expect(c.bruto(c.borrador)).toBe(900);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Precio por kilo');
     c.aceptarProducto();
     expect(c.totalRecibido()).toBe('48.500 kg');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-titulo="Empaque"]')?.textContent).toContain('A granel');
     c.submit();
     const [, compra] = service.create.mock.lastCall as [string, { detalles: Record<string, unknown>[] }];
-    expect(compra.detalles[0]).toMatchObject({ cantidad_empaques: 1, cantidad_recibida: 48.5 });
+    expect(compra.detalles[0]).toMatchObject({
+      unidad_medida_id: 'caja-1',
+      cantidad_empaques: 1,
+      cantidad_recibida: 48.5,
+      importe_renglon: 900,
+      costo_empaque: 900,
+    });
     expect(compra.detalles[0]['venta_por']).toBeUndefined();
+  });
+
+  it('recuerda el tipo de documento de la última compra al proveedor y respeta el elegido a mano', async () => {
+    service.list.mockReturnValueOnce(
+      of({
+        items: [
+          { proveedor_id: 'parakilos', tipo_documento: 'TICKET', estado: 'SUSPENDIDA' },
+          { proveedor_id: 'parakilos', tipo_documento: 'SIN_COMPROBANTE', estado: 'ACTIVA' },
+          { proveedor_id: 'parakilos', tipo_documento: 'FACTURA', estado: 'ACTIVA' },
+        ],
+        total: 3,
+      }) as never,
+    );
+    const f = await createFixture(),
+      c = f.componentInstance,
+      tipo = c.form.controls.tipo_documento;
+    const elegir = (id: string) => {
+      c.form.controls.proveedor_id.setValue(id);
+      c.loadProducts();
+      f.detectChanges();
+    };
+    elegir('parakilos');
+    expect(tipo.value).toBe('SIN_COMPROBANTE');
+    expect(f.nativeElement.textContent).toContain('Como en su última compra');
+    elegir('nuevo');
+    expect(tipo.value).toBe('TICKET');
+    const select: HTMLSelectElement = f.nativeElement.querySelector('[formcontrolname="tipo_documento"]');
+    select.value = 'FACTURA';
+    select.dispatchEvent(new Event('change'));
+    elegir('parakilos');
+    expect(tipo.value).toBe('FACTURA');
+    expect(f.nativeElement.textContent).not.toContain('Como en su última compra');
+  });
+
+  it('aplica el tipo recordado aunque la lista llegue después, y sin lista sigue en ticket', async () => {
+    const lista = new Subject<never>();
+    service.list.mockReturnValueOnce(lista as never);
+    const c = (await createFixture()).componentInstance;
+    c.form.controls.proveedor_id.setValue('parakilos');
+    c.loadProducts();
+    expect(c.form.controls.tipo_documento.value).toBe('TICKET');
+    lista.next({ items: [{ proveedor_id: 'parakilos', tipo_documento: 'SIN_COMPROBANTE' }], total: 1 } as never);
+    expect(c.form.controls.tipo_documento.value).toBe('SIN_COMPROBANTE');
+
+    TestBed.resetTestingModule();
+    service.list.mockReturnValueOnce(throwError(() => new Error('sin red')) as never);
+    const otra = (await createFixture()).componentInstance;
+    expect(otra.error()).toBeNull();
+    expect(otra.loading()).toBe(false);
+    expect(otra.form.controls.tipo_documento.value).toBe('TICKET');
+  });
+
+  it('el botón de proveedor solo muestra el icono', async () => {
+    const f = await createFixture();
+    const boton: HTMLButtonElement = f.nativeElement.querySelector('.ticket-proveedor button');
+    expect(boton.textContent?.trim()).toBe('');
+    expect(boton.getAttribute('aria-label')).toBe('Nuevo proveedor');
+  });
+
+  it('abre la compra preparada en el inicio con cantidades y sin importe, y no guarda sin él', async () => {
+    service.providers.mockReturnValueOnce(of([{ id: 'prov', nombre: 'Lala' }]) as never);
+    service.products.mockReturnValueOnce(
+      of([
+        { id: 'leche', nombre: 'Leche', venta_por: 'PIEZA', del_proveedor: true, tasa_iva: 0 },
+        { id: 'jamon', nombre: 'Jamón', venta_por: 'KILO', del_proveedor: true, tasa_iva: 0 },
+      ]) as never,
+    );
+    const preparada = {
+      proveedor_id: 'prov',
+      renglones: [
+        { producto_negocio_id: 'leche', nombre: 'Leche', venta_por: 'PIEZA', cantidad: 70 },
+        { producto_negocio_id: 'jamon', nombre: 'Jamón', venta_por: 'KILO', cantidad: 6.75 },
+        { producto_negocio_id: 'otro', nombre: 'Café', venta_por: 'PIEZA', cantidad: 3 },
+      ],
+    };
+    await TestBed.configureTestingModule({
+      imports: [ComprasComponent],
+      providers: [
+        { provide: ComprasService, useValue: service },
+        {
+          provide: ContextoService,
+          useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal: signal({ id: 'sucursal-1' }) },
+        },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'create' } } } },
+        {
+          provide: Router,
+          useValue: { navigate: vi.fn(), currentNavigation: () => ({ extras: { state: { compraPreparada: preparada } } }) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ComprasComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.form.controls.proveedor_id.value).toBe('prov');
+    expect(c.details.length).toBe(2);
+    expect(c.details.at(0).getRawValue()).toMatchObject({ producto_negocio_id: 'leche', cantidad_empaques: 70, importe_renglon: null });
+    expect(c.details.at(1).getRawValue()).toMatchObject({ producto_negocio_id: 'jamon', cantidad_empaques: 1, cantidad_recibida: 6.75 });
+    expect(c.preparadosFaltantes()).toEqual(['Café']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Falta el importe');
+    expect(fixture.nativeElement.textContent).toContain('No están en el catálogo de este proveedor');
+    c.submit();
+    expect(service.create).not.toHaveBeenCalled();
+    expect(c.error()).toBe('Captura el importe de cada producto antes de guardar.');
   });
 });

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"tienda/backend/internal/domain"
+	bitacoradomain "tienda/backend/internal/domain/bitacora"
 	cajadomain "tienda/backend/internal/domain/caja"
 	compradomain "tienda/backend/internal/domain/compra"
 	cuentadomain "tienda/backend/internal/domain/cuenta"
@@ -65,6 +66,7 @@ func Init(db *gorm.DB) error {
 		&ventadomain.Venta{}, &ventadomain.VentaLinea{}, &ventadomain.VentaFolioConsecutivo{},
 		&plataformadomain.RolPlataforma{}, &plataformadomain.RolUsuarioPlataforma{},
 		&plataformadomain.AuditoriaPlataforma{}, &plataformadomain.ActividadUsuarioDiaria{},
+		&bitacoradomain.Evento{},
 	}
 	for _, model := range models {
 		if !db.Migrator().HasTable(model) {

@@ -43,6 +43,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { label: 'Proveedores', icon: 'pi pi-truck', route: '/proveedores', permiso: PERMISOS.catalogoVer },
   { label: 'Compras', icon: 'pi pi-shopping-bag', route: '/compras', permiso: PERMISOS.compraVer },
   { label: 'Validar costos y precios', icon: 'pi pi-verified', route: '/precios/validaciones', permiso: PERMISOS.precioVer },
+  { label: 'Bitácora', icon: 'pi pi-history', route: '/bitacora', permiso: PERMISOS.bitacoraVer },
   {
     label: 'Equipo',
     icon: 'pi pi-users',

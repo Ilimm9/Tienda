@@ -7,6 +7,8 @@ import (
 	application "tienda/backend/internal/application/negocio"
 	domain "tienda/backend/internal/domain/negocio"
 
+	transporthttp "tienda/backend/internal/interfaces/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -47,6 +49,7 @@ func (h *EmpleadoHandler) Crear(c *gin.Context) {
 		responderErrorEmpleado(c, err)
 		return
 	}
+	transporthttp.AnotarBitacora(c, transporthttp.Anotacion{EntidadID: &detalle.ID})
 	c.JSON(http.StatusCreated, detalle)
 }
 

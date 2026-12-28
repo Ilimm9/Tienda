@@ -30,6 +30,7 @@ export const PERMISOS = {
   ventaVerCostos: 'ventas.ver_costos',
   cajaContar: 'caja.contar',
   cajaAdministrar: 'caja.administrar',
+  bitacoraVer: 'bitacora.ver',
 } as const;
 
 export type CodigoPermiso = (typeof PERMISOS)[keyof typeof PERMISOS];
