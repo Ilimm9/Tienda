@@ -1,0 +1,59 @@
+<app-ventana-compra [abierta]="validado() !== null" [sistema]="true" icono="pi-undo" titulo="Deshacer validación" [subtitulo]="subtitulo()" [ancho]="576" (cerrar)="cerrar.emit()">
+  @if (vista(); as v) {
+    @if (v.impedimento) {
+      <div class="st-ventana-caja st-ventana-caja--guinda" role="status">
+        <p class="st-ventana-seccion__titulo">No se puede deshacer</p>
+        <span class="validados-explica">{{ v.impedimento }}</span>
+      </div>
+    } @else {
+      <table class="validados-compara">
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Hoy</th>
+            <th scope="col">Regresa a</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Costo</th>
+            <td>{{ v.costo ? (v.costo | currency: 'MXN' : 'symbol-narrow' : '1.2-4') : 'Sin costo' }}</td>
+            <td><strong>{{ v.costo_anterior ? (v.costo_anterior | currency: 'MXN' : 'symbol-narrow' : '1.2-4') : 'Sin costo' }}</strong></td>
+          </tr>
+          <tr>
+            <th scope="row">Precio al público</th>
+            <td>{{ v.precio ? (v.precio | currency: 'MXN' : 'symbol-narrow') : 'Sin precio' }}</td>
+            <td><strong>{{ v.precio_anterior ? (v.precio_anterior | currency: 'MXN' : 'symbol-narrow') : 'Sin precio' }}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="st-ventana-caja">
+        <ul>
+          @for (efecto of efectos(); track efecto) {
+            <li>{{ efecto }}</li>
+          }
+        </ul>
+      </div>
+      <label class="st-campo">
+        Motivo
+        <textarea class="st-control" maxlength="500" placeholder="Ej. El costo del ticket se capturó mal" [ngModel]="motivo()" (ngModelChange)="motivo.set($event)"></textarea>
+      </label>
+    }
+  } @else if (!error()) {
+    <p class="st-ventana-cargando">Revisando la validación…</p>
+  }
+  @if (error()) {
+    <p class="st-aviso st-aviso--guinda" role="alert">{{ error() }}</p>
+  }
+  <div pie class="st-ventana-botones">
+    @if (vista() && !vista()!.impedimento) {
+      <button class="st-boton st-boton--secundario" type="button" (click)="cerrar.emit()">Cancelar</button>
+      <button class="st-boton st-boton--primario" type="button" [disabled]="!motivo().trim() || guardando()" (click)="deshacer()">{{ guardando() ? 'Deshaciendo…' : 'Deshacer validación' }}</button>
+    } @else {
+      <button class="st-boton st-boton--secundario" type="button" (click)="cerrar.emit()">Cerrar</button>
+      @if (vista()) {
+        <button class="st-boton st-boton--primario" type="button" (click)="historial.emit(validado()!)">Ver historial</button>
+      }
+    }
+  </div>
+</app-ventana-compra>

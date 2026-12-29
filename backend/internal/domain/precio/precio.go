@@ -19,6 +19,8 @@ const (
 	OrigenAjustePrecioManual = "AJUSTE_PRECIO_MANUAL"
 	// OrigenCargaMasiva: la carga masiva actualizó precio o costo de un producto que ya estaba en la sucursal (28).
 	OrigenCargaMasiva = "CARGA_MASIVA"
+	// OrigenValidacionDeshecha: regresó el costo y el precio que había antes de validar una compra.
+	OrigenValidacionDeshecha = "VALIDACION_DESHECHA"
 )
 
 type Propuesta struct {
@@ -72,19 +74,25 @@ func (p *PrecioSucursal) BeforeCreate(*gorm.DB) error {
 // HistorialCostoPrecioSucursal is the append-only audit trail of effective
 // branch pricing. Proposals remain the approval workflow for purchases.
 type HistorialCostoPrecioSucursal struct {
-	ID                uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
-	NegocioID         uuid.UUID  `gorm:"type:uuid;not null;index" json:"negocio_id"`
-	SucursalID        uuid.UUID  `gorm:"type:uuid;not null;index:idx_historial_precio_consulta,priority:1" json:"sucursal_id"`
-	ProductoNegocioID uuid.UUID  `gorm:"type:uuid;not null;index:idx_historial_precio_consulta,priority:2" json:"producto_negocio_id"`
-	Origen            string     `gorm:"type:varchar(32);not null" json:"origen"`
-	CostoAnterior     *float64   `gorm:"type:numeric(14,4)" json:"costo_anterior,omitempty"`
-	CostoNuevo        *float64   `gorm:"type:numeric(14,4)" json:"costo_nuevo,omitempty"`
-	PrecioAnterior    *float64   `gorm:"type:numeric(14,2)" json:"precio_anterior,omitempty"`
-	PrecioNuevo       *float64   `gorm:"type:numeric(14,2)" json:"precio_nuevo,omitempty"`
+	ID                uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	NegocioID         uuid.UUID `gorm:"type:uuid;not null;index" json:"negocio_id"`
+	SucursalID        uuid.UUID `gorm:"type:uuid;not null;index:idx_historial_precio_consulta,priority:1" json:"sucursal_id"`
+	ProductoNegocioID uuid.UUID `gorm:"type:uuid;not null;index:idx_historial_precio_consulta,priority:2" json:"producto_negocio_id"`
+	Origen            string    `gorm:"type:varchar(32);not null" json:"origen"`
+	CostoAnterior     *float64  `gorm:"type:numeric(14,4)" json:"costo_anterior,omitempty"`
+	CostoNuevo        *float64  `gorm:"type:numeric(14,4)" json:"costo_nuevo,omitempty"`
+	PrecioAnterior    *float64  `gorm:"type:numeric(14,2)" json:"precio_anterior,omitempty"`
+	PrecioNuevo       *float64  `gorm:"type:numeric(14,2)" json:"precio_nuevo,omitempty"`
+	// PropuestaID es único: solo lo lleva la primera validación. Desde que se puede deshacer y validar otra vez,
+	// la propuesta de cada evento es PropuestaOrigenID; en los anteriores a esa columna, PropuestaID.
 	PropuestaID       *uuid.UUID `gorm:"type:uuid;uniqueIndex" json:"propuesta_id,omitempty"`
+	PropuestaOrigenID *uuid.UUID `gorm:"type:uuid;index" json:"propuesta_origen_id,omitempty"`
 	UsuarioID         *uuid.UUID `gorm:"type:uuid;index" json:"usuario_id,omitempty"`
 	Motivo            *string    `gorm:"type:varchar(500)" json:"motivo,omitempty"`
-	CreadoEn          time.Time  `gorm:"autoCreateTime;index:idx_historial_precio_consulta,priority:3,sort:desc" json:"creado_en"`
+	// Columnas aditivas: quién y cuándo cambió la etiqueta del anaquel; nulas mientras falta.
+	EtiquetaCambiadaEn  *time.Time `json:"etiqueta_cambiada_en,omitempty"`
+	EtiquetaCambiadaPor *uuid.UUID `gorm:"type:uuid" json:"etiqueta_cambiada_por,omitempty"`
+	CreadoEn            time.Time  `gorm:"autoCreateTime;index:idx_historial_precio_consulta,priority:3,sort:desc" json:"creado_en"`
 }
 
 func (HistorialCostoPrecioSucursal) TableName() string { return "historial_costo_precio_sucursal" }

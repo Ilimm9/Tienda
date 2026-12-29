@@ -1,0 +1,43 @@
+/* Campo corto con «$» o «%», en la tabla de Validar costos y en su ventana de revisión. */
+.costos-numero {
+  display: flex;
+  width: 6.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.625rem;
+  border: 0.0625rem solid var(--st-borde-campo);
+  border-radius: 0.625rem;
+  color: var(--st-texto-sec);
+}
+
+.costos-numero:focus-within {
+  border-color: var(--st-accion);
+  box-shadow: var(--st-foco);
+}
+
+.costos-numero--mal {
+  border-color: var(--st-peligro);
+  box-shadow: inset 0 0 0 0.0625rem var(--st-peligro);
+}
+
+.costos-numero input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.375rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--st-tinta);
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.costos-numero:has(input:disabled) {
+  background: var(--st-superficie-suave);
+}
+
+.costos-numero input:disabled {
+  color: var(--st-texto-sec);
+}

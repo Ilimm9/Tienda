@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	bitacoraapp "tienda/backend/internal/application/bitacora"
 	compraapp "tienda/backend/internal/application/compra"
@@ -13,6 +14,7 @@ import (
 	compradomain "tienda/backend/internal/domain/compra"
 	preciodomain "tienda/backend/internal/domain/precio"
 	bitacorainfra "tienda/backend/internal/infrastructure/bitacora"
+	precioinfra "tienda/backend/internal/infrastructure/precio"
 
 	"github.com/google/uuid"
 )
@@ -60,7 +62,7 @@ func (f *comprasFixture) recibir(t *testing.T, fecha, nombre string, costos ...f
 func (f *comprasFixture) validar(t *testing.T, detalleID uuid.UUID, precio float64) error {
 	t.Helper()
 	item := f.pendiente(t, detalleID)
-	_, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, item.ID, precioapp.AutorizarInput{Costo: item.CostoCapturado, PrecioVenta: precio})
+	_, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, item.ID, precioapp.AutorizarInput{Costo: item.CostoCapturado, PrecioVenta: precio, ConfirmarCosto: true})
 	return err
 }
 
@@ -134,6 +136,40 @@ func TestPreciosConfiables(t *testing.T) {
 		f.db.Model(&preciodomain.HistorialCostoPrecioSucursal{}).Where("propuesta_id = ?", f.propuesta(t, vieja.Detalles[0].ID).ID).Count(&eventos)
 		if eventos != 0 {
 			t.Fatal("sin cambio vigente no hay historial")
+		}
+	})
+
+	t.Run("V-01: recibidas el mismo día, gana la última capturada aunque cueste menos", func(t *testing.T) {
+		inicio := time.Now().Add(-time.Minute)
+		primera := f.recibir(t, "2026-11-12", "Leche", 24)
+		ultima := f.recibir(t, "2026-11-12", "Leche", 22)
+		capturada := f.compraGuardada(t, ultima.ID).CreadoEn
+		if capturada.Before(inicio) || !capturada.After(f.compraGuardada(t, primera.ID).CreadoEn) {
+			t.Fatalf("fecha de captura: %v", capturada)
+		}
+		if err := f.validar(t, ultima.Detalles[0].ID, 30); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.validar(t, primera.Detalles[0].ID, 33); err != nil {
+			t.Fatal(err)
+		}
+		if p := f.vigente(t, "Leche"); p.CostoVigente != 22 || p.PrecioVenta != 30 {
+			t.Fatalf("vigente: %+v", p)
+		}
+	})
+
+	t.Run("editar una compra anterior sin fecha de captura no se la inventa", func(t *testing.T) {
+		compra := f.recibir(t, "2026-11-11", "Arroz", 10)
+		if err := f.db.Model(&compradomain.CompraProveedor{}).Where("id = ?", compra.ID).Update("creado_en", time.Time{}).Error; err != nil {
+			t.Fatal(err)
+		}
+		input := edicion(f.compraGuardada(t, compra.ID))
+		input.FolioDocumento = "SIN-CAPTURA-1"
+		if _, err := f.compras.Edit(n, u, compra.ID, input); err != nil {
+			t.Fatal(err)
+		}
+		if g := f.compraGuardada(t, compra.ID); g.FolioDocumento != "SIN-CAPTURA-1" || g.CreadoEn.Year() > 1 {
+			t.Fatalf("compra anterior: %q %v", g.FolioDocumento, g.CreadoEn)
 		}
 	})
 
@@ -233,7 +269,7 @@ func TestPreciosConfiables(t *testing.T) {
 
 	t.Run("la configuración acepta 0 % y queda en la bitácora", func(t *testing.T) {
 		regla := preciodomain.Regla{Conservar: preciodomain.ConservarPorcentaje, Redondeo: preciodomain.RedondeoCincuenta, MargenInicial: 0, AvisoCosto: 0.055}
-		servicio := precioapp.NewService(f.precios)
+		servicio := precioapp.NewService(f.precios, precioinfra.Excel{})
 		if _, err := servicio.GuardarRegla(s, regla); err != nil {
 			t.Fatal(err)
 		}

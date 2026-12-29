@@ -1,239 +1,285 @@
-<section class="pagina">
-  <header class="encabezado-pagina">
-    <div>
-      <span class="antetitulo">Control de sucursal</span>
-      <h1>Validar costos y precios</h1>
-      <p class="descripcion">
-        La mercancía ya está en tu inventario. Revisa cada ticket: costo por pieza, kg, L o m con impuestos y precio al público.
-        {{ textoRegla() }}
+<main class="st-pagina">
+  <div class="st-pagina__contenido">
+    @if (aviso()) {
+      <p class="st-aviso st-aviso--verde costos-aviso" role="status">
+        <i class="pi pi-check" aria-hidden="true"></i><span>{{ aviso() }}</span>
+        <button class="st-boton st-boton--icono" type="button" aria-label="Cerrar aviso" (click)="aviso.set(null)"><i class="pi pi-times" aria-hidden="true"></i></button>
       </p>
-    </div>
-    <button class="boton boton--secundario" type="button" (click)="abrirExcel()">
-      <i class="pi pi-download" aria-hidden="true"></i> Descargar Excel
-    </button>
-  </header>
-
-  @if (aviso()) {
-    <p class="aviso aviso--salvia validar-aviso" role="status">
-      <i class="pi pi-check" aria-hidden="true"></i>{{ aviso() }}
-      <button class="icono-accion" type="button" aria-label="Cerrar aviso" (click)="aviso.set(null)"><i class="pi pi-times" aria-hidden="true"></i></button>
-    </p>
-  }
-
-  @if (loading()) {
-    <section class="tarjeta validar-estado">Cargando propuestas…</section>
-  } @else if (error() && !renglones().length) {
-    <section class="tarjeta validar-estado aviso--error">{{ error() }}</section>
-  } @else if (!renglones().length && !hayFiltro()) {
-    <section class="tarjeta validar-vacio">
-      <span class="validar-vacio__icono"><i class="pi pi-check" aria-hidden="true"></i></span>
-      <h2>Todo validado</h2>
-      <p>Cuando registres una compra, sus costos aparecerán aquí.</p>
-      <a class="boton boton--secundario" routerLink="/compras">Ir a compras</a>
-    </section>
-  } @else {
-    <div class="tarjeta tabla-barra validar-filtros">
-      <label class="campo-grupo validar-filtros__buscar">
-        <i class="pi pi-search" aria-hidden="true"></i>
-        <span class="sr-only">Buscar</span>
-        <input type="search" placeholder="Folio, proveedor o producto" [ngModel]="filtro().q ?? ''" (ngModelChange)="filtrar({ q: $event }, true)" />
-      </label>
-      <label class="validar-filtros__campo">
-        <span class="etiqueta">Proveedor</span>
-        <span class="campo-grupo campo-grupo--select">
-          <select [ngModel]="filtro().proveedor_id ?? ''" (ngModelChange)="filtrar({ proveedor_id: $event })">
-            <option value="">Todos</option>
-            @for (proveedor of proveedores(); track proveedor.id) {
-              <option [value]="proveedor.id">{{ proveedor.nombre }}</option>
-            }
-          </select>
-        </span>
-      </label>
-      <label class="validar-filtros__campo">
-        <span class="etiqueta">Desde</span>
-        <input class="campo" type="date" [ngModel]="filtro().desde ?? ''" (ngModelChange)="filtrar({ desde: $event })" />
-      </label>
-      <label class="validar-filtros__campo">
-        <span class="etiqueta">Hasta</span>
-        <input class="campo" type="date" [ngModel]="filtro().hasta ?? ''" (ngModelChange)="filtrar({ hasta: $event })" />
-      </label>
-      <span class="tabla-barra__fin validar-filtros__resumen">{{ resumenFiltro() }}</span>
-    </div>
-
-    @if (error()) {
-      <p class="aviso aviso--error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
     }
 
-    <div class="validar-tarjetas">
-      <div class="tarjeta validar-tarjeta">
-        <span>Por validar</span>
-        <strong>{{ renglones().length }} <small>en {{ gruposVisibles().length }} {{ gruposVisibles().length === 1 ? 'ticket' : 'tickets' }}</small></strong>
-      </div>
-      <div class="tarjeta validar-tarjeta">
-        <span>Con costo más alto</span>
-        <strong class="validar-tarjeta--sube">{{ conCostoMasAlto() }}</strong>
-      </div>
-      <div class="tarjeta validar-tarjeta">
-        <span>Ganancia estimada de lo recibido</span>
-        <strong class="validar-tarjeta--gana">{{ gananciaTotal() | currency: 'MXN' }}</strong>
-      </div>
+    <app-encabezado titulo="Validar costos y precios" [contexto]="sucursalNombre()">
+      <button acciones class="st-boton st-boton--secundario" type="button" [disabled]="enValidados() && !validados()?.puedeDescargar()" (click)="enValidados() ? validados()?.descargar() : abrirExcel()">
+        <i class="pi pi-download" aria-hidden="true"></i> {{ enValidados() ? 'Excel para etiquetas' : 'Descargar Excel' }}
+      </button>
+    </app-encabezado>
+
+    <div class="costos-pestanas" role="tablist" aria-label="Costos y precios">
+      <button type="button" role="tab" [attr.aria-selected]="!enValidados()" (click)="verPestana(false)">Por validar <span>{{ renglones().length }}</span></button>
+      <button type="button" role="tab" [attr.aria-selected]="enValidados()" (click)="verPestana(true)">Validados <span>{{ totalValidados() }}</span></button>
     </div>
 
-    <div class="tarjeta validar-seleccion" [class.validar-seleccion--activa]="seleccionados().length">
-      <strong>{{ seleccionados().length ? seleccionados().length + (seleccionados().length === 1 ? ' producto seleccionado' : ' productos seleccionados') : 'Marca productos o tickets para validarlos juntos' }}</strong>
-      <span class="validar-seleccion__acciones">
-        <label for="margen-masivo">Margen sobre costo para seleccionados</label>
-        <span class="campo-grupo validar-numero">
-          <input id="margen-masivo" type="number" step="0.1" min="0" [ngModel]="margenMasivo()" (ngModelChange)="margenMasivo.set($event)" />
-          <span aria-hidden="true">%</span>
-        </span>
-        <button class="boton boton--secundario boton--compacto" type="button" [disabled]="!seleccionados().length" (click)="aplicarMargen()">Aplicar</button>
-        <button *appPuede="P.precioAutorizar" class="boton boton--compacto" type="button" [disabled]="!seleccionados().length || saving() !== null" (click)="validarSeleccionados()">
-          <i class="pi pi-check" aria-hidden="true"></i> Validar seleccionados
-        </button>
-      </span>
-    </div>
+    @if (error() && !revision()) {
+      <p class="st-aviso st-aviso--guinda" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
+    }
 
-    @for (ticket of gruposVisibles(); track ticket.compraId) {
-      <section class="tarjeta validar-ticket" [attr.aria-label]="ticket.documento">
-        <header class="validar-ticket__cabecera">
-          <input type="checkbox" [attr.aria-label]="'Elegir todo ' + ticket.documento" [checked]="ticketCompleto(ticket)" (change)="alternarTicket(ticket, $any($event.target).checked)" />
-          <button class="icono-accion" type="button" [attr.aria-expanded]="!estaPlegado(ticket)" [attr.aria-label]="(estaPlegado(ticket) ? 'Mostrar ' : 'Ocultar ') + ticket.documento" (click)="alternarPlegado(ticket)">
-            <i class="pi" [class.pi-chevron-right]="estaPlegado(ticket)" [class.pi-chevron-down]="!estaPlegado(ticket)" aria-hidden="true"></i>
-          </button>
-          <span class="validar-ticket__titulo">
-            <span class="validar-ticket__linea">
-              <strong class="validar-ticket__documento">{{ ticket.documento }}</strong>
-              <span class="pastilla">{{ ticket.proveedor }}</span>
-              @if (ticket.impuestos) {
-                <span class="pastilla validar-pastilla--neutra">{{ ticket.impuestos }}</span>
+    @if (enValidados()) {
+      <app-validados (aviso)="aviso.set($event)" (deshecho)="alDeshacer($event)" />
+    } @else if (loading()) {
+      <section class="st-tarjeta costos-estado">Cargando costos…</section>
+    } @else if (!renglones().length) {
+      @if (!error()) {
+        <section class="st-tarjeta costos-vacio">
+          <h2>Todo validado</h2>
+          <p>Los costos de tu próxima compra aparecerán aquí.</p>
+          <a class="st-boton st-boton--secundario" routerLink="/compras">Ir a compras</a>
+        </section>
+      }
+    } @else {
+      <section class="st-cifras" aria-label="Resumen">
+        <div class="st-cifra">
+          <span class="st-cifra__rotulo">Por validar</span>
+          <span class="st-cifra__valor">{{ renglones().length }}</span>
+          <span class="st-cifra__nota">en {{ plural(ticketsPendientes(), 'ticket', 'tickets') }}</span>
+        </div>
+        <div class="st-cifra">
+          <span class="st-cifra__rotulo">Con costo más alto</span>
+          <span class="st-cifra__valor costos-tono" data-tono="sube">{{ conCostoMasAlto() }}</span>
+          <span class="st-cifra__nota">{{ notaCambios() }}</span>
+        </div>
+        <div class="st-cifra">
+          <span class="st-cifra__rotulo">Ganancia estimada de lo recibido</span>
+          <span class="st-cifra__valor costos-tono" data-tono="gana">{{ gananciaTotal() | currency: 'MXN' : 'symbol-narrow' }}</span>
+          <span class="st-cifra__nota">Con los precios de esta pantalla</span>
+        </div>
+      </section>
+
+      <section class="st-tarjeta costos-filtros" aria-label="Filtros">
+        <div class="st-segmentado costos-cambios" role="group" aria-label="Cambio de costo">
+          @for (opcion of cambios(); track opcion.id) {
+            <button type="button" class="st-segmentado__opcion" [attr.aria-pressed]="cambio() === opcion.id" (click)="elegirCambio(opcion.id)">
+              {{ opcion.texto }} <span class="st-segmentado__cuenta">{{ opcion.cuenta }}</span>
+            </button>
+          }
+        </div>
+        <div class="costos-campos">
+          <label class="st-buscador costos-buscador">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <span class="st-oculto">Buscar</span>
+            <input type="search" placeholder="Producto, folio o proveedor" [ngModel]="filtro().q ?? ''" (ngModelChange)="filtrar({ q: $event })" />
+          </label>
+          <label class="st-campo costos-campo">
+            Proveedor
+            <select class="st-control" [ngModel]="filtro().proveedor_id ?? ''" (ngModelChange)="filtrar({ proveedor_id: $event })">
+              <option value="">Todos</option>
+              @for (proveedor of proveedores(); track proveedor.id) {
+                <option [value]="proveedor.id">{{ proveedor.nombre }}</option>
               }
-            </span>
-            <span class="validar-ticket__meta">
-              Recibido {{ ticket.fechaRecepcion | date: 'dd MMM yyyy' : 'UTC' : 'es-MX' }} · {{ ticket.renglones.length }} {{ ticket.renglones.length === 1 ? 'producto' : 'productos' }} por validar · total {{ ticket.total | currency: 'MXN' }}
-            </span>
-          </span>
-          <span class="validar-ticket__ganancia">
-            <span>Ganancia estimada</span>
-            <strong>{{ gananciaTicket(ticket) | currency: 'MXN' }}</strong>
-          </span>
-          <a class="boton-enlace" routerLink="/compras" [queryParams]="{ compra: ticket.compraId }">Ver compra</a>
-          <button *appPuede="P.precioAutorizar" class="boton boton--compacto" type="button" [disabled]="saving() === ticket.compraId" (click)="validarTicket(ticket)">
-            <i class="pi pi-check" aria-hidden="true"></i> Validar ticket ({{ ticket.renglones.length }})
-          </button>
-        </header>
-        @if (!estaPlegado(ticket)) {
-          <div class="tabla-desplazable">
-            <table class="tabla validar-tabla">
-              <thead>
-                <tr>
-                  <th scope="col"><span class="sr-only">Elegir</span></th>
-                  <th scope="col">Producto</th>
-                  <th scope="col" class="validar-num">Recibido</th>
-                  <th scope="col">Costo unitario</th>
-                  <th scope="col">Margen sobre costo</th>
-                  <th scope="col">Precio al público</th>
-                  <th scope="col" class="validar-num">Ganas por unidad</th>
-                  <th scope="col"><span class="sr-only">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of ticket.renglones; track r.id) {
-                  <tr [class.validar-tabla__elegido]="seleccion().has(r.id)">
-                    <td><input type="checkbox" [attr.aria-label]="'Elegir ' + r.producto" [checked]="seleccion().has(r.id)" (change)="alternarRenglon(r, $any($event.target).checked)" /></td>
-                    <td>
-                      <strong class="validar-producto">{{ r.producto }}</strong>
-                      @if (r.nota) {
-                        <span class="validar-nota">{{ r.nota }}</span>
-                      }
-                      @if (r.nuevo) {
-                        <span class="pastilla pastilla--aceptada validar-nuevo">Producto nuevo</span>
-                      }
-                      @if (avisoPosterior(r); as avisoRenglon) {
-                        <span class="validar-posterior">{{ avisoRenglon }}</span>
-                      }
-                    </td>
-                    <td class="validar-num validar-cantidad">{{ cantidad(r.piezas, r.ventaPor) }}</td>
-                    <td>
-                      <span class="validar-costo">
-                        @if (r.costoAnterior !== null) {
-                          <span class="validar-costo__anterior">{{ r.costoAnterior | currency: 'MXN' }}</span>
-                          <i class="pi pi-arrow-right" aria-hidden="true"></i>
-                        }
-                        <strong>{{ r.costo | currency: 'MXN' : 'symbol' : '1.2-4' }}{{ porUnidad(r) }}</strong>
-                      </span>
-                      <span class="validar-cambio" [attr.data-tipo]="cambioCosto(r).tipo">{{ cambioCosto(r).texto }}</span>
-                    </td>
-                    <td>
-                      <span class="campo-grupo validar-numero">
-                        <input type="number" step="0.1" min="0" [disabled]="fijo(r)" [attr.aria-label]="'Margen de ' + r.producto" [ngModel]="r.margen" (ngModelChange)="cambiarMargen(r, $event)" />
-                        <span aria-hidden="true">%</span>
-                      </span>
-                    </td>
-                    <td>
-                      <span class="campo-grupo validar-numero validar-numero--precio">
-                        <span aria-hidden="true">$</span>
-                        <input type="number" step="1" min="0" [disabled]="fijo(r)" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="cambiarPrecio(r, $event)" />
-                      </span>
-                      <span class="validar-nota">Hoy {{ r.precioAnterior | currency: 'MXN' }} · sugerido {{ r.sugerido | currency: 'MXN' }}{{ porUnidad(r) }}</span>
-                      @if (r.opcional !== null) {
-                        <button class="enlace-boton" type="button" (click)="cambiarPrecio(r, r.opcional)">Bajar a {{ r.opcional | currency: 'MXN' }}</button>
-                      }
-                    </td>
-                    <td class="validar-num">
-                      <strong class="validar-ganas" [class.validar-ganas--pierde]="ganancia(r) < 0">{{ ganancia(r) | currency: 'MXN' }}{{ porUnidad(r) }}</strong>
-                      <span class="validar-nota">{{ gananciaTotalRenglon(r) | currency: 'MXN' }} en total</span>
-                    </td>
-                    <td>
-                      <button *appPuede="P.precioAutorizar" class="boton boton--secundario boton--compacto" type="button" [disabled]="saving() === r.id" (click)="validar(r)">Validar</button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            </select>
+          </label>
+          <label class="st-campo costos-campo">
+            Desde
+            <input class="st-control" type="date" [ngModel]="filtro().desde ?? ''" (ngModelChange)="filtrar({ desde: $event })" />
+          </label>
+          <label class="st-campo costos-campo">
+            Hasta
+            <input class="st-control" type="date" [ngModel]="filtro().hasta ?? ''" (ngModelChange)="filtrar({ hasta: $event })" />
+          </label>
+          <label class="st-campo costos-campo">
+            Ordenar por
+            <select class="st-control" [ngModel]="orden()" (ngModelChange)="orden.set($event)">
+              <option value="cambio">Mayor cambio</option>
+              <option value="fecha">Más reciente</option>
+            </select>
+          </label>
+        </div>
+        @if (seleccionados().length) {
+          <div class="costos-tira">
+            <strong>{{ plural(seleccionados().length, 'producto seleccionado', 'productos seleccionados') }}</strong>
+            <button class="st-enlace" type="button" (click)="quitarSeleccion()">Quitar selección</button>
+            @if (autoriza()) {
+              <span class="costos-tira__acciones">
+                <label class="costos-margen">
+                  Margen sobre costo
+                  <span class="costos-numero">
+                    <input type="number" step="0.1" min="0" [ngModel]="margenMasivo()" (ngModelChange)="margenMasivo.set($event)" />
+                    <span aria-hidden="true">%</span>
+                  </span>
+                </label>
+                <button class="st-boton st-boton--secundario st-boton--compacto" type="button" (click)="aplicarMargen()">Aplicar</button>
+                <button class="st-boton st-boton--primario st-boton--compacto" type="button" [disabled]="saving() !== null" (click)="validarSeleccionados()">Validar seleccionados</button>
+              </span>
+            }
+          </div>
+        } @else if (autoriza() && iguales().length) {
+          <div class="costos-tira">
+            <span>{{ plural(iguales().length, 'producto conserva', 'productos conservan') }} su costo y su precio.</span>
+            <button class="st-boton st-boton--secundario st-boton--compacto costos-tira__acciones" type="button" [disabled]="saving() !== null" (click)="validarIguales()">
+              {{ iguales().length === 1 ? 'Validar el que no cambió' : 'Validar los ' + iguales().length + ' que no cambiaron' }}
+            </button>
           </div>
         }
       </section>
-    } @empty {
-      <section class="tarjeta validar-estado">
-        Ningún ticket coincide con el filtro.
-        <button class="boton-enlace" type="button" (click)="limpiarFiltros()">Quitar filtros</button>
-      </section>
+
+      @for (ticket of gruposVisibles(); track ticket.compraId) {
+        <section class="st-tarjeta costos-ticket" [attr.aria-label]="ticket.documento">
+          <header class="costos-ticket__cabecera">
+            <input class="st-check" type="checkbox" [attr.aria-label]="'Elegir todo ' + ticket.documento" [checked]="ticketCompleto(ticket)" (change)="alternarTicket(ticket, $any($event.target).checked)" />
+            <button class="st-boton st-boton--icono" type="button" [attr.aria-expanded]="!estaPlegado(ticket)" [attr.aria-label]="(estaPlegado(ticket) ? 'Mostrar ' : 'Ocultar ') + ticket.documento" (click)="alternarPlegado(ticket)">
+              <i class="pi" [class.pi-chevron-right]="estaPlegado(ticket)" [class.pi-chevron-down]="!estaPlegado(ticket)" aria-hidden="true"></i>
+            </button>
+            <span class="costos-ticket__titulo">
+              <span><strong>{{ ticket.proveedor }}</strong> · <span class="costos-ticket__documento">{{ ticket.documento }}</span></span>
+              <span class="costos-sub">
+                Recibido {{ ticket.fechaRecepcion | date: 'd MMM yyyy' : 'UTC' : 'es-MX' }} · {{ plural(ticket.renglones.length, 'producto por validar', 'productos por validar') }}
+                @if (ticket.ocultos) {
+                  · <span class="costos-ocultos">{{ plural(ticket.ocultos, 'oculto por el filtro', 'ocultos por el filtro') }}</span>
+                }
+                · total {{ ticket.total | currency: 'MXN' : 'symbol-narrow' }}
+                @if (ticket.impuestos) {
+                  · {{ ticket.impuestos }}
+                }
+              </span>
+            </span>
+            <span class="costos-ticket__ganancia">
+              <span class="costos-sub">Ganancia estimada</span>
+              <strong class="costos-tono" data-tono="gana">{{ gananciaTicket(ticket) | currency: 'MXN' : 'symbol-narrow' }}</strong>
+            </span>
+            <a class="st-enlace costos-enlace" routerLink="/compras" [queryParams]="{ compra: ticket.compraId }">Ver compra</a>
+            <button *appPuede="P.precioAutorizar" class="st-boton st-boton--primario st-boton--compacto" type="button" [disabled]="saving() !== null" (click)="validarTicket(ticket)">
+              {{ textoValidar(ticket) }}
+            </button>
+          </header>
+          @if (!estaPlegado(ticket)) {
+            <div class="st-tabla-desplazable costos-desplazable">
+              <table class="st-tabla costos-tabla">
+                <thead>
+                  <tr>
+                    <th scope="col" class="costos-col-check"><span class="st-oculto">Elegir</span></th>
+                    <th scope="col">Producto</th>
+                    <th scope="col" class="st-tabla__num costos-col-recibido">Recibido</th>
+                    <th scope="col" class="costos-col-costo">Costo</th>
+                    <th scope="col" class="costos-col-margen">Margen sobre costo</th>
+                    <th scope="col" class="costos-col-precio">Precio al público</th>
+                    <th scope="col" class="st-tabla__num costos-col-ganas">Ganas por unidad</th>
+                    <th scope="col" class="costos-col-accion"><span class="st-oculto">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of ticket.renglones; track r.id) {
+                    <tr [class.costos-tabla__elegido]="seleccion().has(r.id)">
+                      <td><input class="st-check" type="checkbox" [attr.aria-label]="'Elegir ' + r.producto" [checked]="seleccion().has(r.id)" (change)="alternarRenglon(r, $any($event.target).checked)" /></td>
+                      <td>
+                        <span class="costos-producto">{{ r.producto }}</span>
+                        @if (r.nota || r.nuevo) {
+                          <span class="costos-sub">{{ r.nota }}{{ r.nota && r.nuevo ? ' · ' : '' }}{{ r.nuevo ? 'producto nuevo' : '' }}</span>
+                        }
+                        @if (avisoPosterior(r); as avisoRenglon) {
+                          <span class="costos-sub costos-posterior">{{ avisoRenglon }}</span>
+                        }
+                      </td>
+                      <td class="st-tabla__num">{{ cantidad(r) }}</td>
+                      <td class="costos-importe">
+                        @if (r.costoAnterior && tonoCambio(r) !== 'igual') {
+                          <span class="costos-antes">{{ r.costoAnterior | currency: 'MXN' : 'symbol-narrow' }}</span>
+                        }
+                        <strong>{{ r.costo | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}{{ porUnidad(r) }}</strong>
+                        <span class="costos-sub costos-cambio costos-tono" [attr.data-tono]="tonoCambio(r)">{{ textoCambio(r) }}{{ cambioGrande(r) ? ' · revisa' : '' }}</span>
+                      </td>
+                      <td>
+                        <span class="costos-numero">
+                          <input type="number" step="0.1" min="0" [disabled]="fijo(r) || !autoriza()" [attr.aria-label]="'Margen de ' + r.producto" [ngModel]="r.margen" (ngModelChange)="cambiarMargen(r, $event)" />
+                          <span aria-hidden="true">%</span>
+                        </span>
+                      </td>
+                      <td>
+                        <span class="costos-numero" [class.costos-numero--mal]="ganancia(r) < 0 && !fijo(r)">
+                          <span aria-hidden="true">$</span>
+                          <input type="number" step="1" min="0" [disabled]="fijo(r) || !autoriza()" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="cambiarPrecio(r, $event)" />
+                        </span>
+                        <span class="costos-sub">
+                          @if (r.precioAnterior > 0) {
+                            Hoy {{ r.precioAnterior | currency: 'MXN' : 'symbol-narrow' }}
+                          } @else {
+                            Sin precio hoy
+                          }
+                          · sugerido {{ r.sugerido | currency: 'MXN' : 'symbol-narrow' }}{{ porUnidad(r) }}
+                        </span>
+                        @if (r.opcional !== null && r.precio !== r.opcional && autoriza()) {
+                          <button class="st-enlace costos-bajar" type="button" (click)="cambiarPrecio(r, r.opcional)">Bajar a {{ r.opcional | currency: 'MXN' : 'symbol-narrow' }}</button>
+                        }
+                      </td>
+                      <td class="st-tabla__num">
+                        @if (faltaPrecio(r)) {
+                          <strong class="costos-tono" data-tono="revisar">Falta el precio</strong>
+                        } @else {
+                          <strong class="costos-tono" [attr.data-tono]="ganancia(r) < 0 ? 'revisar' : 'gana'">
+                            @if (ganancia(r) < 0) {
+                              Pierdes {{ -ganancia(r) | currency: 'MXN' : 'symbol-narrow' }}{{ porUnidad(r) }}
+                            } @else {
+                              {{ ganancia(r) | currency: 'MXN' : 'symbol-narrow' }}{{ porUnidad(r) }}
+                            }
+                          </strong>
+                          <span class="costos-sub">{{ gananciaTotalRenglon(r) | currency: 'MXN' : 'symbol-narrow' }} en total</span>
+                        }
+                      </td>
+                      <td class="st-tabla__num">
+                        <button *appPuede="P.precioAutorizar" class="st-boton st-boton--secundario st-boton--compacto" type="button" [disabled]="saving() !== null" [attr.aria-label]="'Validar ' + r.producto" (click)="validar(r)">Validar</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      } @empty {
+        <section class="st-tarjeta costos-estado">
+          Ningún producto coincide con el filtro.
+          <button class="st-enlace" type="button" (click)="limpiarFiltros()">Quitar filtros</button>
+        </section>
+      }
+      <p class="st-ayuda costos-regla">{{ textoRegla() }}</p>
     }
-  }
-  <app-ventana-compra
-    [abierta]="excelAbierto()"
-    titulo="Descargar compras en Excel"
-    subtitulo="«hoja 1» con un renglón por producto y «COMPROBACIÓN» por ticket."
-    icono="pi-download"
-    [ancho]="680"
-    (cerrar)="excelAbierto.set(false)"
-  >
-    <div class="ventana-seccion">
-      <span class="etiqueta">¿Qué tickets descargas?</span>
-      <div class="segmentado" role="group" aria-label="Alcance">
-        <button type="button" class="segmentado__opcion" [attr.aria-pressed]="excelAlcance() === 'filtro'" (click)="excelAlcance.set('filtro')">Tickets del filtro</button>
-        <button type="button" class="segmentado__opcion" [attr.aria-pressed]="excelAlcance() === 'seleccion'" (click)="excelAlcance.set('seleccion')">Tickets seleccionados</button>
-      </div>
-      <span class="ayuda">{{ excelAlcance() === 'filtro' ? 'Los tickets que ves con el filtro actual.' : 'Los tickets con algún producto marcado.' }}</span>
+  </div>
+</main>
+
+<app-revision-costos
+  [abierta]="revision() !== null"
+  [subtitulo]="subtituloRevision()"
+  [renglones]="enRevision()"
+  [regla]="regla()"
+  [guardando]="saving() !== null"
+  [error]="error()"
+  (precio)="cambiarPrecio($event.renglon, $event.precio)"
+  (confirmar)="confirmarRevision($event)"
+  (cerrar)="cerrarRevision()"
+/>
+
+<app-ventana-compra
+  [abierta]="excelAbierto()"
+  [sistema]="true"
+  titulo="Descargar compras en Excel"
+  subtitulo="«hoja 1» con un renglón por producto y «COMPROBACIÓN» por ticket."
+  [ancho]="672"
+  (cerrar)="excelAbierto.set(false)"
+>
+  <div class="st-ventana-seccion">
+    <p class="st-ventana-seccion__titulo">¿Qué tickets descargas?</p>
+    <div class="st-segmentado costos-alcance" role="group" aria-label="Alcance">
+      <button type="button" class="st-segmentado__opcion" [attr.aria-pressed]="excelAlcance() === 'filtro'" (click)="excelAlcance.set('filtro')">Tickets del filtro</button>
+      <button type="button" class="st-segmentado__opcion" [attr.aria-pressed]="excelAlcance() === 'seleccion'" (click)="excelAlcance.set('seleccion')">Tickets seleccionados</button>
     </div>
-    <label class="ventana-casilla"><input type="checkbox" [ngModel]="excelComprobacion()" (ngModelChange)="excelComprobacion.set($event)" /> Incluir hoja COMPROBACIÓN (cuadre de cada ticket)</label>
-    <div class="ventana-caja">
-      <div class="ventana-cifras">
-        <div><span>Tickets</span><strong>{{ ticketsExcel().length }}</strong></div>
-        <div><span>Renglones por validar</span><strong>{{ pendientesExcel() }}</strong></div>
-        <div><span>Sin validar</span><strong class="validar-tarjeta--sube">{{ pendientesExcel() }}</strong></div>
-      </div>
-      <p class="aviso aviso--atencion">
-        Puedes descargar antes o después de validar. Costo y P.V en sistema son los de antes de la compra y no cambian. «NUEVO P.V» lleva el precio sugerido si aún no validas, o el autorizado si ya validaste; la columna «Estado de validación» lo indica.
-      </p>
-    </div>
-    <div pie class="ventana-botones">
-      <button class="boton boton--secundario" type="button" (click)="excelAbierto.set(false)">Cancelar</button>
-      <button class="boton" type="button" [disabled]="descargando() || !ticketsExcel().length" (click)="descargarExcel()">
-        <i class="pi pi-download" aria-hidden="true"></i> {{ descargando() ? 'Generando…' : 'Descargar Excel' }}
-      </button>
-    </div>
-  </app-ventana-compra>
-  <!-- Historial oculto temporalmente (2026-10-21); la lógica sigue en el componente. -->
-</section>
+  </div>
+  <label class="st-casilla"><input type="checkbox" [ngModel]="excelComprobacion()" (ngModelChange)="excelComprobacion.set($event)" /> Incluir hoja COMPROBACIÓN (cuadre de cada ticket)</label>
+  <div class="st-ventana-caja costos-excel">
+    <div><span class="st-ayuda">Tickets</span><strong>{{ ticketsExcel().length }}</strong></div>
+    <div><span class="st-ayuda">Renglones por validar</span><strong>{{ pendientesExcel() }}</strong></div>
+  </div>
+  <span class="st-ayuda">«NUEVO P.V» lleva el precio sugerido mientras no valides. Costo y P.V en sistema son los de antes de la compra. La columna «Estado de validación» dice cuál es cada uno.</span>
+  <div pie class="st-ventana-botones">
+    <button class="st-boton st-boton--secundario" type="button" (click)="excelAbierto.set(false)">Cancelar</button>
+    <button class="st-boton st-boton--primario" type="button" [disabled]="descargando() || !ticketsExcel().length" (click)="descargarExcel()">
+      {{ descargando() ? 'Generando…' : 'Descargar Excel' }}
+    </button>
+  </div>
+</app-ventana-compra>

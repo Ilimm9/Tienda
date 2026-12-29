@@ -1,0 +1,93 @@
+/* Pestaña «Validados» (tablero 08). */
+:host {
+  display: contents;
+}
+
+.costos-filtros {
+  padding-bottom: 1rem;
+}
+
+.validados-col-compra {
+  width: 12%;
+}
+
+.validados-col-costo {
+  width: 15%;
+}
+
+.validados-col-precio {
+  width: 17%;
+}
+
+.validados-col-valido {
+  width: 13%;
+}
+
+.validados-col-etiqueta {
+  width: 11%;
+}
+
+.validados-col-acciones {
+  width: 15%;
+}
+
+.costos-tabla td {
+  overflow-wrap: anywhere;
+}
+
+.costos-tabla strong {
+  font-weight: 600;
+}
+
+.validados-codigo {
+  font-family: var(--st-mono);
+}
+
+.costos-sub.validados-bajo-costo {
+  color: var(--st-peligro);
+}
+
+.validados-etiqueta {
+  margin-block: -0.375rem;
+  min-height: 2rem;
+  color: var(--st-texto-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.validados-etiqueta[data-estado='PENDIENTE'] {
+  color: var(--st-aviso-texto);
+}
+
+.validados-sin-etiqueta {
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+}
+
+.validados-acciones {
+  white-space: nowrap;
+}
+
+.validados-acciones .st-enlace {
+  font-size: 0.8125rem;
+}
+
+.validados-acciones .st-enlace + .st-enlace {
+  margin-left: 0.75rem;
+}
+
+.validados-pie {
+  padding: 0.875rem 1.5rem 1.125rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.validados-paginas {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.validados-vacio {
+  margin: 0;
+}

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { forkJoin } from 'rxjs';
+import { hoyEnNegocio } from '../../shared/fecha-negocio';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { aMilesimas, esGranel, FORMAS_VENTA, resumenCantidades, simboloVenta, textoCantidad, unidadesVenta, VentaPor } from '../../shared/medida';
 import { ContextoService } from '../../contexto/contexto.service';
@@ -282,7 +283,7 @@ export class ComprasComponent {
     return this.context.negocio()?.id ?? '';
   }
   private today(): string {
-    return new Date().toISOString().slice(0, 10);
+    return hoyEnNegocio(this.context.negocio()?.zona_horaria);
   }
   private prefierePrecio() {
     try {

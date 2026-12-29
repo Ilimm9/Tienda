@@ -77,3 +77,21 @@ func TestReglaValidar(t *testing.T) {
 		}
 	}
 }
+
+func TestPideConfirmar(t *testing.T) {
+	costo := func(v float64) *float64 { return &v }
+	regla := ReglaInicial()
+	for _, caso := range []struct {
+		nuevo    float64
+		anterior *float64
+		pide     bool
+	}{{11.5, costo(10), true}, {11.49, costo(10), false}, {8.5, costo(10), true}, {8.51, costo(10), false}, {50, nil, false}, {50, costo(0), false}, {10.004, costo(10), false}} {
+		if got := regla.PideConfirmar(caso.nuevo, caso.anterior); got != caso.pide {
+			t.Errorf("%v: %v", caso.nuevo, got)
+		}
+	}
+	regla.AvisoCosto = 0
+	if regla.PideConfirmar(10, costo(10)) || !regla.PideConfirmar(10.01, costo(10)) {
+		t.Error("con aviso de 0 % cualquier cambio pide confirmar, pero no el costo igual")
+	}
+}

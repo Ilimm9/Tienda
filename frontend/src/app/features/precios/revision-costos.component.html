@@ -1,0 +1,100 @@
+<app-ventana-compra [abierta]="abierta()" [sistema]="true" titulo="Revisa antes de validar" [subtitulo]="subtitulo()" [ancho]="672" (cerrar)="cerrar.emit()">
+  @if (sinPrecio().length) {
+    <div class="st-ventana-caja st-ventana-caja--guinda">
+      <p class="st-ventana-seccion__titulo">Falta el precio</p>
+      @for (r of sinPrecio(); track r.id) {
+        <label class="revision-fila">
+          <span>
+            {{ r.producto }}
+            @if (esBajoCosto(r)) {
+              <span class="revision-sub revision-pierde">Pierdes {{ absoluto(ganancia(r)) | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}, costo {{ r.costo | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}</span>
+            }
+          </span>
+          <span class="costos-numero">
+            <span aria-hidden="true">$</span>
+            <input type="number" min="0" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="precio.emit({ renglon: r, precio: $event })" />
+          </span>
+        </label>
+      }
+      <span class="st-ayuda">No se puede validar un producto en $0.</span>
+    </div>
+  }
+  @if (bajoCosto().length) {
+    <div class="st-ventana-seccion">
+      <p class="st-ventana-seccion__titulo">Se venderán por debajo del costo</p>
+      <table class="revision-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col" class="revision-der">Costo</th>
+            <th scope="col">Precio</th>
+            <th scope="col" class="revision-der">Por unidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of bajoCosto(); track r.id) {
+            <tr>
+              <td class="revision-producto">{{ r.producto }}</td>
+              <td class="revision-der">{{ r.costo | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}</td>
+              <td>
+                <span class="costos-numero">
+                  <span aria-hidden="true">$</span>
+                  <input type="number" min="0" [attr.aria-label]="'Precio de ' + r.producto" [ngModel]="r.precio" (ngModelChange)="precio.emit({ renglon: r, precio: $event })" />
+                </span>
+              </td>
+              <td class="revision-der revision-resultado" [class.revision-pierde]="ganancia(r) < 0" [class.revision-gana]="ganancia(r) >= 0">
+                {{ ganancia(r) < 0 ? 'Pierdes' : 'Ganas' }} {{ absoluto(ganancia(r)) | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (pideMotivo()) {
+    <div class="revision-motivo">
+      <label class="st-campo">
+        ¿Por qué se vende así?
+        <select class="st-control" [ngModel]="motivo()" (ngModelChange)="motivo.set($event)">
+          <option value="">Elige un motivo</option>
+          @for (opcion of motivos; track opcion) {
+            <option [value]="opcion">{{ opcion }}</option>
+          }
+        </select>
+      </label>
+      <label class="st-campo">
+        {{ motivo() === 'Otro' ? 'Explica el motivo' : 'Comentario (opcional)' }}
+        <input class="st-control" type="text" maxlength="450" [ngModel]="nota()" (ngModelChange)="nota.set($event)" />
+      </label>
+    </div>
+  }
+  @if (grandes().length) {
+    <div class="st-ventana-seccion">
+      <p class="st-ventana-seccion__titulo">{{ tituloCosto() }}</p>
+      @for (r of grandes(); track r.id) {
+        <div class="revision-fila">
+          <span>
+            <span class="revision-producto">{{ r.producto }}</span>
+            <span class="revision-sub">{{ r.costoAnterior | currency: 'MXN' : 'symbol-narrow' }} a {{ r.costo | currency: 'MXN' : 'symbol-narrow' }} · {{ cambio(r) }}</span>
+          </span>
+          <label class="st-casilla">
+            <input type="checkbox" [attr.aria-label]="'El costo de ' + r.producto + ' es correcto'" [ngModel]="confirmados().has(r.id)" (ngModelChange)="alternar(r, $event)" />
+            El costo es correcto
+          </label>
+        </div>
+      }
+    </div>
+  }
+  @if (error()) {
+    <p class="st-aviso st-aviso--guinda" role="alert">{{ error() }}</p>
+  }
+  <div pie class="revision-pie">
+    <span class="st-ayuda">{{ renglones().length > 1 ? 'Se validan los ' + renglones().length + ' productos o ninguno.' : '' }}</span>
+    <span class="st-ventana-botones">
+      <button class="st-boton st-boton--secundario" type="button" (click)="cerrar.emit()">Volver</button>
+      <button class="st-boton st-boton--primario" type="button" [disabled]="bloqueado()" (click)="aceptar()">
+        {{ renglones().length > 1 ? 'Validar los ' + renglones().length + ' productos' : 'Validar' }}
+      </button>
+    </span>
+  </div>
+</app-ventana-compra>

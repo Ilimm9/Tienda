@@ -65,9 +65,9 @@ var partes = map[string][]string{
 	// Sin permiso de costos no aparecen los cambios que solo tocaron el costo ni la marca por vender bajo costo.
 	bitacora.GrupoPrecios: {
 		eventosGuardados(bitacora.GrupoPrecios),
-		`SELECT h.id::text AS id, h.creado_en, 'precio_cambiado' AS accion, h.usuario_id, h.sucursal_id, ` + nombreProducto + ` AS referencia, COALESCE(h.motivo, CASE h.origen WHEN 'COMPRA_AUTORIZADA' THEN 'Autorizado desde una compra' ELSE '' END)::text AS detalle,
+		`SELECT h.id::text AS id, h.creado_en, 'precio_cambiado' AS accion, h.usuario_id, h.sucursal_id, ` + nombreProducto + ` AS referencia, (CASE h.origen WHEN 'VALIDACION_DESHECHA' THEN 'Validación deshecha: ' ELSE '' END || COALESCE(h.motivo, CASE h.origen WHEN 'COMPRA_AUTORIZADA' THEN 'Autorizado desde una compra' ELSE '' END))::text AS detalle,
 			NULL::bigint AS importe, false AS es_costo, NULL::bigint AS diferencia, NULL::bigint AS cantidad, ''::text AS venta_por, NULL::uuid AS venta_id,
-			COALESCE(h.precio_nuevo < h.precio_anterior, false) OR (@costos AND COALESCE(h.precio_nuevo < COALESCE(h.costo_nuevo, (
+			h.origen = 'VALIDACION_DESHECHA' OR COALESCE(h.precio_nuevo < h.precio_anterior, false) OR (@costos AND COALESCE(h.precio_nuevo < COALESCE(h.costo_nuevo, (
 				SELECT x.costo_nuevo FROM historial_costo_precio_sucursal x WHERE x.sucursal_id = h.sucursal_id AND x.producto_negocio_id = h.producto_negocio_id
 					AND x.creado_en <= h.creado_en AND x.costo_nuevo IS NOT NULL ORDER BY x.creado_en DESC LIMIT 1)), false)) AS revisar,
 			jsonb_strip_nulls(jsonb_build_object('Precio', round(h.precio_anterior, 2)::text, 'Costo', CASE WHEN h.costo_nuevo IS NOT NULL THEN round(h.costo_anterior, 2)::text END)) AS antes,

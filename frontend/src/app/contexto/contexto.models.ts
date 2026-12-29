@@ -10,6 +10,8 @@ export interface ContextoNegocio {
   slug: string;
   nombre_comercial: string;
   tipo_miembro: 'propietario' | 'miembro';
+  /** Zona IANA del negocio: decide qué día es hoy (`hoyEnNegocio`). */
+  zona_horaria?: string;
   /** Códigos efectivos de la membresía. Solo ocultan o deshabilitan en la interfaz; la API autoriza. */
   permisos: string[];
   sucursales: ContextoSucursal[];

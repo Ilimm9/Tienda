@@ -64,13 +64,27 @@ func (h *Handler) ListPending(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible cargar las propuestas"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"items": items, "total": len(items), "regla": regla})
+	validados, err := h.service.ContarValidados(businessID, branchID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"mensaje": "No fue posible cargar las propuestas"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items, "total": len(items), "regla": regla, "validados": validados})
 }
 
-// responderAutorizacion distingue el costo que cambió, para que la pantalla recargue.
+// responderAutorizacion distingue lo que cambió, para que la pantalla recargue, y lo que falta revisar.
 func responderAutorizacion(c *gin.Context, err error) {
 	if errors.Is(err, precioapp.ErrCostoCambiado) {
 		c.JSON(http.StatusConflict, gin.H{"codigo": "COSTO_CAMBIADO", "mensaje": err.Error()})
+		return
+	}
+	if errors.Is(err, precioapp.ErrNoPendiente) {
+		c.JSON(http.StatusConflict, gin.H{"codigo": "NO_PENDIENTE", "mensaje": err.Error()})
+		return
+	}
+	var revision *precioapp.ErrRevision
+	if errors.As(err, &revision) {
+		c.JSON(http.StatusConflict, gin.H{"codigo": revision.Codigo(), "mensaje": revision.Error(), "productos": revision.Productos})
 		return
 	}
 	c.JSON(http.StatusBadRequest, gin.H{"mensaje": err.Error()})

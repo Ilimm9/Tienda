@@ -316,7 +316,7 @@ func TestValidarCostosPorCompra(t *testing.T) {
 		var renglones []precioapp.AutorizarRenglonInput
 		for _, item := range items {
 			if item.CompraID == primera.ID {
-				renglones = append(renglones, precioapp.AutorizarRenglonInput{PropuestaID: item.ID, AutorizarInput: precioapp.AutorizarInput{Costo: item.CostoCapturado, Margen: item.MargenSugerido, PrecioVenta: item.PrecioSugerido}})
+				renglones = append(renglones, precioapp.AutorizarRenglonInput{PropuestaID: item.ID, AutorizarInput: precioapp.AutorizarInput{Costo: item.CostoCapturado, Margen: item.MargenSugerido, PrecioVenta: item.PrecioSugerido, ConfirmarCosto: true}})
 			}
 		}
 		ajeno := append([]precioapp.AutorizarRenglonInput{}, renglones...)
@@ -429,7 +429,7 @@ func TestComprasExcel(t *testing.T) {
 	t.Run("O y R son la foto de la propuesta y no cambian al validar", func(t *testing.T) {
 		antes := filas(exportar(compraapp.FiltroExportacion{CompraIDs: []uuid.UUID{mixta.ID}}))
 		p := f.propuesta(t, mixta.Detalles[0].ID)
-		if _, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, p.ID, precioapp.AutorizarInput{Costo: p.CostoCapturado, Margen: 0.3, PrecioVenta: 40}); err != nil {
+		if _, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, p.ID, precioapp.AutorizarInput{Costo: p.CostoCapturado, Margen: 0.3, PrecioVenta: 40, ConfirmarCosto: true}); err != nil {
 			t.Fatal(err)
 		}
 		despues := filas(exportar(compraapp.FiltroExportacion{CompraIDs: []uuid.UUID{mixta.ID}}))
@@ -561,7 +561,7 @@ func TestComprasEditarSuspenderReactivar(t *testing.T) {
 	t.Run("con un costo validado solo se edita el documento", func(t *testing.T) {
 		compra := f.comprar(t, f.entrada(f.renglon("Arroz", 120, tasa(0), tasa(0))))
 		p := f.propuesta(t, compra.Detalles[0].ID)
-		if _, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, p.ID, precioapp.AutorizarInput{Costo: p.CostoCapturado, Margen: 0.3, PrecioVenta: 14}); err != nil {
+		if _, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, p.ID, precioapp.AutorizarInput{Costo: p.CostoCapturado, Margen: 0.3, PrecioVenta: 14, ConfirmarCosto: true}); err != nil {
 			t.Fatal(err)
 		}
 		input := edicion(compra)

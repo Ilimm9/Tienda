@@ -122,7 +122,7 @@ func TestCompraSinComprobante(t *testing.T) {
 	// Con el costo validado solo cambia el documento.
 	validada := f.comprar(t, f.entrada(f.renglon("Gomilocas", 240, tasa(0.08), tasa(0.16))))
 	propuesta := f.propuesta(t, validada.Detalles[0].ID)
-	if _, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, propuesta.ID, precioapp.AutorizarInput{Costo: propuesta.CostoCapturado, Margen: 0.5, PrecioVenta: 40}); err != nil {
+	if _, err := f.precios.Authorize(f.negocio.ID, f.usuario.ID, propuesta.ID, precioapp.AutorizarInput{Costo: propuesta.CostoCapturado, Margen: 0.5, PrecioVenta: 40, ConfirmarCosto: true}); err != nil {
 		t.Fatal(err)
 	}
 	corregida, err := editar(validada, aSinComprobante)

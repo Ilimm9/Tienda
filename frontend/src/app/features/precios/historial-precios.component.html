@@ -1,0 +1,38 @@
+<app-ventana-compra [abierta]="producto() !== null" [sistema]="true" icono="pi-history" titulo="Historial de costo y precio" [subtitulo]="subtitulo()" [ancho]="768" (cerrar)="cerrar.emit()">
+  @if (error()) {
+    <p class="st-aviso st-aviso--guinda" role="alert">{{ error() }}</p>
+  } @else if (eventos() === null) {
+    <p class="st-ventana-cargando">Cargando historial…</p>
+  } @else if (!filas().length) {
+    <p class="st-ventana-cargando">Este producto no tiene cambios registrados.</p>
+  } @else {
+    <div class="validados-desplazable" role="region" aria-label="Cambios" tabindex="0">
+      <table class="validados-historial">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Cambio</th>
+            <th scope="col" class="validados-importe">Costo</th>
+            <th scope="col" class="validados-importe">Precio</th>
+            <th scope="col">Quién</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filas(); track f.id) {
+            <tr>
+              <td>{{ f.fecha }}</td>
+              <td>
+                <span class="validados-tipo">{{ f.tipo }}</span>
+                <span class="validados-nota">{{ f.nota }}</span>
+              </td>
+              <td class="validados-importe">{{ f.costo === null ? '—' : f.costo ? (f.costo | currency: 'MXN' : 'symbol-narrow' : '1.2-4') : 'Sin costo' }}</td>
+              <td class="validados-importe"><strong>{{ f.precio === null ? '—' : f.precio ? (f.precio | currency: 'MXN' : 'symbol-narrow') : 'Sin precio' }}</strong></td>
+              <td>{{ f.usuario }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <button pie class="st-boton st-boton--secundario" type="button" (click)="cerrar.emit()">Cerrar</button>
+</app-ventana-compra>

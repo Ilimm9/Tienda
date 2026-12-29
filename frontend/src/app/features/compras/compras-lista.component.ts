@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
+import { hoyEnNegocio } from '../../shared/fecha-negocio';
 import { PurchaseRow, textoDocumento, textoTipoDocumento, textoTotalDocumento } from './compras.models';
 import { ComprasService, guardarArchivo } from './compras.service';
 import { VentanaCompraComponent } from './ventana-compra.component';
@@ -230,7 +231,7 @@ export class ComprasListaComponent {
     this.descargando.set(true);
     this.service.exportar(negocio, { sucursal_id: sucursal, comprobacion: true, ...filtro }).subscribe({
       next: (archivo) => {
-        guardarArchivo(archivo, `compras-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        guardarArchivo(archivo, `compras-${hoyEnNegocio(this.context.negocio()?.zona_horaria)}.xlsx`);
         this.descargando.set(false);
         this.ventana.set(null);
       },

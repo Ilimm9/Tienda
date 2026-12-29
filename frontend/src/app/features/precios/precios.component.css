@@ -1,312 +1,208 @@
-/* Validar costos y precios (tablero 08). Base en el kit global de componentes. */
-.validar-estado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 32px 24px;
-  color: var(--text-muted);
-  text-align: center;
+/* Validar costos y precios (tablero 08) con el sistema st-. */
+.st-pagina__contenido {
+  gap: 1.5rem;
 }
 
-.validar-aviso .icono-accion {
-  width: 32px;
-  height: 32px;
-  margin-left: auto;
+.st-cifra {
+  flex-basis: 12rem;
+  padding: 1.125rem 1.375rem;
+}
+
+.st-cifra__valor {
+  font-size: 1.625rem;
+}
+
+/* Pestañas «Por validar» y «Validados». */
+.costos-pestanas {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 0.0625rem solid var(--st-linea);
+}
+
+.costos-pestanas button {
+  min-height: 2.75rem;
+  margin-bottom: -0.0625rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 0.125rem solid transparent;
+  background: transparent;
+  color: var(--st-texto-sec);
+  font-family: var(--st-fuente);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.costos-pestanas button:focus-visible {
+  outline: none;
+  box-shadow: var(--st-foco);
+}
+
+.costos-pestanas button[aria-selected='true'] {
+  border-bottom-color: var(--st-accion);
+  color: var(--st-tinta);
+  font-weight: 600;
+}
+
+.costos-pestanas span {
+  color: var(--st-texto-sec);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.costos-aviso {
+  align-items: center;
+}
+
+.costos-aviso > span {
+  flex: 1;
+}
+
+.costos-aviso .st-boton {
   color: inherit;
 }
 
-.validar-vacio {
+.costos-vacio {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 48px 24px;
+  gap: 0.625rem;
+  padding: 3rem 1.5rem;
   text-align: center;
 }
 
-.validar-vacio h2 {
+.costos-vacio h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
-.validar-vacio p {
+.costos-vacio p {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--st-texto-sec);
+  font-size: 0.875rem;
 }
 
-.validar-vacio__icono {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--tone-sage-text);
-  background: var(--tone-sage);
-  font-size: 1.4rem;
+.costos-alcance {
+  align-self: flex-start;
 }
 
-.validar-filtros {
-  flex-wrap: wrap;
-  align-items: flex-end;
-  padding: 14px 16px;
-}
-
-.validar-filtros__buscar {
-  flex: 1 1 240px;
-  max-width: 340px;
-}
-
-.validar-filtros__campo {
+.costos-margen {
   display: flex;
-  flex: 0 1 180px;
-  flex-direction: column;
-}
-
-.validar-filtros__resumen {
-  padding-bottom: 12px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.validar-tarjetas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.validar-tarjeta {
-  padding: 14px 16px;
-}
-
-.validar-tarjeta > span {
-  color: var(--text-muted);
-  font-size: 12.5px;
-}
-
-.validar-tarjeta strong {
-  display: block;
-  font-size: 24px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.validar-tarjeta small {
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.validar-tarjeta--sube {
-  color: var(--st-aviso-texto);
-}
-
-.validar-tarjeta--gana {
-  color: var(--tone-sage-text);
-}
-
-.validar-seleccion {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  font-size: 13.5px;
+  gap: 0.5rem;
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
 }
 
-.validar-seleccion strong {
-  font-weight: 600;
-}
-
-.validar-seleccion--activa {
-  border-color: var(--primary-border);
-  background: var(--primary-tint);
-}
-
-.validar-seleccion__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  color: var(--text-body);
-  font-size: 13px;
-}
-
-.validar-numero {
-  width: 104px;
-  height: 40px;
-}
-
-.validar-numero--precio {
-  width: 120px;
-}
-
-.validar-numero input {
-  font-variant-numeric: tabular-nums;
-}
-
-.validar-ticket {
+.costos-ticket {
   overflow: hidden;
 }
 
-.validar-ticket__cabecera {
+.costos-ticket__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px 14px 20px;
-  background: var(--background);
+  gap: 0.75rem;
+  padding: 1.125rem 1.5rem 1rem 1.25rem;
 }
 
-.validar-ticket input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary);
-}
-
-.validar-ticket__titulo {
+.costos-ticket__titulo {
   min-width: 0;
-  flex: 1 1 280px;
+  flex: 1 1 18rem;
+  font-size: 0.9375rem;
 }
 
-.validar-ticket__linea {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.costos-ticket strong {
+  font-weight: 600;
 }
 
-.validar-ticket__documento {
+.costos-ticket__documento {
   font-family: var(--st-mono);
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 0.875rem;
 }
 
-.validar-pastilla--neutra {
-  color: var(--text-body);
-  background: var(--tone-neutral);
-}
-
-.validar-pastilla--neutra::before {
-  display: none;
-}
-
-.validar-ticket__meta,
-.validar-ticket__ganancia > span,
-.validar-nota {
-  display: block;
-  color: var(--text-muted);
-  font-size: 12.5px;
+.costos-ticket__ganancia {
   font-variant-numeric: tabular-nums;
-}
-
-.validar-ticket__ganancia {
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
-.validar-ticket__ganancia strong {
-  color: var(--tone-sage-text);
-  font-weight: 600;
+.costos-enlace {
+  font-size: 0.8125rem;
 }
 
-.validar-tabla {
-  min-width: 1000px;
-}
-
-.validar-tabla td {
-  vertical-align: middle;
-}
-
-.validar-tabla__elegido {
-  background: var(--primary-tint);
-}
-
-.validar-num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.validar-producto {
-  display: block;
-  font-weight: 600;
-}
-
-.validar-nuevo {
-  margin-top: 4px;
-  padding: 1px 8px;
-  font-size: 12px;
-}
-
-.validar-costo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-.validar-costo .pi {
-  color: var(--text-subtle);
-  font-size: 12px;
-}
-
-.validar-costo__anterior {
-  color: var(--text-subtle);
-  text-decoration: line-through;
-}
-
-.validar-costo strong {
-  font-weight: 600;
-}
-
-.validar-cambio {
-  display: inline-block;
-  margin-top: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  color: var(--text-body);
-  background: var(--tone-neutral);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.validar-cambio[data-tipo='sube'] {
+.costos-ocultos {
   color: var(--st-aviso-texto);
-  background: var(--st-aviso-suave);
+  font-weight: 500;
 }
 
-.validar-cambio[data-tipo='baja'] {
-  color: var(--tone-sage-text);
-  background: var(--tone-sage);
+.costos-tabla.st-tabla .costos-tabla__elegido > td {
+  background: var(--st-superficie-suave);
 }
 
-.validar-cambio[data-tipo='nuevo'] {
-  color: var(--primary-hover);
-  background: var(--primary-soft);
+.costos-col-check {
+  width: 2.75rem;
 }
 
-.validar-ganas {
+.costos-col-recibido {
+  width: 8%;
+}
+
+.costos-col-costo {
+  width: 19%;
+}
+
+.costos-col-margen {
+  width: 13%;
+}
+
+.costos-col-precio {
+  width: 17%;
+}
+
+.costos-col-ganas {
+  width: 11%;
+}
+
+.costos-col-accion {
+  width: 9%;
+}
+
+.costos-posterior {
+  color: var(--st-aviso-texto);
+}
+
+.costos-bajar {
+  font-size: 0.75rem;
+}
+
+.costos-regla {
+  margin: 0;
+}
+
+.costos-excel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+
+.costos-excel strong {
   display: block;
-  color: var(--tone-sage-text);
+  font-size: 1.375rem;
   font-weight: 600;
 }
 
-.validar-ganas--pierde {
-  color: var(--danger);
-}
+@media (max-width: 43.75rem) {
+  .costos-ticket__cabecera {
+    padding: 1rem;
+  }
 
-.validar-cantidad {
-  white-space: nowrap;
-}
+  .costos-ticket__titulo {
+    flex-basis: calc(100% - 5.5rem);
+  }
 
-.validar-posterior {
-  display: block;
-  max-width: 22rem;
-  margin-top: 0.25rem;
-  color: var(--st-aviso-texto);
-  font-size: 0.78125rem;
+  .costos-ticket__ganancia {
+    margin-right: auto;
+    text-align: left;
+  }
 }

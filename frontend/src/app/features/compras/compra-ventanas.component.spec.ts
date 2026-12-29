@@ -1,6 +1,7 @@
 import '@angular/common/locales/global/es-MX';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { ContextoService } from '../../contexto/contexto.service';
@@ -75,6 +76,7 @@ describe('CompraVentanasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CompraVentanasComponent],
       providers: [
+        provideRouter([]),
         { provide: ComprasService, useValue: service },
         {
           provide: ContextoService,
@@ -116,7 +118,8 @@ describe('CompraVentanasComponent', () => {
     const fixture = await abrir('editar');
     const component = fixture.componentInstance;
     expect(component.bloqueada()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('no se pueden cambiar');
+    expect(fixture.nativeElement.textContent).toContain('primero deshaz su validación');
+    expect(fixture.nativeElement.querySelector('a.st-enlace').getAttribute('href')).toContain('/precios/validaciones?vista=validados&q=');
     component.cambiarEncabezado('folio_documento', 'T-78');
     component.guardarEdicion();
     const [, , request] = service.edit.mock.calls[0] as unknown as [

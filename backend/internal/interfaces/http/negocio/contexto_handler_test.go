@@ -71,7 +71,7 @@ func TestContextoHandlerOpcionesDevuelveContrato(t *testing.T) {
 	negocioID := uuid.New()
 	sucursalID := uuid.New()
 	router, cookie := testContextoRouter(t, &contextoRepositoryStub{opciones: []domain.ContextoNegocio{{
-		ID: negocioID, Slug: "tienda-centro", NombreComercial: "Tienda Centro", TipoMiembro: "propietario",
+		ID: negocioID, Slug: "tienda-centro", NombreComercial: "Tienda Centro", TipoMiembro: "propietario", ZonaHoraria: "America/Tijuana",
 		Permisos:   []string{"catalogo.ver", "precios.autorizar"},
 		Sucursales: []domain.ContextoSucursal{{ID: sucursalID, Codigo: "SUC-001", Nombre: "Matriz", EsPrincipal: true}},
 	}}})
@@ -85,7 +85,7 @@ func TestContextoHandlerOpcionesDevuelveContrato(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", response.Code, body)
 	}
-	for _, esperado := range []string{`"total":1`, `"nombre_comercial":"Tienda Centro"`, `"tipo_miembro":"propietario"`, `"es_principal":true`, `"codigo":"SUC-001"`} {
+	for _, esperado := range []string{`"total":1`, `"nombre_comercial":"Tienda Centro"`, `"tipo_miembro":"propietario"`, `"es_principal":true`, `"codigo":"SUC-001"`, `"zona_horaria":"America/Tijuana"`} {
 		if !strings.Contains(body, esperado) {
 			t.Fatalf("falta %s en %s", esperado, body)
 		}

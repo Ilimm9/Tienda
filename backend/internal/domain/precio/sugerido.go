@@ -95,10 +95,20 @@ func CambioCosto(nuevo, anterior float64) float64 {
 	return round2(round2(nuevo) - round2(anterior))
 }
 
+// PideConfirmar dice si el cambio de costo, al subir o bajar, llega al aviso de la sucursal.
+// El primer costo no se compara. Es la misma cuenta que `pideConfirmar` en la pantalla.
+func (r Regla) PideConfirmar(costoNuevo float64, costoAnterior *float64) bool {
+	if costoAnterior == nil || *costoAnterior <= 0 {
+		return false
+	}
+	diferencia := math.Abs(CambioCosto(costoNuevo, *costoAnterior))
+	return diferencia > 0 && round4(diferencia / *costoAnterior * 100) >= round4(r.AvisoCosto*100)
+}
+
 // redondear sube al peso o a 50 centavos. Antes redondea a 4 decimales para que el error
 // de punto flotante (10 × 1.1 = 11.000000000000002) no suba un peso de más.
 func (r Regla) redondear(valor float64) float64 {
-	limpio := math.Round(valor*10000) / 10000
+	limpio := round4(valor)
 	switch r.Redondeo {
 	case RedondeoCincuenta:
 		return math.Ceil(limpio*2) / 2
@@ -119,3 +129,5 @@ func Margen(costo, precio float64) float64 {
 }
 
 func round2(valor float64) float64 { return math.Round(valor*100) / 100 }
+
+func round4(valor float64) float64 { return math.Round(valor*10000) / 10000 }

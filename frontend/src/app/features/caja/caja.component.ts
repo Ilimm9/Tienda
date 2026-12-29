@@ -5,6 +5,7 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { FeedbackService } from '../../shared/feedback/feedback.service';
 import { FechaMexicoPipe } from '../../shared/fecha-mexico.pipe';
+import { hoyEnNegocio } from '../../shared/fecha-negocio';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { FiltroPeriodo, PeriodoComponent } from '../../shared/ui/periodo/periodo.component';
 import { guardarArchivo } from '../compras/compras.service';
@@ -110,7 +111,7 @@ export class CajaComponent {
     this.descargando.set(true);
     this.service.exportarCortes(negocio, sucursal, this.filtro()).subscribe({
       next: (archivo) => {
-        guardarArchivo(archivo, `cortes-de-caja-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        guardarArchivo(archivo, `cortes-de-caja-${hoyEnNegocio(this.negocio()?.zona_horaria)}.xlsx`);
         this.descargando.set(false);
       },
       error: () => {

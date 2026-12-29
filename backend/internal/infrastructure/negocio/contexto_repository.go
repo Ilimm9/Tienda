@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	domain "tienda/backend/internal/domain/negocio"
+	"tienda/backend/internal/infrastructure"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -24,6 +25,7 @@ func (r *ContextoRepository) ListarOpcionesContexto(ctx context.Context, usuario
 		Slug              string
 		NombreComercial   string
 		TipoMiembro       string
+		ZonaHoraria       string
 		SucursalID        *uuid.UUID
 		SucursalCodigo    *string
 		SucursalNombre    *string
@@ -31,7 +33,7 @@ func (r *ContextoRepository) ListarOpcionesContexto(ctx context.Context, usuario
 	}
 	rows := make([]row, 0)
 	err := r.db.WithContext(ctx).Table("negocios AS n").
-		Select(`n.id AS negocio_id, n.slug, n.nombre_comercial, m.tipo_miembro,
+		Select(`n.id AS negocio_id, n.slug, n.nombre_comercial, m.tipo_miembro, `+infrastructure.ZonaNegocio+` AS zona_horaria,
 			s.id AS sucursal_id, s.codigo AS sucursal_codigo, s.nombre AS sucursal_nombre,
 			s.es_principal AS sucursal_principal`).
 		Joins("JOIN membresias_negocio m ON m.negocio_id = n.id AND m.usuario_id = ? AND m.estado = 'activo'", usuarioID).
@@ -52,7 +54,7 @@ func (r *ContextoRepository) ListarOpcionesContexto(ctx context.Context, usuario
 			indexes[item.NegocioID] = index
 			items = append(items, domain.ContextoNegocio{
 				ID: item.NegocioID, Slug: item.Slug, NombreComercial: item.NombreComercial,
-				TipoMiembro: item.TipoMiembro, Sucursales: make([]domain.ContextoSucursal, 0),
+				TipoMiembro: item.TipoMiembro, ZonaHoraria: item.ZonaHoraria, Sucursales: make([]domain.ContextoSucursal, 0),
 			})
 		}
 		if item.SucursalID != nil {

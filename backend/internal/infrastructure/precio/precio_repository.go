@@ -6,6 +6,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -54,7 +55,7 @@ func (r *Repository) ListPending(businessID, branchID uuid.UUID, filtro precioap
 		COALESCE(pr.nombre, vp.nombre) || COALESCE(' · ' || pv.clave, '') AS producto,
 		c.id AS compra_id, c.tipo_documento, c.folio_documento, c.proveedor_id, pro.nombre AS proveedor,
 		c.fecha_documento, c.fecha_recepcion, c.total AS total_compra, c.ieps AS compra_ieps, c.iva AS compra_iva,
-		d.codigo_barras, COALESCE(u.nombre, '') AS unidad, d.cantidad_empaques, d.piezas_danadas, d.piezas_faltantes, d.descuento,
+		d.codigo_barras, COALESCE(u.nombre, '') AS unidad, d.cantidad_empaques, d.caja_surtida_id, d.piezas_danadas, d.piezas_faltantes, d.descuento,
 		d.venta_por, COALESCE(d.cantidad_milesimas, d.piezas_buenas * 1000) AS cantidad_recibida,
 		c.iva_incluido, c.ieps_incluido, d.ieps_cuota, d.impuestos_por_renglon, d.tasa_ieps, d.tasa_iva, d.producto_nuevo`).
 		Joins("JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id").Joins("JOIN compras_proveedor c ON c.id = d.compra_id").
@@ -91,8 +92,12 @@ func (r *Repository) ListPending(businessID, branchID uuid.UUID, filtro precioap
 
 // Regla devuelve cómo sugiere precios la sucursal; sin configuración guardada usa la inicial.
 func (r *Repository) Regla(branchID uuid.UUID) (preciodomain.Regla, error) {
+	return reglaDe(r.db, branchID)
+}
+
+func reglaDe(db *gorm.DB, branchID uuid.UUID) (preciodomain.Regla, error) {
 	configuracion := preciodomain.ConfiguracionInicial(branchID)
-	err := r.db.Where("sucursal_id = ?", branchID).Take(&configuracion).Error
+	err := db.Where("sucursal_id = ?", branchID).Take(&configuracion).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return preciodomain.ReglaInicial(), nil
 	}
@@ -111,7 +116,13 @@ func (r *Repository) GuardarRegla(branchID uuid.UUID, regla preciodomain.Regla) 
 // notaRenglon resume el renglón: unidad × empaques, dañadas, faltantes, descuento e impuestos.
 func notaRenglon(item precioapp.PropuestaResumen) string {
 	partes := []string{}
-	if item.Unidad != "" {
+	if item.CajaSurtidaID != nil {
+		piezas := "piezas"
+		if item.CantidadEmpaques == 1 {
+			piezas = "pieza"
+		}
+		partes = append(partes, fmt.Sprintf("Caja surtida · %d %s", item.CantidadEmpaques, piezas))
+	} else if item.Unidad != "" {
 		partes = append(partes, fmt.Sprintf("%d × %s", item.CantidadEmpaques, item.Unidad))
 	}
 	if domain.EsGranel(item.VentaPor) {
@@ -184,6 +195,10 @@ func (r *Repository) autorizar(businessID, userID, purchaseID uuid.UUID, renglon
 	entradas := make(map[uuid.UUID]precioapp.AutorizarInput, len(renglones))
 	ids := make([]uuid.UUID, 0, len(renglones))
 	for _, row := range renglones {
+		row.Motivo = strings.TrimSpace(row.Motivo)
+		if utf8.RuneCountInString(row.Motivo) > precioapp.MaxMotivo {
+			return nil, precioapp.ErrMotivoLargo
+		}
 		if _, repetida := entradas[row.PropuestaID]; repetida || row.PrecioVenta < 0 || math.IsNaN(row.PrecioVenta) || math.IsInf(row.PrecioVenta, 0) {
 			return nil, errors.New("los importes no son válidos")
 		}
@@ -211,7 +226,10 @@ func (r *Repository) autorizar(businessID, userID, purchaseID uuid.UUID, renglon
 			return err
 		}
 		if len(pendientes) != len(ids) {
-			return errors.New("la propuesta no está pendiente")
+			return precioapp.ErrNoPendiente
+		}
+		if err := revisar(tx, pendientes, entradas); err != nil {
+			return err
 		}
 		for _, pendiente := range pendientes {
 			propuesta, err := autorizarUna(tx, userID, pendiente, entradas[pendiente.ID])
@@ -228,27 +246,82 @@ func (r *Repository) autorizar(businessID, userID, purchaseID uuid.UUID, renglon
 	return autorizadas, nil
 }
 
+// revisar compara todos los renglones con lo vigente antes de cambiar nada, igual que la pantalla:
+// así el aviso nombra a todos los productos y no solo al primero.
+func revisar(tx *gorm.DB, pendientes []porAutorizar, entradas map[uuid.UUID]precioapp.AutorizarInput) error {
+	reglas := map[uuid.UUID]preciodomain.Regla{}
+	revision := &precioapp.ErrRevision{}
+	for _, pendiente := range pendientes {
+		input, costo := entradas[pendiente.ID], pendiente.Costo
+		if input.Costo > 0 && math.Abs(input.Costo-costo) >= 0.00005 {
+			return precioapp.ErrCostoCambiado
+		}
+		vigentes, superada, err := vigenteDe(tx, pendiente.Propuesta)
+		if err != nil {
+			return err
+		}
+		if superada {
+			continue
+		}
+		regla, leida := reglas[pendiente.SucursalID]
+		if !leida {
+			if regla, err = reglaDe(tx, pendiente.SucursalID); err != nil {
+				return err
+			}
+			reglas[pendiente.SucursalID] = regla
+		}
+		producto := precioapp.ProductoPorRevisar{PropuestaID: pendiente.ID, Costo: costo, Precio: round2(input.PrecioVenta)}
+		if len(vigentes) > 0 {
+			producto.CostoAnterior = &vigentes[0].CostoVigente
+		}
+		var problemas []string
+		if producto.Precio <= 0 {
+			problemas = append(problemas, precioapp.RevisarPrecioCero)
+		} else if producto.Precio < costo && (!input.ConfirmarBajoCosto || input.Motivo == "") {
+			problemas = append(problemas, precioapp.RevisarBajoCosto)
+		}
+		if !input.ConfirmarCosto && regla.PideConfirmar(costo, producto.CostoAnterior) {
+			problemas = append(problemas, precioapp.RevisarCosto)
+		}
+		if len(problemas) == 0 {
+			continue
+		}
+		producto.Producto = nombreProducto(tx, pendiente.ProductoNegocioID)
+		for _, problema := range problemas {
+			producto.Problema = problema
+			revision.Productos = append(revision.Productos, producto)
+		}
+	}
+	if len(revision.Productos) > 0 {
+		return revision
+	}
+	return nil
+}
+
+// vigenteDe bloquea y devuelve el costo y precio vigentes del producto (vacío si no tiene) y si ya se
+// validó una recepción más reciente que esta propuesta.
+func vigenteDe(tx *gorm.DB, propuesta preciodomain.Propuesta) ([]preciodomain.PrecioSucursal, bool, error) {
+	var vigentes []preciodomain.PrecioSucursal
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("sucursal_id = ? AND producto_negocio_id = ?", propuesta.SucursalID, propuesta.ProductoNegocioID).
+		Limit(1).Find(&vigentes).Error; err != nil {
+		return nil, false, err
+	}
+	var superada bool
+	err := tx.Raw(`SELECT `+posteriorSQL(preciodomain.EstadoAutorizada, "")+` FROM propuestas_costo_precio p
+		JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id JOIN compras_proveedor c ON c.id = d.compra_id WHERE p.id = ?`, propuesta.ID).Scan(&superada).Error
+	return vigentes, superada && len(vigentes) > 0, err
+}
+
 // autorizarUna valida la propuesta con el costo del servidor. Si ya se validó una recepción más reciente,
 // la propuesta queda autorizada pero el costo y el precio vigentes no cambian.
 func autorizarUna(tx *gorm.DB, userID uuid.UUID, pendiente porAutorizar, input precioapp.AutorizarInput) (preciodomain.Propuesta, error) {
 	propuesta, cost, price := pendiente.Propuesta, pendiente.Costo, round2(input.PrecioVenta)
-	if input.Costo > 0 && math.Abs(input.Costo-cost) >= 0.00005 {
-		return propuesta, precioapp.ErrCostoCambiado
-	}
-	var vigentes []preciodomain.PrecioSucursal
-	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("sucursal_id = ? AND producto_negocio_id = ?", propuesta.SucursalID, propuesta.ProductoNegocioID).
-		Limit(1).Find(&vigentes).Error; err != nil {
+	vigentes, superada, err := vigenteDe(tx, propuesta)
+	if err != nil {
 		return propuesta, err
 	}
-	var superada bool
-	if err := tx.Raw(`SELECT `+posteriorSQL(preciodomain.EstadoAutorizada, "")+` FROM propuestas_costo_precio p
-		JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id JOIN compras_proveedor c ON c.id = d.compra_id WHERE p.id = ?`, propuesta.ID).Scan(&superada).Error; err != nil {
-		return propuesta, err
-	}
-	if superada = superada && len(vigentes) > 0; superada {
+	if superada {
 		price = vigentes[0].PrecioVenta
-	} else if price < cost {
-		return propuesta, fmt.Errorf("el precio de %s es menor al costo de $%.2f; súbelo para validar", nombreProducto(tx, propuesta.ProductoNegocioID), cost)
 	}
 	margin, now := preciodomain.Margen(cost, price), tx.NowFunc()
 	if err := tx.Model(&propuesta).Updates(map[string]any{"estado": preciodomain.EstadoAutorizada, "costo_autorizado": cost, "margen_autorizado": margin, "precio_autorizado": price,
@@ -257,7 +330,17 @@ func autorizarUna(tx *gorm.DB, userID uuid.UUID, pendiente porAutorizar, input p
 	}
 	// Lo anterior es lo vigente en este momento, no lo que había el día de la compra.
 	evento := preciodomain.HistorialCostoPrecioSucursal{NegocioID: propuesta.NegocioID, SucursalID: propuesta.SucursalID, ProductoNegocioID: propuesta.ProductoNegocioID,
-		Origen: preciodomain.OrigenCompraAutorizada, CostoNuevo: &cost, PrecioNuevo: &price, PropuestaID: &propuesta.ID, UsuarioID: &userID}
+		Origen: preciodomain.OrigenCompraAutorizada, CostoNuevo: &cost, PrecioNuevo: &price, PropuestaOrigenID: &propuesta.ID, UsuarioID: &userID}
+	var otraVez bool
+	if err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM historial_costo_precio_sucursal WHERE propuesta_id = ?)`, propuesta.ID).Scan(&otraVez).Error; err != nil {
+		return propuesta, err
+	}
+	if !otraVez {
+		evento.PropuestaID = &propuesta.ID
+	}
+	if price < cost {
+		evento.Motivo = &input.Motivo
+	}
 	if len(vigentes) == 0 {
 		nuevo := preciodomain.PrecioSucursal{NegocioID: propuesta.NegocioID, SucursalID: propuesta.SucursalID, ProductoNegocioID: propuesta.ProductoNegocioID, CostoVigente: cost, PrecioVenta: price, Margen: &margin}
 		if err := tx.Create(&nuevo).Error; err != nil {
@@ -281,15 +364,6 @@ func nombreProducto(tx *gorm.DB, productID uuid.UUID) string {
 		return "un producto"
 	}
 	return nombre
-}
-
-func (r *Repository) ListHistory(businessID, branchID, productID uuid.UUID, limit int) ([]preciodomain.HistorialCostoPrecioSucursal, error) {
-	if limit <= 0 || limit > 100 {
-		limit = 50
-	}
-	items := make([]preciodomain.HistorialCostoPrecioSucursal, 0)
-	err := r.db.Where("negocio_id = ? AND sucursal_id = ? AND producto_negocio_id = ?", businessID, branchID, productID).Order("creado_en DESC").Limit(limit).Find(&items).Error
-	return items, err
 }
 
 func (r *Repository) AdjustPrice(businessID, userID, productID uuid.UUID, input precioapp.AjustarPrecioInput) (preciodomain.HistorialCostoPrecioSucursal, error) {

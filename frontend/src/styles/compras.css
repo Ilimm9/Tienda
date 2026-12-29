@@ -1,7 +1,7 @@
-/* Compras (tablero 07) con el sistema st-, y piezas que aún comparten Precios e Invitación.
+/* Compras (tablero 07) con el sistema st-, y una pieza que aún comparte Invitación.
    Global para no superar el presupuesto de estilos por componente. */
 
-/* Compartido con Precios (ventanas de validar costos) e Invitación (enlace-boton). */
+/* Compartido con Invitación. */
 .enlace-boton {
   align-self: flex-start;
   min-height: 28px;
@@ -23,76 +23,6 @@
 .enlace-boton:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-}
-
-.ventana-seccion {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ventana-casilla {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.ventana-casilla input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary);
-}
-
-.ventana-caja {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--st-superficie);
-}
-
-.ventana-caja ul {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13.5px;
-}
-
-.ventana-caja li span {
-  display: block;
-  color: var(--text-muted);
-  font-size: 12.5px;
-}
-
-.ventana-cifras {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ventana-cifras span {
-  display: block;
-  color: var(--text-muted);
-  font-size: 12.5px;
-}
-
-.ventana-cifras strong {
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.ventana-botones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
 }
 
 /* ---------- Compras: vista ---------- */

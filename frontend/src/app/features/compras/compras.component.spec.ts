@@ -145,6 +145,32 @@ describe('ComprasComponent', () => {
     expect(fixture.componentInstance.accion()).toMatchObject({ tipo: 'ver', compra: { id: 'compra-9' } });
   });
 
+  it.each([
+    ['America/Mexico_City', '2026-12-30T01:00:00Z'],
+    ['America/Tijuana', '2026-12-30T03:00:00Z'],
+    ['America/Cancun', '2026-12-30T00:00:00Z'],
+  ])('a las 19:00 de %s propone hoy en documento y recepción', async (zona_horaria, instante) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(instante) });
+    try {
+      await TestBed.configureTestingModule({
+        imports: [ComprasComponent],
+        providers: [
+          { provide: ComprasService, useValue: service },
+          {
+            provide: ContextoService,
+            useValue: { puede: () => true, negocio: signal({ id: 'negocio-1', zona_horaria }), sucursal: signal({ id: 'sucursal-1' }) },
+          },
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { modo: 'crear' } } } },
+          { provide: Router, useValue: { navigate: vi.fn(), currentNavigation: () => null } },
+        ],
+      }).compileComponents();
+      const { fecha_documento, fecha_recepcion } = TestBed.createComponent(ComprasComponent).componentInstance.form.getRawValue();
+      expect([fecha_documento, fecha_recepcion]).toEqual(['2026-12-29', '2026-12-29']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lista las compras de la sucursal activa y recarga al cambiarla', async () => {
     const sucursal = signal({ id: 'sucursal-1' });
     await TestBed.configureTestingModule({

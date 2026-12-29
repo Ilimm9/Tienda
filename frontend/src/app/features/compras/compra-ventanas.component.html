@@ -235,8 +235,16 @@
             <p class="st-aviso">
               <i class="pi pi-lock" aria-hidden="true"></i>
               <span
-                >{{ validados() }} {{ validados() === 1 ? 'costo ya está validado' : 'costos ya están validados' }}: los
-                productos no se pueden cambiar. Puedes corregir el documento.</span
+                >{{ validados() }} {{ validados() === 1 ? 'costo ya está validado' : 'costos ya están validados' }}. Puedes
+                corregir el documento. Para cambiar productos, primero deshaz
+                {{ validados() === 1 ? 'su validación' : 'sus validaciones' }}.
+                <a
+                  *appPuede="P.precioDeshacer"
+                  class="st-enlace"
+                  routerLink="/precios/validaciones"
+                  [queryParams]="{ vista: 'validados', q: compra()?.folio_documento }"
+                  >Ver en Validados</a
+                ></span
               >
             </p>
           }

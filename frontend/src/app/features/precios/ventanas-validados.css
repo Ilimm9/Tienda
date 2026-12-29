@@ -1,0 +1,79 @@
+/* Ventanas «Deshacer validación» e «Historial de costo y precio» (tablero 08). */
+.validados-explica {
+  font-size: 0.875rem;
+}
+
+.validados-compara,
+.validados-historial {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--st-tinta);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.validados-compara :is(th, td) {
+  width: 30%;
+  padding: 0.625rem 0;
+  border-bottom: 0.0625rem solid var(--st-linea-suave);
+  text-align: left;
+}
+
+.validados-compara :is(th, td):first-child {
+  width: 40%;
+}
+
+.validados-compara th,
+.validados-historial th {
+  color: var(--st-texto-sec);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.validados-compara tbody tr:last-child > *,
+.validados-historial tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.validados-compara strong,
+.validados-historial strong {
+  font-weight: 600;
+}
+
+.validados-desplazable {
+  position: relative;
+  overflow-x: auto;
+}
+
+.validados-historial {
+  min-width: 40rem;
+}
+
+.validados-historial :is(th, td) {
+  padding: 0.75rem 1rem;
+  border-bottom: 0.0625rem solid var(--st-linea-suave);
+  text-align: left;
+  vertical-align: top;
+}
+
+.validados-historial :is(th, td):first-child {
+  padding-left: 0;
+  white-space: nowrap;
+}
+
+.validados-historial .validados-importe {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.validados-tipo {
+  font-weight: 500;
+}
+
+.validados-nota {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--st-texto-sec);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}

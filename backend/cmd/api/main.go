@@ -129,7 +129,7 @@ func main() {
 	productHandler := transporthttp.NewProductHandler(productService, contextoService, rolService)
 	compraRepo := comprainfra.NewRepository(db).ConAltaVariante(infrastructure.AltaVarianteCompra{Catalogo: productRepo})
 	compraHandler := comprahttp.NewHandler(compraapplication.NewService(compraRepo).ConExportador(comprainfra.NewExcel()), contextoService)
-	precioHandler := preciohttp.NewHandler(precioapplication.NewService(precioinfra.NewRepository(db)), contextoService)
+	precioHandler := preciohttp.NewHandler(precioapplication.NewService(precioinfra.NewRepository(db), precioinfra.Excel{}), contextoService)
 	ventaRepo := ventainfra.NewRepository(db)
 	ventaHandler := ventahttp.NewHandler(ventaapplication.NewService(ventaRepo), contextoService, rolService)
 	ventaReporteHandler := ventahttp.NewReporteHandler(ventaHandler, ventaapplication.NewReporteService(ventaRepo, ventainfra.Excel{}))
@@ -285,6 +285,11 @@ func main() {
 	negocioActual.PATCH("/precios/propuestas/:propuestaId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.Authorize)
 	negocioActual.PATCH("/precios/compras/:compraId/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AuthorizePurchase)
 	negocioActual.PATCH("/precios/seleccion/autorizar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.AuthorizeSelection)
+	negocioActual.GET("/precios/propuestas/:propuestaId/deshacer", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioDeshacer), precioHandler.RevisarDeshacer)
+	negocioActual.POST("/precios/propuestas/:propuestaId/deshacer", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioDeshacer), precioHandler.Deshacer)
+	negocioActual.GET("/precios/validados", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), precioHandler.ListarValidados)
+	negocioActual.GET("/precios/validados/etiquetas/exportar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), precioHandler.ExportarEtiquetas)
+	negocioActual.PATCH("/precios/validados/etiquetas", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioAutorizar), precioHandler.MarcarEtiquetas)
 	// La regla no lleva costos: Compras también la usa para mostrar el precio sugerido.
 	negocioActual.GET("/precios/configuracion/:sucursalId", precioHandler.Configuracion)
 	negocioActual.PUT("/precios/configuracion/:sucursalId", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioConfigurar),

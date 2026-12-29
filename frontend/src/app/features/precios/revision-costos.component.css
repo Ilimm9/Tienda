@@ -1,0 +1,123 @@
+/* Ventana «Revisa antes de validar» (tablero 08). */
+.revision-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  color: var(--st-tinta);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.revision-sub {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--st-texto-sec);
+  font-size: 0.75rem;
+}
+
+.revision-producto {
+  font-weight: 500;
+}
+
+.revision-tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--st-tinta);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.revision-tabla th {
+  padding: 0.5rem 1rem;
+  border-bottom: 0.0625rem solid var(--st-linea-suave);
+  color: var(--st-texto-sec);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.revision-tabla td {
+  padding: 0.625rem 1rem;
+  border-bottom: 0.0625rem solid var(--st-linea-suave);
+}
+
+.revision-tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.revision-tabla :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.revision-tabla :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.revision-tabla .revision-der {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.revision-resultado {
+  font-weight: 600;
+}
+
+.revision-sub.revision-pierde,
+.revision-tabla .revision-pierde {
+  color: var(--st-peligro);
+}
+
+.revision-tabla .revision-gana {
+  color: var(--st-exito-texto);
+}
+
+.revision-motivo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.revision-pie {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.revision-pie .st-ventana-botones {
+  margin-left: auto;
+}
+
+/* En el teléfono el nombre ocupa su propia línea y los importes van debajo. */
+@media (max-width: 32rem) {
+  .revision-tabla thead {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .revision-tabla tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem 0.75rem;
+    padding: 0.625rem 0;
+  }
+
+  .revision-tabla tbody td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .revision-tabla .revision-producto {
+    flex: 1 0 100%;
+  }
+}

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ContextoService } from '../../contexto/contexto.service';
 import { PERMISOS } from '../../contexto/permisos';
 import { PuedeDirective } from '../../contexto/puede.directive';
@@ -47,7 +48,7 @@ const ETIQUETAS_COSTO: Record<string, string> = {
 @Component({
   selector: 'app-compra-ventanas',
   standalone: true,
-  imports: [CommonModule, FormsModule, PuedeDirective, VentanaCompraComponent],
+  imports: [CommonModule, FormsModule, PuedeDirective, RouterLink, VentanaCompraComponent],
   templateUrl: './compra-ventanas.component.html',
 })
 export class CompraVentanasComponent {

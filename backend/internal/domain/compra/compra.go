@@ -60,7 +60,7 @@ type CompraProveedor struct {
 	Observaciones         *string   `gorm:"type:text" json:"observaciones,omitempty"`
 	CapturadoPorUsuarioID uuid.UUID `gorm:"type:uuid;not null;index" json:"capturado_por_usuario_id"`
 	RecibidoPorUsuarioID  uuid.UUID `gorm:"type:uuid;not null;index" json:"recibido_por_usuario_id"`
-	CreadoEn              time.Time `json:"creado_en"`
+	CreadoEn              time.Time `gorm:"autoCreateTime" json:"creado_en"`
 	// Columnas aditivas: estado de la compra y quién la suspendió, reactivó o editó.
 	// IVAIncluido e IEPSIncluido dicen que el impuesto ya viene en los importes: se separa, pero no se suma.
 	// Las compras anteriores quedan en false: ambos se suman al final.

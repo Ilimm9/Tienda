@@ -1,0 +1,138 @@
+@if (error()) {
+  <p class="st-aviso st-aviso--guinda" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
+}
+<section class="st-tarjeta" aria-label="Validados" [attr.aria-busy]="cargando()">
+  <div class="costos-filtros">
+    <div class="st-segmentado costos-cambios" role="group" aria-label="Etiqueta">
+      <button type="button" class="st-segmentado__opcion" [attr.aria-pressed]="!soloPendientes()" (click)="verEtiquetas(false)">Todos <span class="st-segmentado__cuenta">{{ pagina().todos }}</span></button>
+      <button type="button" class="st-segmentado__opcion" [attr.aria-pressed]="soloPendientes()" (click)="verEtiquetas(true)">Etiqueta pendiente <span class="st-segmentado__cuenta">{{ pendientes().length }}</span></button>
+    </div>
+    <div class="costos-campos">
+      <label class="st-buscador costos-buscador">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <span class="st-oculto">Buscar</span>
+        <input type="search" placeholder="Producto, folio o proveedor" [ngModel]="filtro().q ?? ''" (ngModelChange)="filtrar({ q: $event })" />
+      </label>
+      <label class="st-campo costos-campo">
+        Proveedor
+        <select class="st-control" [ngModel]="filtro().proveedor_id ?? ''" (ngModelChange)="filtrar({ proveedor_id: $event })">
+          <option value="">Todos</option>
+          @for (proveedor of pagina().proveedores; track proveedor.id) {
+            <option [value]="proveedor.id">{{ proveedor.nombre }}</option>
+          }
+        </select>
+      </label>
+      <label class="st-campo costos-campo">
+        Validado desde
+        <input class="st-control" type="date" [ngModel]="filtro().desde ?? ''" (ngModelChange)="filtrar({ desde: $event })" />
+      </label>
+      <label class="st-campo costos-campo">
+        Hasta
+        <input class="st-control" type="date" [ngModel]="filtro().hasta ?? ''" (ngModelChange)="filtrar({ hasta: $event })" />
+      </label>
+    </div>
+    @if (pendientes().length) {
+      <div class="costos-tira">
+        <span>{{ pendientes().length === 1 ? '1 precio falta' : pendientes().length + ' precios faltan' }} por cambiar en el anaquel.</span>
+        @if (autoriza()) {
+          <button class="st-boton st-boton--secundario st-boton--compacto costos-tira__acciones" type="button" [disabled]="guardando() || cargando()" (click)="marcarTodas()">
+            {{ pendientes().length === 1 ? 'Marcar como cambiada' : 'Marcar las ' + pendientes().length + ' como cambiadas' }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+  @if (pagina().items.length) {
+    <div class="st-tabla-desplazable costos-desplazable">
+      <table class="st-tabla costos-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col" class="validados-col-compra">Compra</th>
+            <th scope="col" class="validados-col-costo">Costo</th>
+            <th scope="col" class="validados-col-precio">Precio al público</th>
+            <th scope="col" class="validados-col-valido">Validó</th>
+            <th scope="col" class="validados-col-etiqueta">Etiqueta</th>
+            <th scope="col" class="validados-col-acciones"><span class="st-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of pagina().items; track v.id) {
+            @let costo = cambioCosto(v);
+            <tr>
+              <td>
+                <span class="costos-producto">{{ v.producto }}</span>
+                <span class="costos-sub validados-codigo">{{ v.codigo }}</span>
+              </td>
+              <td>{{ v.proveedor }}<span class="costos-sub">{{ documento(v) }}</span></td>
+              <td>
+                <span class="costos-importe">
+                  @if (v.costo_anterior && costo.tipo !== 'igual') {
+                    <span class="costos-antes">{{ v.costo_anterior | currency: 'MXN' : 'symbol-narrow' }}</span>
+                  }
+                  <strong>{{ v.costo | currency: 'MXN' : 'symbol-narrow' : '1.2-4' }}{{ porUnidad(v) }}</strong>
+                </span>
+                <span class="costos-sub costos-cambio costos-tono" [attr.data-tono]="costo.tipo">{{ costo.texto }}</span>
+              </td>
+              <td>
+                <span class="costos-importe">
+                  @if (v.precio_anterior && v.precio_anterior !== v.precio) {
+                    <span class="costos-antes">{{ v.precio_anterior | currency: 'MXN' : 'symbol-narrow' }}</span>
+                  }
+                  <strong>{{ v.precio | currency: 'MXN' : 'symbol-narrow' }}{{ porUnidad(v) }}</strong>
+                </span>
+                <span class="costos-sub" [class.validados-bajo-costo]="bajoCosto(v)">{{ cambioPrecio(v) }}</span>
+                @if (precioDeHoy(v)) {
+                  <span class="costos-sub">Hoy {{ v.precio_vigente | currency: 'MXN' : 'symbol-narrow' }}{{ porUnidad(v) }}</span>
+                }
+              </td>
+              <td>{{ v.usuario }}<span class="costos-sub">{{ fecha(v.validado_en, true) }}</span></td>
+              <td>
+                @if (v.etiqueta === 'PENDIENTE' || v.etiqueta === 'CAMBIADA') {
+                  <label class="st-casilla validados-etiqueta" [attr.data-estado]="v.etiqueta">
+                    <input type="checkbox" #casilla [attr.aria-label]="'Etiqueta de ' + v.producto + ' cambiada'" [checked]="v.etiqueta === 'CAMBIADA'" [disabled]="!autoriza()" (change)="marcar(v, casilla)" />
+                    {{ v.etiqueta === 'CAMBIADA' ? 'Cambiada' : 'Pendiente' }}
+                  </label>
+                  @if (v.etiqueta_en) {
+                    <span class="costos-sub">{{ v.etiqueta_por }} · {{ fecha(v.etiqueta_en) }}</span>
+                  }
+                } @else {
+                  <span class="validados-sin-etiqueta">{{ sinEtiqueta[v.etiqueta] }}</span>
+                }
+              </td>
+              <td class="st-tabla__num validados-acciones">
+                <button class="st-enlace" type="button" [attr.aria-label]="'Historial de ' + v.producto" (click)="verHistorial(v)">Historial</button>
+                @if (deshace()) {
+                  <button class="st-enlace" type="button" [attr.aria-label]="'Deshacer la validación de ' + v.producto" (click)="paraDeshacer.set(v)">Deshacer</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="st-tabla__pie validados-pie">
+      <span>{{ resumen() }}</span>
+      @if (pagina().pagina > 1 || hayMas()) {
+        <span class="validados-paginas">
+          <button class="st-boton st-boton--secundario st-boton--compacto" type="button" [disabled]="pagina().pagina === 1 || cargando()" (click)="cargar(pagina().pagina - 1)">Anterior</button>
+          <button class="st-boton st-boton--secundario st-boton--compacto" type="button" [disabled]="!hayMas() || cargando()" (click)="cargar(pagina().pagina + 1)">Siguiente</button>
+        </span>
+      }
+    </div>
+  } @else {
+    <p class="costos-estado validados-vacio">
+      @if (cargando()) {
+        Cargando validados…
+      } @else if (conFiltro()) {
+        Ningún producto coincide con el filtro.
+        <button class="st-enlace" type="button" (click)="limpiar()">Quitar filtros</button>
+      } @else if (!error()) {
+        Todavía no hay costos validados en esta sucursal.
+      }
+    </p>
+  }
+</section>
+
+<app-deshacer-validacion [validado]="paraDeshacer()" (cerrar)="paraDeshacer.set(null)" (historial)="verHistorial($event)" (deshecho)="alDeshacer($event)" (cambio)="cargar()" />
+<app-historial-precios [producto]="paraHistorial()" [sucursal]="sucursal()" (cerrar)="paraHistorial.set(null)" />
