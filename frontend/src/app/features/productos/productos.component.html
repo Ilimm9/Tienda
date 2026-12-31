@@ -11,6 +11,12 @@
           <i class="pi pi-th-large" aria-hidden="true"></i>
           Agregar del catálogo
         </button>
+        @if (imagenesDisponibles()) {
+          <button *appPuede="P.catalogoGestionar" class="boton boton--secundario" type="button" (click)="asignandoImagenes.set(true)">
+            <i class="pi pi-images" aria-hidden="true"></i>
+            Asignar imágenes
+          </button>
+        }
         <button *appPuede="P.catalogoGestionar" class="boton boton--secundario" type="button" (click)="navigateToImport()">
           <i class="pi pi-upload" aria-hidden="true"></i>
           Carga masiva
@@ -169,7 +175,7 @@
                 <td>
                   <span class="tabla-persona">
                     @if (product.imagen_url && !hasProductImageFailed(product.id)) {
-                      <img class="producto-miniatura" [src]="product.imagen_url" [alt]="product.nombre" (error)="handleProductImageError(product.id)" />
+                      <img class="producto-miniatura" [src]="product.miniatura_url || product.imagen_url" [alt]="product.nombre" (error)="handleProductImageError(product.id)" />
                     } @else {
                       <span class="producto-miniatura" [class]="'producto-miniatura--' + productTone(product)" aria-hidden="true">{{ productInitials(product) }}</span>
                     }
@@ -352,7 +358,29 @@
             </div>
           }
 
-          @if (lookupSources().length > 0 || previewImageURL()) {
+          @if (imagenesDisponibles()) {
+            @if (lookupSources().length > 0) {
+              <div class="pf-encontrado" role="status">
+                <i class="pi pi-check" aria-hidden="true"></i>
+                <span class="lookup-sources">
+                  <strong>Encontramos este producto.</strong>
+                  Datos encontrados en {{ lookupSources().join(' y ') }}; puedes editarlos antes de guardar.
+                </span>
+              </div>
+            }
+            <div class="campo-bloque">
+              <span class="etiqueta">Imagen</span>
+              <app-imagen-producto
+                [negocioId]="negocioID"
+                [url]="previewImageURL()"
+                [nota]="notaImagen()"
+                (elegida)="elegirImagen($event)"
+                (quitada)="quitarImagen()"
+                (fallo)="handlePreviewImageError()"
+                (subiendo)="subiendoImagen.set($event)"
+              />
+            </div>
+          } @else if (lookupSources().length > 0 || previewImageURL()) {
             <div class="pf-encontrado" [class.pf-encontrado--solo-imagen]="lookupSources().length === 0" role="status">
               @if (previewImageURL(); as imageURL) {
                 <img class="pf-encontrado__imagen" [src]="imageURL" alt="Imagen del producto" (error)="handlePreviewImageError()" />
@@ -811,14 +839,6 @@
           </div>
         </details>
 
-        <section class="pf-seccion multimedia-section" aria-labelledby="pf-multimedia" aria-disabled="true">
-          <h3 id="pf-multimedia" class="pf-seccion__titulo">Multimedia <span class="pf-proximamente">Próximamente</span></h3>
-          <p class="ayuda m-0">La carga de imágenes propias estará disponible próximamente.</p>
-          <div class="pf-multimedia">
-            <i class="pi pi-image" aria-hidden="true"></i><span>Carga de imágenes no disponible</span>
-          </div>
-        </section>
-
         @for (message of catalogLoadErrors(); track message) {
           <p class="aviso aviso--error m-0" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ message }}</p>
         }
@@ -1027,4 +1047,8 @@
     (cerrar)="merma.set(null)"
     (listo)="mermaRegistrada()"
   />
+}
+
+@if (asignandoImagenes()) {
+  <app-asignar-imagenes [negocioId]="negocioID" (asignadas)="alAsignarImagenes()" (cerrar)="asignandoImagenes.set(false)" />
 }

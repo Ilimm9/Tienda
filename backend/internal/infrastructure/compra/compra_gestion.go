@@ -614,6 +614,9 @@ func (r *Repository) View(businessID, purchaseID uuid.UUID) (compraapp.CompraVis
 		Where("d.compra_id = ? AND NOT d.cancelado", purchase.ID).Scan(&extras).Error; err != nil {
 		return view, err
 	}
+	if view.Comprobantes, err = comprobantesVigentes(r.db, purchase.ID); err != nil {
+		return view, err
+	}
 	byID := map[uuid.UUID]int{}
 	for i, extra := range extras {
 		byID[extra.ID] = i

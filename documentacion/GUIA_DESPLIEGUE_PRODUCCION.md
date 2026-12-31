@@ -357,4 +357,4 @@ No borrar volúmenes para liberar espacio.
 
 Esta demo no tiene respaldos de base de datos por decisión temporal. Una falla de disco, corrupción, eliminación o migración defectuosa puede causar pérdida total e irreversible.
 
-Antes de almacenar datos reales o depender comercialmente del servicio deben implementarse respaldos externos y una restauración probada.
+Antes de almacenar datos reales o depender comercialmente del servicio deben implementarse respaldos externos y una restauración probada. El procedimiento está en [RESPALDOS.md](RESPALDOS.md); esta limitación sigue vigente hasta instalarlo en el servidor y comprobar una restauración.

@@ -24,8 +24,20 @@ export type AvisoSesion = 'inicio' | 'cierre';
 const canalSesion = 'tienda.sesion';
 
 /** Primera pantalla tras tener sesión: las cuentas de plataforma no operan tiendas. */
+/** Roles que solo administran la plataforma; quien tiene alguno no opera tiendas. */
+export const ROLES_PLATAFORMA = ['ADMIN_LECTURA', 'ADMIN_CATALOGO'];
+
+export function esCuentaPlataforma(usuario: AuthenticatedUser | null): boolean {
+  return usuario?.roles_plataforma?.some((rol) => ROLES_PLATAFORMA.includes(rol)) ?? false;
+}
+
+/** Con solo ADMIN_CATALOGO, el inicio es Imágenes: no consulta tiendas ni cuentas. */
+export function inicioPlataforma(usuario: AuthenticatedUser | null): string {
+  return usuario?.roles_plataforma?.includes('ADMIN_LECTURA') ? '/administracion-plataforma' : '/administracion-plataforma/imagenes';
+}
+
 export function destinoTrasSesion(usuario: AuthenticatedUser): string {
-  return usuario.roles_plataforma?.includes('ADMIN_LECTURA') ? '/administracion-plataforma' : '/inicio';
+  return esCuentaPlataforma(usuario) ? inicioPlataforma(usuario) : '/inicio';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,9 +47,11 @@ export class AuthService {
   readonly currentUser = signal<AuthenticatedUser | null>(null);
   // Comparte una sola consulta de sesión entre guards que se resuelven en la misma navegación.
   private sesionEnVuelo: Observable<AuthenticatedUser> | null = null;
-  readonly isPlatformAdmin = computed(() =>
-    this.currentUser()?.roles_plataforma?.includes('ADMIN_LECTURA') ?? false,
-  );
+  readonly isPlatformAdmin = computed(() => esCuentaPlataforma(this.currentUser()));
+  /** Consulta tiendas y cuentas. */
+  readonly puedeConsultarPlataforma = computed(() => this.currentUser()?.roles_plataforma?.includes('ADMIN_LECTURA') ?? false);
+  /** Administra el catálogo de imágenes. */
+  readonly puedeAdministrarImagenes = computed(() => this.currentUser()?.roles_plataforma?.includes('ADMIN_CATALOGO') ?? false);
   // La cookie de sesión es compartida por todas las pestañas; el canal solo avisa que cambió.
   private readonly canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(canalSesion);
   private readonly avisosRemotos = new Subject<AvisoSesion>();

@@ -10,6 +10,9 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { REGLA_INICIAL } from '../precios/precio-sugerido';
 import { ComprasComponent } from './compras.component';
 import { ComprasService } from './compras.service';
+import { ArchivosService } from '../../shared/archivos/archivos.service';
+
+const archivosStub = { disponibles: () => of({ comprobantes: false, imagenes: false }) };
 
 // jsdom no implementa la ventana modal nativa.
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -52,6 +55,7 @@ describe('ComprasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ComprasComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         { provide: ComprasService, useValue: service },
         {
           provide: ContextoService,
@@ -86,6 +90,7 @@ describe('ComprasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ComprasComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         { provide: ComprasService, useValue: service },
         {
           provide: ContextoService,
@@ -128,6 +133,7 @@ describe('ComprasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ComprasComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         { provide: ComprasService, useValue: { ...service, view: vi.fn(() => new Subject()) } },
         {
           provide: ContextoService,
@@ -155,6 +161,7 @@ describe('ComprasComponent', () => {
       await TestBed.configureTestingModule({
         imports: [ComprasComponent],
         providers: [
+        { provide: ArchivosService, useValue: archivosStub },
           { provide: ComprasService, useValue: service },
           {
             provide: ContextoService,
@@ -176,6 +183,7 @@ describe('ComprasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ComprasComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         { provide: ComprasService, useValue: service },
         { provide: ContextoService, useValue: { puede: () => true, negocio: signal({ id: 'negocio-1' }), sucursal } },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
@@ -651,6 +659,7 @@ describe('ComprasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ComprasComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         { provide: ComprasService, useValue: service },
         {
           provide: ContextoService,
@@ -824,9 +833,9 @@ describe('ComprasComponent', () => {
       expect(c.borrador.value).toMatchObject({ producto_nuevo: true, codigo_barras_nuevo: '75010304', nombre_producto_nuevo: '' });
     });
 
-    it('la foto del ticket se ve desactivada, sin campo para elegir archivo', async () => {
+    it('sin almacén configurado no se ofrece la carga y se puede guardar', async () => {
       const { el } = await capturar();
-      expect(el.querySelector('.compra-foto')!.textContent).toContain('Próximamente');
+      expect(el.querySelector('.compra-foto')).toBeNull();
       expect(el.querySelector('input[type=file]')).toBeNull();
     });
   });

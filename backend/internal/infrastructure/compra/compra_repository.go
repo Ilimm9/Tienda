@@ -31,7 +31,8 @@ func (r *Repository) List(businessID, branchID uuid.UUID) ([]compraapp.CompraRes
 		(SELECT COALESCE(SUM(d.piezas_buenas), 0) FROM compras_proveedor_detalles d WHERE d.compra_id = c.id AND NOT d.cancelado) AS piezas,
 		(SELECT COUNT(*) FROM propuestas_costo_precio p JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id WHERE d.compra_id = c.id AND p.estado = ?) AS costos_pendientes,
 		(SELECT COUNT(*) FROM propuestas_costo_precio p JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id WHERE d.compra_id = c.id AND p.estado = ?) AS costos_validados,
-		(SELECT COUNT(*) FROM propuestas_costo_precio p JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id WHERE d.compra_id = c.id AND p.estado = ?) AS costos_cancelados`,
+		(SELECT COUNT(*) FROM propuestas_costo_precio p JOIN compras_proveedor_detalles d ON d.id = p.compra_detalle_id WHERE d.compra_id = c.id AND p.estado = ?) AS costos_cancelados,
+		(SELECT COUNT(*) FROM compra_archivos ca WHERE ca.compra_id = c.id AND ca.quitado_en IS NULL) AS comprobantes`,
 		preciodomain.EstadoPendiente, preciodomain.EstadoAutorizada, preciodomain.EstadoCancelada).
 		Joins("LEFT JOIN proveedores pro ON pro.id = c.proveedor_id").
 		Where("c.negocio_id = ? AND c.sucursal_id = ?", businessID, branchID).Order("c.fecha_recepcion DESC, c.creado_en DESC").Scan(&items).Error

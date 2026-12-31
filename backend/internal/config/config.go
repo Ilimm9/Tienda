@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/mail"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -43,6 +44,49 @@ type Config struct {
 	PrecioCheckAPIKey    string
 	PrecioCheckBaseURL   string
 	UPCItemDBBaseURL     string
+	// Archivos en Cloudflare R2. Todos son opcionales: sin ellos la carga queda desactivada.
+	R2 R2Config
+}
+
+type R2Config struct {
+	Endpoint, Bucket, AccessKeyID, SecretAccessKey string
+	// BucketImagenes es público y ImagenesURL su dirección fija.
+	BucketImagenes, ImagenesURL string
+}
+
+// String y GoString evitan que las llaves aparezcan en registros o pruebas que imprimen la configuración.
+func (r R2Config) String() string {
+	return fmt.Sprintf("R2{privado: %t, imágenes: %t}", r.Disponible(), r.ImagenesDisponibles())
+}
+func (r R2Config) GoString() string { return r.String() }
+
+// Disponible indica si están los datos del bucket privado, por donde entra toda subida.
+func (r R2Config) Disponible() bool {
+	return r.Endpoint != "" && r.Bucket != "" && r.AccessKeyID != "" && r.SecretAccessKey != ""
+}
+
+// ImagenesDisponibles exige además el bucket público, que nunca puede ser el privado.
+func (r R2Config) ImagenesDisponibles() bool {
+	return r.Disponible() && r.BucketImagenes != "" && r.ImagenesURL != ""
+}
+
+func (r R2Config) validate(appEnv string) error {
+	if r.BucketImagenes != "" && r.BucketImagenes == r.Bucket {
+		return fmt.Errorf("R2_BUCKET_IMAGENES debe ser distinto de R2_BUCKET: el primero es público y el segundo guarda tickets")
+	}
+	for clave, valor := range map[string]string{"R2_ENDPOINT": r.Endpoint, "R2_IMAGENES_URL": r.ImagenesURL} {
+		if valor == "" {
+			continue
+		}
+		direccion, err := url.Parse(valor)
+		if err != nil || direccion.Host == "" || (direccion.Scheme != "https" && direccion.Scheme != "http") {
+			return fmt.Errorf("%s debe ser una dirección completa", clave)
+		}
+		if appEnv == "production" && direccion.Scheme != "https" {
+			return fmt.Errorf("%s debe usar https en producción", clave)
+		}
+	}
+	return nil
 }
 
 func Load() (Config, error) {
@@ -120,6 +164,14 @@ func Load() (Config, error) {
 	if err := mailCfg.validate(appEnv, frontendURL); err != nil {
 		return Config{}, err
 	}
+	r2 := R2Config{
+		Endpoint: strings.TrimRight(get("R2_ENDPOINT", ""), "/"), Bucket: get("R2_BUCKET", ""),
+		AccessKeyID: get("R2_ACCESS_KEY_ID", ""), SecretAccessKey: get("R2_SECRET_ACCESS_KEY", ""),
+		BucketImagenes: get("R2_BUCKET_IMAGENES", ""), ImagenesURL: strings.TrimRight(get("R2_IMAGENES_URL", ""), "/"),
+	}
+	if err := r2.validate(appEnv); err != nil {
+		return Config{}, err
+	}
 	return Config{
 		AppEnv:               appEnv,
 		AppPort:              get("APP_PORT", "8080"),
@@ -151,6 +203,7 @@ func Load() (Config, error) {
 		PrecioCheckAPIKey:    get("PRECIOCHECK_API_KEY", ""),
 		PrecioCheckBaseURL:   get("PRECIOCHECK_BASE_URL", "https://preciocheck.com/api/v1"),
 		UPCItemDBBaseURL:     get("UPCITEMDB_BASE_URL", "https://api.upcitemdb.com/prod/trial"),
+		R2:                   r2,
 	}, nil
 }
 

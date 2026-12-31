@@ -1,10 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { forkJoin } from 'rxjs';
+import { ArchivosService } from '../../shared/archivos/archivos.service';
+import { CargaArchivosComponent } from '../../shared/archivos/carga-archivos.component';
+import { ColaComprobantes } from '../../shared/archivos/cola-comprobantes';
+import { FeedbackService } from '../../shared/feedback/feedback.service';
 import { hoyEnNegocio } from '../../shared/fecha-negocio';
 import { EncabezadoComponent } from '../../shared/ui/encabezado/encabezado.component';
 import { aMilesimas, esGranel, FORMAS_VENTA, resumenCantidades, simboloVenta, textoCantidad, unidadesVenta, VentaPor } from '../../shared/medida';
@@ -29,6 +33,7 @@ import {
   textoTotalDocumento,
   TipoDocumento,
   TIPOS_DOCUMENTO,
+  MAXIMO_COMPROBANTES,
   CompraPreparada,
   ESTADO_COMPRA_PREPARADA,
 } from './compras.models';
@@ -40,10 +45,14 @@ import { ComprasListaComponent } from './compras-lista.component';
 import { CompraVentanasComponent } from './compra-ventanas.component';
 import { calcularImpuestos, desglosar, IMPUESTOS_INICIALES, money, money4, TASAS_IEPS } from './impuestos';
 
+/** Lo que se espera a una foto al guardar; después la compra sigue sin ella. */
+const ESPERA_COMPROBANTES_MS = 20_000;
+
 @Component({
   selector: 'app-compras',
   standalone: true,
   imports: [
+    CargaArchivosComponent,
     EncabezadoComponent,
     PuedeDirective,
     VentanaCompraComponent,
@@ -66,6 +75,15 @@ export class ComprasComponent {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly archivos = inject(ArchivosService);
+  private readonly feedback = inject(FeedbackService);
+  /** Suben mientras se captura; si fallan, la compra se guarda igual. */
+  readonly comprobantes = new ColaComprobantes(this.archivos, {
+    firmar: (anuncio) => this.service.firmarComprobante(this.businessId, anuncio),
+    terminar: (id) => this.service.confirmarComprobante(this.businessId, id),
+  });
+  readonly cargaDisponible = signal(false);
+  readonly comprobantesLlenos = computed(() => this.comprobantes.elementos().length >= MAXIMO_COMPROBANTES);
   /** Productos que llegan de «Qué comprar»; se ponen al cargar los productos del proveedor. */
   private preparada: CompraPreparada | null =
     (this.router.currentNavigation()?.extras.state?.[ESTADO_COMPRA_PREPARADA] as CompraPreparada | undefined) ?? null;
@@ -267,7 +285,9 @@ export class ComprasComponent {
       if (esSinComprobante(tipo)) folio.disable();
       else folio.enable();
     });
+    inject(DestroyRef).onDestroy(() => this.comprobantes.vaciar());
     if (this.createMode) {
+      this.archivos.disponibles(this.businessId).subscribe((d) => this.cargaDisponible.set(d.comprobantes));
       this.loadForm();
     } else {
       // Solo un cambio real de negocio o sucursal recarga; la revalidación del contexto
@@ -334,14 +354,15 @@ export class ComprasComponent {
     const compra = compras.find((c) => c.id === id);
     if (compra) this.accion.set({ tipo: 'ver', compra });
   }
-  private loadList(): void {
+  /** En silencio no quita la lista de la vista: la ventana abierta sigue ahí. */
+  loadList(enSilencio = false): void {
     const branchId = this.context.sucursal()?.id;
     if (!branchId) {
       this.purchases.set([]);
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
+    this.loading.set(!enSilencio);
     this.error.set(null);
     this.service.list(this.businessId, branchId).subscribe({
       next: (r) => {
@@ -1030,6 +1051,12 @@ export class ComprasComponent {
         ? d.nombre_producto_nuevo
         : this.products().find((p) => p.id === d.producto_negocio_id)?.nombre;
   }
+  agregarComprobantes(archivos: File[]): void {
+    const libres = MAXIMO_COMPROBANTES - this.comprobantes.elementos().length;
+    if (archivos.length > libres) this.feedback.warning('Hasta 5 comprobantes por compra');
+    this.comprobantes.agregar(archivos.slice(0, libres));
+  }
+
   submit(): void {
     this.form.markAllAsTouched();
     if (this.details.controls.some((d) => this.sinImporte(d))) {
@@ -1042,9 +1069,10 @@ export class ComprasComponent {
     const sinComprobante = this.sinComprobante();
     this.saving.set(true);
     this.error.set(null);
-    this.service
+    const guardar = () => this.service
       .create(this.businessId, {
         ...rest,
+        comprobantes: this.comprobantes.listos(),
         folio_documento: sinComprobante ? '' : value.folio_documento,
         total_documento: this.documento(),
         // Las casillas globales quedan en el modelo por compatibilidad; los impuestos van por renglón.
@@ -1087,12 +1115,19 @@ export class ComprasComponent {
         ),
       })
       .subscribe({
-        next: () => void this.router.navigate(['/compras']),
+        next: (creada) => {
+          if (creada?.comprobantes_sin_guardar || this.comprobantes.pendientes() || this.comprobantes.conError()) {
+            this.feedback.warning('Compra guardada, pero faltó un comprobante', 'Agrégalo desde el detalle de la compra.');
+          }
+          void this.router.navigate(['/compras']);
+        },
         error: (r) => {
           this.saving.set(false);
           this.error.set(r.error?.mensaje ?? 'No fue posible confirmar la compra.');
         },
       });
+    if (this.comprobantes.pendientes()) void this.comprobantes.esperar(ESPERA_COMPROBANTES_MS).then(guardar);
+    else guardar();
   }
 }
 

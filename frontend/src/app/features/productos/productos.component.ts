@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormArray,
   FormBuilder,
@@ -12,6 +13,11 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { SelectModule } from 'primeng/select';
 
+import { ArchivosService } from '../../shared/archivos/archivos.service';
+import { AsignarImagenesComponent } from '../imagenes/asignar-imagenes.component';
+import { ImagenProductoComponent } from '../imagenes/imagen-producto.component';
+import { ImagenElegida, ImagenSugerida } from '../imagenes/imagenes.models';
+import { ImagenesProductoService } from '../imagenes/imagenes-producto.service';
 import { ContextoService } from '../../contexto/contexto.service';
 import { VistasService } from '../../contexto/vistas.service';
 import { AgregarCatalogoComponent } from './agregar-catalogo.component';
@@ -62,6 +68,8 @@ type PageMode = 'list' | 'create' | 'edit' | 'import' | 'agregar';
   standalone: true,
   imports: [
     PuedeDirective,
+    AsignarImagenesComponent,
+    ImagenProductoComponent,
     ImportReportComponent,
     AgregarCatalogoComponent,
     MermaVentanaComponent,
@@ -173,6 +181,18 @@ export class ProductosComponent {
   readonly imageLookupLoading = signal(false);
   readonly imageLookupError = signal<string | null>(null);
   readonly previewImageURL = signal<string | null>(null);
+  /** Elección por guardar; nula si la imagen no cambió. */
+  readonly imagenElegida = signal<ImagenElegida | null>(null);
+  readonly notaImagen = signal<string | null>(null);
+  readonly subiendoImagen = signal(false);
+  readonly imagenesDisponibles = signal(false);
+  readonly asignandoImagenes = signal(false);
+  /** La persona decidió (eligió, subió o quitó): ninguna sugerencia la cambia. */
+  private imagenDecidida = false;
+  private readonly alDestruir = inject(DestroyRef);
+  private esperaSugerencia?: ReturnType<typeof setTimeout>;
+  private readonly imagenesProducto = inject(ImagenesProductoService);
+  private readonly archivosService = inject(ArchivosService);
   readonly lookupSources = signal<string[]>([]);
   readonly catalogLookupWarnings = signal<string[]>([]);
   readonly failedProductImages = signal<ReadonlySet<string>>(new Set());
@@ -247,7 +267,10 @@ export class ProductosComponent {
     const contextoLista = computed(() => `${this.contexto.negocio()?.id ?? ''}:${this.contexto.sucursal()?.id ?? ''}`);
     effect(() => {
       contextoLista();
-      untracked(() => this.loadProducts());
+      untracked(() => {
+        this.loadProducts();
+        this.consultarImagenes();
+      });
     });
     if (this.pageMode === 'create') {
       this.openCreateDialog();
@@ -267,7 +290,7 @@ export class ProductosComponent {
     }
   }
 
-  private get negocioID(): string {
+  get negocioID(): string {
     return this.contexto.negocio()?.id ?? '';
   }
   private get sucursalID(): string { return this.contexto.sucursal()?.id ?? ''; }
@@ -398,7 +421,7 @@ export class ProductosComponent {
     this.branchReady.set(false);
     this.imageLookupLoading.set(false);
     this.imageLookupError.set(null);
-    this.previewImageURL.set(null);
+    this.prepararImagen(null);
     this.lookupSources.set([]);
     this.catalogLookupWarnings.set([]);
     this.catalogLoadErrors.set([]);
@@ -455,7 +478,7 @@ export class ProductosComponent {
     this.catalogLoadErrors.set([]);
     this.imageLookupLoading.set(false);
     this.imageLookupError.set(null);
-    this.previewImageURL.set(product.imagen_url);
+    this.prepararImagen(product);
     this.lookupSources.set([]);
     this.catalogLookupWarnings.set([]);
     this.lastLookup = null;
@@ -1073,6 +1096,7 @@ export class ProductosComponent {
   }
 
   canSubmitProduct(): boolean {
+    if (this.subiendoImagen()) return false;
     if (this.saving()) return false;
     if (this.productForm.controls.tiene_variantes.value && !this.hasValidVariants()) return false;
     if (this.editingProduct()) return this.productForm.dirty;
@@ -1103,12 +1127,85 @@ export class ProductosComponent {
       if (controls.marca_id.pristine) controls.marca_id.setValue('');
       if (controls.categoria_id.pristine) controls.categoria_id.setValue('');
     }
-    this.productForm.controls.imagen_url.setValue('');
-    this.previewImageURL.set(null);
+    if (!this.imagenDecidida) this.quitarVistaImagen();
     this.lookupSources.set([]);
     this.imageLookupError.set(null);
     this.catalogLookupWarnings.set([]);
     this.lastLookup = null;
+    this.sugerirPorCodigo();
+  }
+
+  private consultarImagenes(): void {
+    const negocio = this.negocioID;
+    if (!negocio || !this.contexto.puede(PERMISOS.catalogoGestionar)) return;
+    this.archivosService.disponibles(negocio).subscribe((d) => {
+      if (negocio === this.negocioID) this.imagenesDisponibles.set(d.imagenes);
+    });
+  }
+
+  private prepararImagen(product: ProductRow | null): void {
+    clearTimeout(this.esperaSugerencia);
+    this.imagenElegida.set(null);
+    this.notaImagen.set(null);
+    this.subiendoImagen.set(false);
+    this.previewImageURL.set(product?.imagen_url ?? null);
+    // Una imagen elegida antes se respeta; la de una consulta externa sí se puede reemplazar.
+    this.imagenDecidida = !!product?.imagen_url && !!product.imagen_origen;
+  }
+
+  private quitarVistaImagen(): void {
+    this.productForm.controls.imagen_url.setValue('');
+    this.previewImageURL.set(null);
+    this.imagenElegida.set(null);
+    this.notaImagen.set(null);
+  }
+
+  private ponerImagen(imagen: ImagenElegida, nota: string | null): void {
+    this.imagenElegida.set(imagen);
+    this.productForm.controls.imagen_url.setValue(imagen.url);
+    this.previewImageURL.set(imagen.url);
+    this.notaImagen.set(nota);
+    this.imageLookupError.set(null);
+  }
+
+  elegirImagen(imagen: ImagenElegida): void {
+    this.imagenDecidida = true;
+    this.ponerImagen(imagen, null);
+    this.productForm.controls.imagen_url.markAsDirty();
+  }
+
+  quitarImagen(): void {
+    this.imagenDecidida = true;
+    this.quitarVistaImagen();
+    this.productForm.controls.imagen_url.markAsDirty();
+  }
+
+  /** Espera a que se termine de escribir o de leer el código. */
+  private sugerirPorCodigo(): void {
+    clearTimeout(this.esperaSugerencia);
+    if (this.imagenDecidida || !this.imagenesDisponibles()) return;
+    const codigo = this.productForm.controls.codigo_barras.value.trim();
+    if (!/^\d{8,14}$/.test(codigo)) return;
+    this.esperaSugerencia = setTimeout(() => {
+      this.imagenesProducto.porCodigo(this.negocioID, codigo).pipe(takeUntilDestroyed(this.alDestruir)).subscribe({
+        next: (imagen) => {
+          if (imagen && this.productForm.controls.codigo_barras.value.trim() === codigo) this.aplicarSugerencia(imagen);
+        },
+        // Es solo una sugerencia: si falla, la persona puede elegir o buscar.
+        error: () => undefined,
+      });
+    }, 400);
+  }
+
+  private aplicarSugerencia(imagen: ImagenSugerida): void {
+    if (this.imagenDecidida || this.subiendoImagen()) return;
+    this.ponerImagen(imagen, 'Sugerida por el código de barras.');
+  }
+
+  alAsignarImagenes(): void {
+    this.asignandoImagenes.set(false);
+    this.productosService.olvidarListas();
+    this.loadProducts();
   }
 
   lookupProduct(): void {
@@ -1127,14 +1224,20 @@ export class ProductosComponent {
         this.applyProductSuggestions(product);
         this.applyCatalogSuggestions();
 
+        if (product.imagen_catalogo) {
+          this.aplicarSugerencia(product.imagen_catalogo);
+          return;
+        }
+        if (this.imagenDecidida) return;
         if (!product.imagen_url) {
           this.imageLookupError.set(
             'El producto fue encontrado, pero no tiene una imagen disponible.',
           );
-          this.productForm.controls.imagen_url.setValue('');
-          this.previewImageURL.set(null);
+          this.quitarVistaImagen();
           return;
         }
+        this.imagenElegida.set(null);
+        this.notaImagen.set(null);
         this.productForm.controls.imagen_url.setValue(product.imagen_url);
         this.previewImageURL.set(product.imagen_url);
       },
@@ -1220,8 +1323,7 @@ export class ProductosComponent {
   }
 
   handlePreviewImageError(): void {
-    this.productForm.controls.imagen_url.setValue('');
-    this.previewImageURL.set(null);
+    this.quitarVistaImagen();
     this.imageLookupError.set('La imagen encontrada no está disponible.');
   }
 
@@ -1633,6 +1735,8 @@ export class ProductosComponent {
   }
 
   private persistProduct(): void {
+    const elegida = this.imagenElegida();
+    const imagen = elegida ? { origen: elegida.origen, id: elegida.id } : undefined;
     this.saving.set(true);
     this.formError = null;
     this.productoEnOtraSucursal.set(null);
@@ -1650,6 +1754,7 @@ export class ProductosComponent {
       presentacion: value.presentacion || null,
       codigo_barras: value.codigo_barras.trim() || null,
       imagen_url: value.imagen_url || null,
+      ...(imagen && { imagen }),
       variantes: value.tiene_variantes
         ? value.variantes.map((variant) => ({
             id: variant.id || null,
@@ -1680,6 +1785,7 @@ export class ProductosComponent {
           motivo_precio: this.mostrarMotivoPrecio() ? value.motivo_precio.trim() || undefined : undefined,
           codigo_barras: payload.codigo_barras,
           imagen_url: payload.imagen_url,
+          ...(imagen && { imagen }),
           variantes: payload.tiene_variantes
             ? payload.variantes!.map((variant) => ({
                 id: variant.id,

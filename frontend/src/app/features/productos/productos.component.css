@@ -662,27 +662,6 @@
   resize: vertical;
 }
 
-.pf-proximamente {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--st-linea-suave);
-  color: var(--st-texto-2);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.pf-multimedia {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 84px;
-  border: 1.5px dashed var(--st-linea-fuerte);
-  border-radius: 12px;
-  color: var(--st-texto-tenue);
-  font-size: 13px;
-}
-
 .pf-existente {
   display: flex;
   flex-wrap: wrap;

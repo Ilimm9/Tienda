@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	application "tienda/backend/internal/application/plataforma"
+	domain "tienda/backend/internal/domain/plataforma"
 	transporthttp "tienda/backend/internal/interfaces/http"
 
 	"github.com/gin-gonic/gin"
@@ -12,13 +13,18 @@ import (
 )
 
 func RequireAdminLectura(service *application.Service) gin.HandlerFunc {
+	return RequireRol(service, domain.RolAdminLectura)
+}
+
+// RequireRol admite la cuenta que tenga al menos uno de los roles de plataforma indicados.
+func RequireRol(service *application.Service, roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID, ok := transporthttp.AuthenticatedUserID(c)
 		if !ok {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"codigo": "SESION_REQUERIDA", "mensaje": "Debes iniciar sesión.", "campos": gin.H{}})
 			return
 		}
-		if err := service.Autorizar(c.Request.Context(), userID); err != nil {
+		if err := service.Autorizar(c.Request.Context(), userID, roles...); err != nil {
 			if errors.Is(err, application.ErrAccesoDenegado) {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"codigo": "ACCESO_PLATAFORMA_DENEGADO", "mensaje": "No tienes acceso a la administración de plataforma.", "campos": gin.H{}})
 			} else {
@@ -38,16 +44,14 @@ func RejectPlatformAdmin(service *application.Service) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		roles, err := service.RolesUsuario(c.Request.Context(), userID)
+		esPlataforma, err := service.EsCuentaPlataforma(c.Request.Context(), userID)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"codigo": "ERROR_INTERNO", "mensaje": "No fue posible validar el acceso.", "campos": gin.H{}})
 			return
 		}
-		for _, role := range roles {
-			if role == "ADMIN_LECTURA" {
-				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"codigo": "SEPARACION_PLATAFORMA", "mensaje": "Una cuenta de plataforma no puede operar tiendas.", "campos": gin.H{}})
-				return
-			}
+		if esPlataforma {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"codigo": "SEPARACION_PLATAFORMA", "mensaje": "Una cuenta de plataforma no puede operar tiendas.", "campos": gin.H{}})
+			return
 		}
 		c.Next()
 	}

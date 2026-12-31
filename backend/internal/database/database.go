@@ -4,10 +4,12 @@ import (
 	"time"
 
 	"tienda/backend/internal/domain"
+	archivodomain "tienda/backend/internal/domain/archivo"
 	bitacoradomain "tienda/backend/internal/domain/bitacora"
 	cajadomain "tienda/backend/internal/domain/caja"
 	compradomain "tienda/backend/internal/domain/compra"
 	cuentadomain "tienda/backend/internal/domain/cuenta"
+	imagendomain "tienda/backend/internal/domain/imagen"
 	negociodomain "tienda/backend/internal/domain/negocio"
 	plataformadomain "tienda/backend/internal/domain/plataforma"
 	preciodomain "tienda/backend/internal/domain/precio"
@@ -15,6 +17,7 @@ import (
 	"tienda/backend/internal/infrastructure"
 	comprainfra "tienda/backend/internal/infrastructure/compra"
 	cuentainfra "tienda/backend/internal/infrastructure/cuenta"
+	imageninfra "tienda/backend/internal/infrastructure/imagen"
 	negocioinfra "tienda/backend/internal/infrastructure/negocio"
 	plataformainfra "tienda/backend/internal/infrastructure/plataforma"
 
@@ -67,6 +70,8 @@ func Init(db *gorm.DB) error {
 		&plataformadomain.RolPlataforma{}, &plataformadomain.RolUsuarioPlataforma{},
 		&plataformadomain.AuditoriaPlataforma{}, &plataformadomain.ActividadUsuarioDiaria{},
 		&bitacoradomain.Evento{},
+		&archivodomain.Archivo{}, &compradomain.Comprobante{},
+		&imagendomain.Carpeta{}, &imagendomain.Imagen{}, &imagendomain.Codigo{},
 	}
 	for _, model := range models {
 		if !db.Migrator().HasTable(model) {
@@ -92,6 +97,9 @@ func Init(db *gorm.DB) error {
 		return err
 	}
 	if err := plataformainfra.Migrate(db); err != nil {
+		return err
+	}
+	if err := imageninfra.Migrate(db); err != nil {
 		return err
 	}
 	if err := infrastructure.MigrateCatalogTenancy(db); err != nil {

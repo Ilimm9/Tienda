@@ -218,7 +218,7 @@ func (r *Repository) LimpiarActividad(ctx context.Context, antes time.Time) erro
 	return r.db.WithContext(ctx).Where("fecha < ?", antes).Delete(&domain.ActividadUsuarioDiaria{}).Error
 }
 
-func (r *Repository) AsignarAdminLectura(ctx context.Context, correo, motivo string) (application.AdminAsignado, error) {
+func (r *Repository) AsignarRol(ctx context.Context, correo, rol, motivo string) (application.AdminAsignado, error) {
 	result := application.AdminAsignado{}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		user, err := cuentaPorCorreo(tx, correo)
@@ -236,7 +236,7 @@ func (r *Repository) AsignarAdminLectura(ctx context.Context, correo, motivo str
 			return application.ErrCuentaConNegocios
 		}
 		var role domain.RolPlataforma
-		if err := tx.Where("codigo = ? AND activo = TRUE", domain.RolAdminLectura).Take(&role).Error; err != nil {
+		if err := tx.Where("codigo = ? AND activo = TRUE", rol).Take(&role).Error; err != nil {
 			return err
 		}
 		assignment := domain.RolUsuarioPlataforma{UsuarioID: user.ID, RolID: role.ID, Origen: "cli"}
@@ -249,13 +249,13 @@ func (r *Repository) AsignarAdminLectura(ctx context.Context, correo, motivo str
 				return err
 			}
 		}
-		result = application.AdminAsignado{UsuarioID: user.ID, Correo: user.Correo, Asignado: created.RowsAffected > 0}
+		result = application.AdminAsignado{UsuarioID: user.ID, Correo: user.Correo, Rol: rol, Asignado: created.RowsAffected > 0}
 		return nil
 	})
 	return result, err
 }
 
-func (r *Repository) RetirarAdminLectura(ctx context.Context, correo, motivo string) (application.AdminAsignado, error) {
+func (r *Repository) RetirarRol(ctx context.Context, correo, rol, motivo string) (application.AdminAsignado, error) {
 	result := application.AdminAsignado{}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		user, err := cuentaPorCorreo(tx, correo)
@@ -263,7 +263,7 @@ func (r *Repository) RetirarAdminLectura(ctx context.Context, correo, motivo str
 			return err
 		}
 		var role domain.RolPlataforma
-		if err := tx.Where("codigo = ?", domain.RolAdminLectura).Take(&role).Error; err != nil {
+		if err := tx.Where("codigo = ?", rol).Take(&role).Error; err != nil {
 			return err
 		}
 		deleted := tx.Where("usuario_id = ? AND rol_id = ?", user.ID, role.ID).Delete(&domain.RolUsuarioPlataforma{})
@@ -275,7 +275,7 @@ func (r *Repository) RetirarAdminLectura(ctx context.Context, correo, motivo str
 				return err
 			}
 		}
-		result = application.AdminAsignado{UsuarioID: user.ID, Correo: user.Correo, Asignado: deleted.RowsAffected > 0}
+		result = application.AdminAsignado{UsuarioID: user.ID, Correo: user.Correo, Rol: rol, Asignado: deleted.RowsAffected > 0}
 		return nil
 	})
 	return result, err
@@ -284,9 +284,9 @@ func (r *Repository) RetirarAdminLectura(ctx context.Context, correo, motivo str
 func (r *Repository) ListarAdmins(ctx context.Context) ([]application.AdminAsignado, error) {
 	items := make([]application.AdminAsignado, 0)
 	err := r.db.WithContext(ctx).Table("roles_usuario_plataforma AS rup").
-		Select("u.id AS usuario_id, u.correo, TRUE AS asignado").
+		Select("u.id AS usuario_id, u.correo, rp.codigo AS rol, TRUE AS asignado").
 		Joins("JOIN usuarios u ON u.id = rup.usuario_id").Joins("JOIN roles_plataforma rp ON rp.id = rup.rol_id").
-		Where("rp.codigo = ?", domain.RolAdminLectura).Order("u.correo ASC").Scan(&items).Error
+		Order("u.correo ASC, rp.codigo ASC").Scan(&items).Error
 	return items, err
 }
 
@@ -297,4 +297,9 @@ func cuentaPorCorreo(db *gorm.DB, correo string) (cuentadomain.Usuario, error) {
 		return user, application.ErrCuentaNoEncontrada
 	}
 	return user, err
+}
+
+// RegistrarCambio deja constancia de lo que una cuenta de plataforma cambió en la aplicación.
+func (r *Repository) RegistrarCambio(ctx context.Context, usuarioID uuid.UUID, accion, detalle string) error {
+	return r.db.WithContext(ctx).Create(&domain.AuditoriaPlataforma{UsuarioID: usuarioID, Accion: accion, Motivo: detalle, Origen: "aplicacion"}).Error
 }

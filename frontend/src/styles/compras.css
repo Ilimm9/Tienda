@@ -351,6 +351,11 @@ dialog.ventana.ventana--st::backdrop {
   color: var(--st-texto-sec);
 }
 
+/* Con varios comprobantes la ventana se desplaza; la tabla no se aplasta. */
+.st-tabla-desplazable:has(> .st-ventana-tabla) {
+  flex-shrink: 0;
+}
+
 .st-ventana-tabla {
   min-width: 48.75rem;
 }

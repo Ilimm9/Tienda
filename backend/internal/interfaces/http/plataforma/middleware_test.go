@@ -67,7 +67,7 @@ func TestRequireAdminLecturaSeparaRolesTenant(t *testing.T) {
 	for _, tc := range []struct {
 		roles []string
 		want  int
-	}{{[]string{domain.RolAdminLectura}, 200}, {[]string{"PROPIETARIO"}, 403}} {
+	}{{[]string{domain.RolAdminLectura}, 200}, {[]string{domain.RolAdminCatalogo}, 403}, {[]string{"PROPIETARIO"}, 403}} {
 		router, cookie, _ := platformRouter(tc.roles, false)
 		request := httptest.NewRequest(http.MethodGet, "/api/v1/negocios/"+uuid.NewString(), nil)
 		request.AddCookie(cookie)
@@ -92,7 +92,14 @@ func TestActividadSoloRegistraRespuestaExitosa(t *testing.T) {
 
 func TestRejectPlatformAdminImpideOperarTenant(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	repository := &middlewareRepository{roles: []string{domain.RolAdminLectura}}
+	for _, rol := range []string{domain.RolAdminLectura, domain.RolAdminCatalogo} {
+		probarRechazo(t, rol)
+	}
+}
+
+func probarRechazo(t *testing.T, rol string) {
+	t.Helper()
+	repository := &middlewareRepository{roles: []string{rol}}
 	service := application.NewService(repository)
 	router := gin.New()
 	router.Use(transporthttp.RequireAuth(transporthttp.SessionAuthenticatorFunc(func(string) (cuentaapplication.AuthenticatedSession, error) {
@@ -105,6 +112,6 @@ func TestRejectPlatformAdminImpideOperarTenant(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
 	if response.Code != http.StatusForbidden {
-		t.Fatalf("un administrador global no debe operar tenant: %d", response.Code)
+		t.Fatalf("un administrador global (%s) no debe operar tenant: %d", rol, response.Code)
 	}
 }

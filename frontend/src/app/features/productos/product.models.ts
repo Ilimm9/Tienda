@@ -1,3 +1,4 @@
+import { ImagenElegida, ImagenSugerida } from '../imagenes/imagenes.models';
 import { VentaPor } from '../../shared/medida';
 
 export type ProductStatus = 'En stock' | 'Agotado' | 'Bajo stock';
@@ -6,6 +7,9 @@ export interface ProductRow {
   id: string;
   nombre: string;
   imagen_url: string | null;
+  /** Versión de 88 px; las consultas externas no la tienen. */
+  miniatura_url?: string | null;
+  imagen_origen?: 'CATALOGO' | 'PROPIA' | null;
   sku: string | null;
   /** A granel el precio y el stock son por kg, L o m. */
   venta_por?: VentaPor;
@@ -109,6 +113,8 @@ export interface CreateProductRequest {
   stock_inicial: number;
   codigo_barras: string | null;
   imagen_url: string | null;
+  /** Solo si la persona o el catálogo pusieron una imagen distinta. */
+  imagen?: Pick<ImagenElegida, 'origen' | 'id'>;
   variantes?: CreateProductVariantRequest[];
 }
 
@@ -131,6 +137,8 @@ export interface UpdateProductRequest {
   motivo_precio?: string;
   codigo_barras: string | null;
   imagen_url: string | null;
+  /** Solo si la persona o el catálogo pusieron una imagen distinta. */
+  imagen?: Pick<ImagenElegida, 'origen' | 'id'>;
   variantes: UpdateProductVariantRequest[];
 }
 
@@ -150,6 +158,7 @@ export interface ProductLookup {
   contenido: number | null;
   unidad_contenido: string | null;
   imagen_url: string | null;
+  imagen_catalogo?: ImagenSugerida | null;
   fuentes: string[];
 }
 

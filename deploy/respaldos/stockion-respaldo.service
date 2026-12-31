@@ -1,0 +1,17 @@
+[Unit]
+Description=Respaldo diario de Stockion en Cloudflare R2
+Wants=network-online.target
+After=network-online.target docker.service
+StartLimitIntervalSec=4h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/stockion/respaldos/respaldar.sh diario
+TimeoutStartSec=1h
+Restart=on-failure
+RestartSec=15min
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=read-only
+Nice=10

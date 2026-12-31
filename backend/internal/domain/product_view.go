@@ -31,6 +31,8 @@ type ProductRow struct {
 	ID              uuid.UUID            `json:"id"`
 	Nombre          string               `json:"nombre"`
 	ImagenURL       *string              `json:"imagen_url"`
+	MiniaturaURL    *string              `json:"miniatura_url"`
+	ImagenOrigen    *string              `json:"imagen_origen"`
 	SKU             *string              `json:"sku"`
 	Precio          float64              `json:"precio"`
 	Stock           float64              `json:"stock"`
@@ -89,26 +91,29 @@ type CatalogOption struct {
 }
 
 type CreateProductInput struct {
-	Nombre            string                      `json:"nombre" binding:"required"`
-	SKUInterno        string                      `json:"sku_interno"`
-	GenerarSKUInterno bool                        `json:"generar_sku_interno"`
-	MarcaID           *uuid.UUID                  `json:"marca_id"`
-	ProveedorID       *uuid.UUID                  `json:"proveedor_id"`
-	CategoriaID       *uuid.UUID                  `json:"categoria_id,omitempty"`
-	SucursalID        uuid.UUID                   `json:"sucursal_id" binding:"required"`
-	Descripcion       *string                     `json:"descripcion"`
-	Contenido         *float64                    `json:"contenido"`
-	UnidadContenido   *string                     `json:"unidad_contenido"`
-	UnidadMedidaID    *uuid.UUID                  `json:"unidad_medida_id"`
-	Presentacion      *string                     `json:"presentacion"`
-	PrecioVenta       float64                     `json:"precio_venta"`
-	CostoProveedor    float64                     `json:"costo_proveedor"`
-	StockInicial      float64                     `json:"stock_inicial"`
-	VentaPor          string                      `json:"venta_por"`
-	CodigoBarras      *string                     `json:"codigo_barras"`
-	ImagenURL         *string                     `json:"imagen_url"`
-	Variantes         []CreateProductVariantInput `json:"variantes"`
-	UsuarioID         uuid.UUID                   `json:"-"`
+	Nombre            string     `json:"nombre" binding:"required"`
+	SKUInterno        string     `json:"sku_interno"`
+	GenerarSKUInterno bool       `json:"generar_sku_interno"`
+	MarcaID           *uuid.UUID `json:"marca_id"`
+	ProveedorID       *uuid.UUID `json:"proveedor_id"`
+	CategoriaID       *uuid.UUID `json:"categoria_id,omitempty"`
+	SucursalID        uuid.UUID  `json:"sucursal_id" binding:"required"`
+	Descripcion       *string    `json:"descripcion"`
+	Contenido         *float64   `json:"contenido"`
+	UnidadContenido   *string    `json:"unidad_contenido"`
+	UnidadMedidaID    *uuid.UUID `json:"unidad_medida_id"`
+	Presentacion      *string    `json:"presentacion"`
+	PrecioVenta       float64    `json:"precio_venta"`
+	CostoProveedor    float64    `json:"costo_proveedor"`
+	StockInicial      float64    `json:"stock_inicial"`
+	VentaPor          string     `json:"venta_por"`
+	CodigoBarras      *string    `json:"codigo_barras"`
+	ImagenURL         *string    `json:"imagen_url"`
+	// Imagen elige una del catálogo de Stockion o una foto propia; tiene prioridad sobre ImagenURL.
+	Imagen         *ImagenElegida              `json:"imagen"`
+	ImagenResuelta *ImagenResuelta             `json:"-"`
+	Variantes      []CreateProductVariantInput `json:"variantes"`
+	UsuarioID      uuid.UUID                   `json:"-"`
 }
 
 // UpdateProductInput intentionally excludes stock: inventory movements are managed separately from commercial product data.
@@ -131,6 +136,9 @@ type UpdateProductInput struct {
 	PrecioVenta        float64    `json:"precio_venta"`
 	CodigoBarras       *string    `json:"codigo_barras"`
 	ImagenURL          *string    `json:"imagen_url"`
+	// Imagen llega solo si se eligió otra; sin ella, ImagenURL conserva o quita la actual.
+	Imagen         *ImagenElegida  `json:"imagen"`
+	ImagenResuelta *ImagenResuelta `json:"-"`
 	// VentaPor sin enviar conserva la forma de venta actual.
 	VentaPor  *string                     `json:"venta_por"`
 	Variantes []UpdateProductVariantInput `json:"variantes"`
@@ -161,6 +169,8 @@ type ProductLookup struct {
 	UnidadContenido *string  `json:"unidad_contenido"`
 	ImagenURL       *string  `json:"imagen_url"`
 	Fuentes         []string `json:"fuentes"`
+	// ImagenCatalogo es la del catálogo de Stockion y va antes que ImagenURL, que es externa.
+	ImagenCatalogo *ImagenSugerida `json:"imagen_catalogo"`
 }
 
 type CreateMarcaInput struct {

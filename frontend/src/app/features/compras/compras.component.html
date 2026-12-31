@@ -78,7 +78,7 @@
           (accion)="abrirAccion($event)"
           (cambio)="recargar()"
         />
-        <app-compra-ventanas [accion]="accion()" (cerrar)="accion.set(null)" (cambio)="recargar($event)" />
+        <app-compra-ventanas [accion]="accion()" (cerrar)="accion.set(null)" (cambio)="recargar($event)" (comprobantesCambiados)="loadList(true)" />
       }
     } @else {
       <app-encabezado titulo="Nueva compra" tamano="chico" [regreso]="{ ruta: '/compras', texto: 'Compras' }" />
@@ -92,11 +92,23 @@
                 {{ sinComprobante() ? 'Datos de la compra' : 'Datos del ticket' }}
               </h2>
               <div class="compra-datos__cuerpo">
-                <div class="compra-foto" role="group" aria-label="Foto o PDF del ticket: próximamente" aria-disabled="true">
-                  <i class="pi pi-camera" aria-hidden="true"></i>
-                  <strong>Foto o PDF del ticket</strong>
-                  <span>Próximamente</span>
-                </div>
+                @if (cargaDisponible()) {
+                  <div class="compra-foto" role="group" aria-labelledby="compra-foto-titulo">
+                    <strong id="compra-foto-titulo">Comprobante <span>(opcional)</span></strong>
+                    <app-carga-archivos
+                      aceptar="image/*,application/pdf"
+                      [ayuda]="comprobantesLlenos() ? 'Ya están los 5 que admite una compra.' : 'Foto o PDF del ticket, hasta 5.'"
+                      [camara]="true"
+                      [multiple]="true"
+                      [elementos]="comprobantes.elementos()"
+                      [bloqueado]="comprobantesLlenos() || saving()"
+                      [puedeQuitar]="!saving()"
+                      (elegidos)="agregarComprobantes($event)"
+                      (quitar)="comprobantes.quitar($event)"
+                      (reintentar)="comprobantes.reintentar($event)"
+                    />
+                  </div>
+                }
                 <div class="compra-rejilla">
                   <div class="compra-campo-accion compra-rejilla__doble ticket-proveedor">
                     <span class="compra-campo-accion__cabeza">

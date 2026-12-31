@@ -43,9 +43,10 @@ var partes = map[string][]string{
 		`SELECT c.id::text || ':compra' AS id, c.creado_en, 'compra_registrada' AS accion, c.capturado_por_usuario_id AS usuario_id, c.sucursal_id, c.folio_documento::text AS referencia, COALESCE(pro.nombre, '')::text AS detalle,
 			round(c.total * 100)::bigint AS importe, true AS es_costo, NULL::bigint AS diferencia, NULL::bigint AS cantidad, ''::text AS venta_por, NULL::uuid AS venta_id, false AS revisar, NULL::jsonb AS antes, NULL::jsonb AS despues
 		FROM compras_proveedor c LEFT JOIN proveedores pro ON pro.id = c.proveedor_id WHERE c.negocio_id = @negocio`,
-		`SELECT ev.id::text AS id, ev.creado_en, CASE ev.tipo WHEN 'EDICION' THEN 'compra_editada' WHEN 'SUSPENSION' THEN 'compra_suspendida' ELSE 'compra_reactivada' END AS accion,
+		`SELECT ev.id::text AS id, ev.creado_en, CASE ev.tipo WHEN 'EDICION' THEN 'compra_editada' WHEN 'SUSPENSION' THEN 'compra_suspendida' WHEN 'COMPROBANTE_AGREGADO' THEN 'compra_comprobante_agregado'
+			WHEN 'COMPROBANTE_QUITADO' THEN 'compra_comprobante_quitado' ELSE 'compra_reactivada' END AS accion,
 			ev.usuario_id, c.sucursal_id, c.folio_documento::text AS referencia, COALESCE(ev.motivo, '') AS detalle,
-			round(c.total * 100)::bigint AS importe, true AS es_costo, NULL::bigint AS diferencia, NULL::bigint AS cantidad, ''::text AS venta_por, NULL::uuid AS venta_id, ev.tipo = 'SUSPENSION' AS revisar,
+			round(c.total * 100)::bigint AS importe, true AS es_costo, NULL::bigint AS diferencia, NULL::bigint AS cantidad, ''::text AS venta_por, NULL::uuid AS venta_id, ev.tipo IN ('SUSPENSION', 'COMPROBANTE_QUITADO') AS revisar,
 			CASE WHEN ev.tipo = 'EDICION' THEN ` + fmt.Sprintf(fotoCompra, "ev.antes") + ` END AS antes,
 			CASE WHEN ev.tipo = 'EDICION' THEN ` + fmt.Sprintf(fotoCompra, "ev.despues") + ` END AS despues
 		FROM compras_proveedor_eventos ev JOIN compras_proveedor c ON c.id = ev.compra_id WHERE c.negocio_id = @negocio`,

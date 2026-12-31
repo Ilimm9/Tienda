@@ -18,6 +18,7 @@ import {
   TIPOS_DOCUMENTO,
 } from './compras.models';
 import { ComprasService, guardarArchivo } from './compras.service';
+import { CompraComprobantesComponent } from './compra-comprobantes.component';
 import { VentanaCompraComponent } from './ventana-compra.component';
 
 export type TipoAccion = 'ver' | 'editar' | 'suspender' | 'reactivar';
@@ -48,7 +49,7 @@ const ETIQUETAS_COSTO: Record<string, string> = {
 @Component({
   selector: 'app-compra-ventanas',
   standalone: true,
-  imports: [CommonModule, FormsModule, PuedeDirective, RouterLink, VentanaCompraComponent],
+  imports: [CommonModule, CompraComprobantesComponent, FormsModule, PuedeDirective, RouterLink, VentanaCompraComponent],
   templateUrl: './compra-ventanas.component.html',
 })
 export class CompraVentanasComponent {
@@ -62,6 +63,8 @@ export class CompraVentanasComponent {
   private readonly context = inject(ContextoService);
   readonly accion = input<AccionCompra | null>(null);
   readonly cerrar = output<void>();
+  /** Cambiaron los comprobantes: la lista se actualiza sin cerrar la ventana. */
+  readonly comprobantesCambiados = output<void>();
   /** Se emite después de editar, suspender o reactivar para recargar la lista. */
   readonly cambio = output<string>();
   readonly tipo = signal<TipoAccion | null>(null);
@@ -161,6 +164,19 @@ export class CompraVentanasComponent {
         this.error.set('No fue posible cargar la compra.');
         this.cargando.set(false);
       },
+    });
+  }
+  /** Vuelve a leer la compra sin quitarla de la vista. */
+  recargar(): void {
+    const negocio = this.context.negocio()?.id;
+    const actual = this.compra();
+    if (!negocio || !actual) return;
+    this.comprobantesCambiados.emit();
+    this.service.view(negocio, actual.id).subscribe({
+      next: (compra) => {
+        if (this.compra()?.id === compra.id) this.compra.set(compra);
+      },
+      error: () => this.error.set('No fue posible actualizar la compra.'),
     });
   }
   private prepararEdicion(compra: PurchaseView): void {

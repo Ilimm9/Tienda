@@ -97,6 +97,8 @@ export interface CreatePurchaseRequest {
   ieps_ajustado: number | null;
   observaciones: string | null;
   detalles: PurchaseDetail[];
+  /** Archivos ya subidos durante la captura. */
+  comprobantes?: string[];
 }
 export interface PurchaseRow {
   iva_incluido?: boolean;
@@ -127,6 +129,21 @@ export interface PurchaseRow {
   costos_pendientes?: number;
   costos_validados?: number;
   costos_cancelados?: number;
+  /** Cuántos comprobantes tiene; solo en la lista. */
+  comprobantes?: number;
+}
+/** Fotos o PDF que admite cada compra. */
+export const MAXIMO_COMPROBANTES = 5;
+export interface Comprobante {
+  id: string;
+  tipo: string;
+  tamano: number;
+  creado_en: string;
+}
+export interface CompraCreada {
+  id: string;
+  /** La compra quedó guardada, pero sus archivos no se unieron. */
+  comprobantes_sin_guardar?: boolean;
 }
 /** Filtro del Excel: compras elegidas o proveedor y fechas de recepción. */
 export interface ExportFilter {
@@ -180,7 +197,8 @@ export interface PurchaseViewRow {
   /** PENDIENTE | AUTORIZADA | CANCELADA | ''. */
   estado_costo: string;
 }
-export interface PurchaseView extends PurchaseRow {
+export interface PurchaseView extends Omit<PurchaseRow, 'comprobantes'> {
+  comprobantes?: Comprobante[];
   fecha_documento: string;
   subtotal: number;
   ieps: number;

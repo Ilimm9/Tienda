@@ -17,10 +17,15 @@ func Migrate(db *gorm.DB) error {
 		return err
 	}
 
-	descripcion := "Consulta global de negocios, sucursales, usuarios y métricas de actividad"
-	return db.Where("codigo = ?", domain.RolAdminLectura).
-		Attrs(domain.RolPlataforma{
-			ID: uuid.New(), Codigo: domain.RolAdminLectura, Nombre: "Administrador de lectura",
-			Descripcion: &descripcion, Activo: true,
-		}).FirstOrCreate(&domain.RolPlataforma{}).Error
+	for _, rol := range []struct{ codigo, nombre, descripcion string }{
+		{domain.RolAdminLectura, "Administrador de lectura", "Consulta global de negocios, sucursales, usuarios y métricas de actividad"},
+		{domain.RolAdminCatalogo, "Administrador del catálogo", "Administra las carpetas y las imágenes del catálogo de Stockion"},
+	} {
+		if err := db.Where("codigo = ?", rol.codigo).Attrs(domain.RolPlataforma{
+			ID: uuid.New(), Codigo: rol.codigo, Nombre: rol.nombre, Descripcion: &rol.descripcion, Activo: true,
+		}).FirstOrCreate(&domain.RolPlataforma{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

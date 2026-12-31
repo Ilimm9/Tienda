@@ -2,9 +2,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AnuncioArchivo, FirmaSubida } from '../../shared/archivos/archivos.service';
 import { ReglaPrecios } from '../precios/precio-sugerido';
 import {
   CatalogOption,
+  CompraCreada,
   FamiliaCompra,
   CreatePurchaseRequest,
   EditPurchaseRequest,
@@ -58,9 +60,9 @@ export class ComprasService {
   codigoOcupado(id: string, codigo: string) {
     return this.http.get<{ ocupado: boolean }>(this.base(id) + '/compras/codigo-ocupado', { params: { codigo } });
   }
-  create(id: string, request: CreatePurchaseRequest): Observable<unknown> {
+  create(id: string, request: CreatePurchaseRequest): Observable<CompraCreada> {
     return this.http
-      .post(`${this.base(id)}/compras`, request)
+      .post<CompraCreada>(`${this.base(id)}/compras`, request)
       .pipe(tap(() => this.revision.update((valor) => valor + 1)));
   }
   createUnit(
@@ -92,6 +94,20 @@ export class ComprasService {
     return this.http
       .post(`${this.base(id)}/compras/${purchaseId}/reactivar`, { motivo })
       .pipe(tap(() => this.revision.update((valor) => valor + 1)));
+  }
+  /** Sin compra es durante la captura; con ella, el servidor exige poder editarla. */
+  firmarComprobante(id: string, anuncio: AnuncioArchivo, purchaseId?: string): Observable<{ firmas: FirmaSubida[] }> {
+    const ruta = purchaseId ? `compras/${purchaseId}/comprobantes` : 'compras/comprobantes';
+    return this.http.post<{ firmas: FirmaSubida[] }>(`${this.base(id)}/${ruta}/firmas`, { archivos: [anuncio] });
+  }
+  confirmarComprobante(id: string, archivoId: string): Observable<unknown> {
+    return this.http.post(`${this.base(id)}/compras/comprobantes/${archivoId}/confirmar`, {});
+  }
+  agregarComprobante(id: string, purchaseId: string, archivoId: string): Observable<unknown> {
+    return this.http.put(`${this.base(id)}/compras/${purchaseId}/comprobantes/${archivoId}`, {});
+  }
+  quitarComprobante(id: string, purchaseId: string, archivoId: string): Observable<unknown> {
+    return this.http.delete(`${this.base(id)}/compras/${purchaseId}/comprobantes/${archivoId}`);
   }
   /** Descarga el .xlsx de compras (hoja 1 y COMPROBACIÓN). */
   exportar(id: string, filtro: ExportFilter): Observable<Blob> {

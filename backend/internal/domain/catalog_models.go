@@ -153,14 +153,19 @@ type ProductoCodigo struct {
 }
 
 type ProductoImagen struct {
-	ID            uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	ProductoID    uuid.UUID `gorm:"type:uuid;not null;index" json:"producto_id"`
-	URL           string    `gorm:"type:text;not null" json:"url"`
-	EsPrincipal   bool      `gorm:"not null;default:false" json:"es_principal"`
-	Orden         int       `gorm:"not null;default:0" json:"orden"`
-	CreadoEn      time.Time `gorm:"autoCreateTime" json:"creado_en"`
-	ActualizadoEn time.Time `gorm:"autoUpdateTime" json:"actualizado_en"`
-	Producto      Producto  `gorm:"foreignKey:ProductoID" json:"-"`
+	ID          uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	ProductoID  uuid.UUID `gorm:"type:uuid;not null;index" json:"producto_id"`
+	URL         string    `gorm:"type:text;not null" json:"url"`
+	EsPrincipal bool      `gorm:"not null;default:false" json:"es_principal"`
+	Orden       int       `gorm:"not null;default:0" json:"orden"`
+	// Origen vacío es una dirección externa o anterior al catálogo de imágenes.
+	Origen           *string    `gorm:"type:varchar(20)" json:"origen,omitempty"`
+	MiniaturaURL     *string    `gorm:"type:text" json:"miniatura_url,omitempty"`
+	CatalogoImagenID *uuid.UUID `gorm:"type:uuid;index" json:"catalogo_imagen_id,omitempty"`
+	ArchivoGrupoID   *uuid.UUID `gorm:"type:uuid;index" json:"archivo_grupo_id,omitempty"`
+	CreadoEn         time.Time  `gorm:"autoCreateTime" json:"creado_en"`
+	ActualizadoEn    time.Time  `gorm:"autoUpdateTime" json:"actualizado_en"`
+	Producto         Producto   `gorm:"foreignKey:ProductoID" json:"-"`
 }
 
 type ProductoUnidad struct {

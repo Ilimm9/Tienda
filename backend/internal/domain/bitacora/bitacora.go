@@ -25,6 +25,7 @@ const (
 	ProductoDesactivado  = "producto_desactivado"
 	ProductoEnSucursal   = "producto_en_sucursal"
 	ProductosImportacion = "productos_importacion"
+	ImagenesAsignadas    = "imagenes_asignadas"
 	ProveedorCreado      = "proveedor_creado"
 	ProveedorEditado     = "proveedor_editado"
 	ProveedorEliminado   = "proveedor_eliminado"
@@ -44,7 +45,7 @@ const (
 
 // AccionesGuardadas reparte las acciones de `bitacora_eventos` por grupo.
 var AccionesGuardadas = map[string][]string{
-	GrupoCatalogo: {ProductoCreado, ProductoEditado, ProductoDesactivado, ProductoEnSucursal, ProductosImportacion,
+	GrupoCatalogo: {ProductoCreado, ProductoEditado, ProductoDesactivado, ProductoEnSucursal, ProductosImportacion, ImagenesAsignadas,
 		ProveedorCreado, ProveedorEditado, ProveedorEliminado, ProveedoresImportado},
 	GrupoPrecios: {ReglaPreciosEditada},
 	GrupoPersonal: {EmpleadoCreado, EmpleadoEditado, EmpleadoReactivado, InvitacionCancelada, RolesAsignados,

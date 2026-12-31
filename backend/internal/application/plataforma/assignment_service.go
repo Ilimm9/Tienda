@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 
+	domain "tienda/backend/internal/domain/plataforma"
+
 	"github.com/google/uuid"
 )
 
@@ -13,17 +15,19 @@ var (
 	ErrCuentaNoDisponible = errors.New("la cuenta debe estar activa y verificada")
 	ErrCuentaConNegocios  = errors.New("la cuenta tiene membresías de negocio y no puede ser administradora de plataforma")
 	ErrMotivoRequerido    = errors.New("el motivo es obligatorio")
+	ErrRolDesconocido     = errors.New("el rol debe ser ADMIN_LECTURA o ADMIN_CATALOGO")
 )
 
 type AdminAsignado struct {
 	UsuarioID uuid.UUID
 	Correo    string
+	Rol       string
 	Asignado  bool
 }
 
 type AssignmentRepository interface {
-	AsignarAdminLectura(ctx context.Context, correo, motivo string) (AdminAsignado, error)
-	RetirarAdminLectura(ctx context.Context, correo, motivo string) (AdminAsignado, error)
+	AsignarRol(ctx context.Context, correo, rol, motivo string) (AdminAsignado, error)
+	RetirarRol(ctx context.Context, correo, rol, motivo string) (AdminAsignado, error)
 	ListarAdmins(ctx context.Context) ([]AdminAsignado, error)
 }
 
@@ -33,22 +37,28 @@ func NewAssignmentService(repository AssignmentRepository) *AssignmentService {
 	return &AssignmentService{repository: repository}
 }
 
-func (s *AssignmentService) Asignar(ctx context.Context, correo, motivo string) (AdminAsignado, error) {
+func (s *AssignmentService) Asignar(ctx context.Context, correo, rol, motivo string) (AdminAsignado, error) {
 	correo = strings.ToLower(strings.TrimSpace(correo))
 	motivo = strings.TrimSpace(motivo)
 	if motivo == "" {
 		return AdminAsignado{}, ErrMotivoRequerido
 	}
-	return s.repository.AsignarAdminLectura(ctx, correo, motivo)
+	if rol = strings.ToUpper(strings.TrimSpace(rol)); !domain.EsRolPlataforma(rol) {
+		return AdminAsignado{}, ErrRolDesconocido
+	}
+	return s.repository.AsignarRol(ctx, correo, rol, motivo)
 }
 
-func (s *AssignmentService) Retirar(ctx context.Context, correo, motivo string) (AdminAsignado, error) {
+func (s *AssignmentService) Retirar(ctx context.Context, correo, rol, motivo string) (AdminAsignado, error) {
 	correo = strings.ToLower(strings.TrimSpace(correo))
 	motivo = strings.TrimSpace(motivo)
 	if motivo == "" {
 		return AdminAsignado{}, ErrMotivoRequerido
 	}
-	return s.repository.RetirarAdminLectura(ctx, correo, motivo)
+	if rol = strings.ToUpper(strings.TrimSpace(rol)); !domain.EsRolPlataforma(rol) {
+		return AdminAsignado{}, ErrRolDesconocido
+	}
+	return s.repository.RetirarRol(ctx, correo, rol, motivo)
 }
 
 func (s *AssignmentService) Listar(ctx context.Context) ([]AdminAsignado, error) {

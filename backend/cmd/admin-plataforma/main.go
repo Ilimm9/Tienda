@@ -10,6 +10,7 @@ import (
 	application "tienda/backend/internal/application/plataforma"
 	"tienda/backend/internal/config"
 	"tienda/backend/internal/database"
+	"tienda/backend/internal/domain/plataforma"
 	infrastructure "tienda/backend/internal/infrastructure/plataforma"
 )
 
@@ -42,7 +43,7 @@ func main() {
 			log.Fatal(err)
 		}
 		for _, item := range items {
-			fmt.Printf("%s\t%s\n", item.UsuarioID, item.Correo)
+			fmt.Printf("%s\t%s\t%s\n", item.UsuarioID, item.Correo, item.Rol)
 		}
 	default:
 		usage()
@@ -58,6 +59,7 @@ func runMutation(service *application.AssignmentService, grant bool, args []stri
 	flags := flag.NewFlagSet(name, flag.ExitOnError)
 	email := flags.String("email", "", "correo de la cuenta")
 	reason := flags.String("reason", "", "motivo auditable")
+	rol := flags.String("rol", plataforma.RolAdminLectura, "ADMIN_LECTURA (consulta) o ADMIN_CATALOGO (administra imágenes)")
 	_ = flags.Parse(args)
 	if *email == "" || *reason == "" {
 		flags.Usage()
@@ -66,9 +68,9 @@ func runMutation(service *application.AssignmentService, grant bool, args []stri
 	var result application.AdminAsignado
 	var err error
 	if grant {
-		result, err = service.Asignar(context.Background(), *email, *reason)
+		result, err = service.Asignar(context.Background(), *email, *rol, *reason)
 	} else {
-		result, err = service.Retirar(context.Background(), *email, *reason)
+		result, err = service.Retirar(context.Background(), *email, *rol, *reason)
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -81,9 +83,9 @@ func runMutation(service *application.AssignmentService, grant bool, args []stri
 			action = "rol retirado"
 		}
 	}
-	fmt.Printf("%s: %s (%s)\n", action, result.Correo, result.UsuarioID)
+	fmt.Printf("%s: %s %s (%s)\n", action, result.Rol, result.Correo, result.UsuarioID)
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "uso: admin-plataforma grant --email correo --reason motivo | revoke --email correo --reason motivo | list")
+	fmt.Fprintln(os.Stderr, "uso: admin-plataforma grant|revoke --email correo [--rol ADMIN_LECTURA|ADMIN_CATALOGO] --reason motivo | list")
 }

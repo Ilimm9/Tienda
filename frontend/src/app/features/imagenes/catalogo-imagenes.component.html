@@ -1,0 +1,245 @@
+<section class="imagenes" [class.imagenes--encima]="encima()" (dragover)="alPasar($event)" (dragleave)="encima.set(false)" (drop)="alSoltar($event)">
+  <header class="imagenes__cabeza">
+    <h1>Imágenes</h1>
+    @if (puedeEditar()) {
+      <div class="imagenes__acciones">
+        <button type="button" class="st-boton st-boton--secundario" (click)="abrirVentana('nueva')"><i class="pi pi-folder-plus" aria-hidden="true"></i>Nueva carpeta</button>
+        <button type="button" class="st-boton st-boton--secundario" [disabled]="!aceptaCarga()" (click)="pedirArchivos(false)"><i class="pi pi-images" aria-hidden="true"></i>Subir imágenes</button>
+        <button type="button" class="st-boton st-boton--primario" [disabled]="!aceptaCarga()" (click)="pedirArchivos(true)"><i class="pi pi-upload" aria-hidden="true"></i>{{ leyendo() ? 'Leyendo…' : 'Subir carpeta' }}</button>
+        <input #entradaArchivos type="file" hidden multiple accept="image/webp,.webp,.json" (change)="alElegir($event)" />
+        <input #entradaCarpeta type="file" hidden multiple webkitdirectory (change)="alElegir($event)" />
+      </div>
+    }
+  </header>
+
+  @if (puedeEditar() && !cargaDisponible()) {
+    <p class="st-aviso st-aviso--aviso">La carga está desactivada: falta configurar el almacén de imágenes en el servidor.</p>
+  }
+
+  @if (verCarga()) {
+    <section class="st-tarjeta imagenes__carga" aria-labelledby="carga-titulo">
+      <div class="imagenes__carga-cabeza">
+        <h2 id="carga-titulo">{{ carga.activa() ? 'Subiendo ' + carga.hechas() + ' de ' + carga.total() : 'Carga terminada' }}</h2>
+        @if (carga.activa()) {
+          <button type="button" class="st-enlace" (click)="carga.detener()">Detener</button>
+        } @else {
+          <button type="button" class="st-enlace" (click)="verCarga.set(false)">Ocultar</button>
+        }
+      </div>
+      @if (carga.activa()) {
+        <progress [max]="carga.total() || 1" [value]="carga.hechas()" aria-labelledby="carga-titulo"></progress>
+        <p class="imagenes__nota">Deja esta pestaña abierta. Si se cierra, lo ya subido se conserva.</p>
+      }
+      <p class="imagenes__resumen" [attr.role]="carga.activa() ? null : 'status'">{{ resumenCarga() }}</p>
+      @if (notaCarga(); as nota) {
+        <p class="imagenes__nota">{{ nota }}</p>
+      }
+      @if (carga.fallas().length) {
+        <details open>
+          <summary>{{ carga.fallas().length }} con error</summary>
+          <ul class="imagenes__fallas">
+            @for (falla of carga.fallas(); track $index) {
+              <li><span class="st-mono">{{ falla.nombre }}</span> {{ falla.mensaje }}</li>
+            }
+          </ul>
+        </details>
+      }
+      @if (carga.avisos().length) {
+        <details>
+          <summary>{{ carga.avisos().length }} {{ carga.avisos().length === 1 ? 'aviso' : 'avisos' }}</summary>
+          <ul class="imagenes__fallas">
+            @for (aviso of carga.avisos(); track $index) {
+              <li><span class="st-mono">{{ aviso.nombre }}</span> {{ aviso.mensaje }}</li>
+            }
+          </ul>
+        </details>
+      }
+      @if (!carga.activa() && carga.reintentables()) {
+        <button type="button" class="st-boton st-boton--primario imagenes__reintentar" (click)="reintentar()"><i class="pi pi-refresh" aria-hidden="true"></i>Reintentar fallidas ({{ carga.reintentables() }})</button>
+      }
+    </section>
+  }
+
+  <div class="imagenes__barra">
+    <label class="st-buscador imagenes__buscador">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <span class="st-oculto">Buscar por nombre o código</span>
+      <input type="search" placeholder="Nombre o código" [ngModel]="busqueda()" (ngModelChange)="buscar($event)" />
+    </label>
+    <div class="st-segmentado imagenes__estados" role="group" aria-label="Estado">
+      @for (opcion of estados; track opcion.id) {
+        <button type="button" class="st-segmentado__opcion" [attr.aria-pressed]="estado() === opcion.id" (click)="filtrarEstado(opcion.id)">{{ opcion.texto }}</button>
+      }
+    </div>
+    <label class="st-casilla"><input type="checkbox" [ngModel]="sinCodigo()" (ngModelChange)="filtrarSinCodigo($event)" /> Sin código</label>
+  </div>
+
+  <div class="imagenes__lugar">
+    <nav aria-label="Carpetas">
+      <ol class="imagenes__camino">
+        <li><button type="button" class="st-enlace" [attr.aria-current]="carpetaId() ? null : 'page'" (click)="abrir(null)">Inicio</button></li>
+        @for (carpeta of camino(); track carpeta.id) {
+          <li><button type="button" class="st-enlace" [attr.aria-current]="carpeta.id === carpetaId() ? 'page' : null" (click)="abrir(carpeta.id)">{{ carpeta.nombre }}</button></li>
+        }
+      </ol>
+    </nav>
+    @if (actual() && puedeEditar()) {
+      <div class="imagenes__carpeta-acciones">
+        <button type="button" class="st-enlace" (click)="abrirVentana('renombrar')">Renombrar<span class="st-oculto"> carpeta</span></button>
+        <button type="button" class="st-enlace" (click)="abrirVentana('mover-carpeta')">Mover<span class="st-oculto"> carpeta</span></button>
+        <button type="button" class="st-enlace" (click)="eliminarCarpeta()">Eliminar<span class="st-oculto"> carpeta</span></button>
+      </div>
+    }
+  </div>
+
+  @if (subcarpetas().length && !filtrando()) {
+    <ul class="imagenes__carpetas" role="list" aria-label="Carpetas">
+      @for (carpeta of subcarpetas(); track carpeta.id) {
+        <li>
+          <button type="button" class="imagenes__carpeta" (click)="abrir(carpeta.id)">
+            <i class="pi pi-folder" aria-hidden="true"></i><span>{{ carpeta.nombre }}</span><small>{{ carpeta.imagenes }}<span class="st-oculto"> imágenes</span></small>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (puedeEditar() && seleccion().size) {
+    <div class="imagenes__seleccion" role="group" aria-label="Imágenes elegidas">
+      <strong role="status">{{ seleccion().size }} {{ seleccion().size === 1 ? 'elegida' : 'elegidas' }}</strong>
+      <button type="button" class="st-boton st-boton--primario st-boton--compacto" [disabled]="guardando() || !porPublicar()" (click)="cambiarEstado([...seleccion()], 'PUBLICADA')">Publicar</button>
+      <button type="button" class="st-boton st-boton--secundario st-boton--compacto" [disabled]="guardando()" (click)="abrirVentana('mover')">Mover</button>
+      <button type="button" class="st-boton st-boton--secundario st-boton--compacto" [disabled]="guardando() || !porArchivar()" (click)="cambiarEstado([...seleccion()], 'ARCHIVADA')">Archivar</button>
+      <button type="button" class="st-enlace" (click)="quitarSeleccion()">Quitar selección</button>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="st-aviso st-aviso--guinda" role="alert">{{ error() }}</p>
+  }
+
+  @if (total()) {
+    <div class="imagenes__cuenta">
+      <span role="status">{{ total() }} {{ total() === 1 ? 'imagen' : 'imágenes' }}</span>
+      @if (puedeEditar() && seleccion().size < total()) {
+        <button type="button" class="st-enlace" [disabled]="guardando()" (click)="elegirTodas()">Elegir todas</button>
+      }
+    </div>
+    <ul class="imagenes__rejilla" role="list" [class.imagenes__rejilla--espera]="cargando()">
+      @for (imagen of imagenes(); track imagen.id) {
+        <li class="imagenes__tarjeta" [class.imagenes__tarjeta--elegida]="seleccion().has(imagen.id)">
+          @if (puedeEditar()) {
+            <label class="imagenes__casilla">
+              <input class="st-check" type="checkbox" [checked]="seleccion().has(imagen.id)" (change)="alternar(imagen.id)" />
+              <span class="st-oculto">Elegir {{ imagen.descripcion }}</span>
+            </label>
+          }
+          <button type="button" class="imagenes__abrir" (click)="abrirVentana('imagen', imagen)">
+            <img [src]="imagen.mediana_url" alt="" width="128" height="128" loading="lazy" decoding="async" />
+            <span class="imagenes__nombre">{{ imagen.descripcion }}</span>
+            <span class="imagenes__codigo" [class.st-mono]="imagen.codigos.length">{{ imagen.codigos[0] ?? 'Sin código' }}{{ imagen.codigos.length > 1 ? ' +' + (imagen.codigos.length - 1) : '' }}</span>
+            <span class="st-estado" [class]="'st-estado--' + textoEstado(imagen).tono">{{ textoEstado(imagen).texto }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (imagenes().length < total()) {
+      <button type="button" class="st-boton st-boton--secundario imagenes__mas" [disabled]="cargando()" (click)="cargar(pagina() + 1)">Ver más</button>
+    }
+  } @else if (cargando()) {
+    <p class="imagenes__vacio">Cargando imágenes…</p>
+  } @else if (!error()) {
+    <p class="imagenes__vacio">
+      @if (filtrando()) {
+        {{ carpetaId() ? 'Ninguna imagen de esta carpeta coincide.' : 'Ninguna imagen coincide.' }}
+      } @else if (subcarpetas().length) {
+        Aquí solo hay carpetas.
+      } @else if (puedeEditar()) {
+        Arrastra aquí la carpeta del catálogo o usa «Subir carpeta».
+      } @else {
+        Todavía no hay imágenes.
+      }
+    </p>
+  }
+</section>
+
+@switch (ventana()) {
+  @case ('imagen') {
+    <app-modal #modal [titulo]="imagen()!.descripcion" [subtitulo]="imagen()!.nombre" variante="st" tamano="mediano" [completoEnMovil]="true" [sucio]="imagenSucia()" [ocupado]="guardando()" (cerrar)="cerrarVentana()">
+      <div class="imagenes__detalle">
+        <img [src]="imagen()!.url" [alt]="imagen()!.descripcion" width="512" height="512" />
+        <div class="imagenes__datos">
+          <span class="st-estado" [class]="'st-estado--' + textoEstado(imagen()!).tono">{{ textoEstado(imagen()!).texto }}</span>
+          @if (puedeEditar()) {
+            <label class="st-campo"><span class="st-etiqueta">Descripción</span><input class="st-control" maxlength="255" [ngModel]="descripcion()" (ngModelChange)="descripcion.set($event)" /></label>
+            <label class="st-campo"><span class="st-etiqueta">Códigos de barras, uno por renglón</span><textarea class="st-control imagenes__codigos" rows="4" inputmode="numeric" [ngModel]="codigos()" (ngModelChange)="codigos.set($event)"></textarea></label>
+            <div class="imagenes__cambios">
+              @if (imagen()!.estado !== 'PUBLICADA') {
+                <button type="button" class="st-boton st-boton--secundario st-boton--compacto" [disabled]="guardando() || imagenSucia()" (click)="estadoDesdeVentana('PUBLICADA')">Publicar</button>
+              }
+              @if (imagen()!.estado !== 'ARCHIVADA') {
+                <button type="button" class="st-boton st-boton--secundario st-boton--compacto" [disabled]="guardando() || imagenSucia()" (click)="estadoDesdeVentana('ARCHIVADA')">Archivar</button>
+              }
+              @if (imagen()!.estado !== 'POR_REVISAR') {
+                <button type="button" class="st-boton st-boton--secundario st-boton--compacto" [disabled]="guardando() || imagenSucia()" (click)="estadoDesdeVentana('POR_REVISAR')">Volver a revisar</button>
+              }
+            </div>
+          } @else {
+            <p class="st-mono imagenes__lista-codigos">{{ imagen()!.codigos.join(', ') || 'Sin código' }}</p>
+          }
+          @if (errorVentana()) {
+            <p class="st-aviso st-aviso--guinda" role="alert">{{ errorVentana() }}</p>
+          }
+        </div>
+      </div>
+      <button modal-pie type="button" class="st-boton st-boton--secundario" [disabled]="guardando()" (click)="modal.solicitarCierre()">{{ puedeEditar() ? 'Cancelar' : 'Cerrar' }}</button>
+      @if (puedeEditar()) {
+        <button modal-pie type="button" class="st-boton st-boton--primario" [disabled]="guardando() || !imagenSucia()" (click)="guardarImagen()">Guardar</button>
+      }
+    </app-modal>
+  }
+  @case ('nueva') {
+    <ng-container [ngTemplateOutlet]="ventanaCarpeta" />
+  }
+  @case ('renombrar') {
+    <ng-container [ngTemplateOutlet]="ventanaCarpeta" />
+  }
+  @case ('mover') {
+    <ng-container [ngTemplateOutlet]="ventanaDestino" />
+  }
+  @case ('mover-carpeta') {
+    <ng-container [ngTemplateOutlet]="ventanaDestino" />
+  }
+}
+
+<ng-template #ventanaCarpeta>
+  <app-modal [titulo]="ventana() === 'nueva' ? 'Nueva carpeta' : 'Renombrar carpeta'" [subtitulo]="ventana() === 'nueva' && actual() ? 'Dentro de «' + actual()!.nombre + '».' : null" variante="st" [ocupado]="guardando()" (cerrar)="cerrarVentana()">
+    <form id="forma-carpeta" (ngSubmit)="guardarCarpeta()">
+      <label class="st-campo"><span class="st-etiqueta">Nombre</span><input class="st-control" name="nombre" maxlength="120" required autocomplete="off" [ngModel]="nombre()" (ngModelChange)="nombre.set($event)" /></label>
+    </form>
+    @if (errorVentana()) {
+      <p class="st-aviso st-aviso--guinda" role="alert">{{ errorVentana() }}</p>
+    }
+    <button modal-pie type="button" class="st-boton st-boton--secundario" [disabled]="guardando()" (click)="cerrarVentana()">Cancelar</button>
+    <button modal-pie type="submit" form="forma-carpeta" class="st-boton st-boton--primario" [disabled]="guardando()">Guardar</button>
+  </app-modal>
+</ng-template>
+
+<ng-template #ventanaDestino>
+  <app-modal [titulo]="ventana() === 'mover' ? 'Mover ' + seleccion().size + (seleccion().size === 1 ? ' imagen' : ' imágenes') : 'Mover «' + actual()?.nombre + '»'" variante="st" [ocupado]="guardando()" (cerrar)="cerrarVentana()">
+    <label class="st-campo">
+      <span class="st-etiqueta">Carpeta de destino</span>
+      <select class="st-control" [ngModel]="destino()" (ngModelChange)="destino.set($event)">
+        <option value="">Inicio</option>
+        @for (carpeta of destinos(); track carpeta.id) {
+          <option [value]="carpeta.id">{{ carpeta.ruta }}</option>
+        }
+      </select>
+    </label>
+    @if (errorVentana()) {
+      <p class="st-aviso st-aviso--guinda" role="alert">{{ errorVentana() }}</p>
+    }
+    <button modal-pie type="button" class="st-boton st-boton--secundario" [disabled]="guardando()" (click)="cerrarVentana()">Cancelar</button>
+    <button modal-pie type="button" class="st-boton st-boton--primario" [disabled]="guardando()" (click)="guardarDestino()">Mover</button>
+  </app-modal>
+</ng-template>

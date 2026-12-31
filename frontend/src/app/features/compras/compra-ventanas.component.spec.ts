@@ -8,6 +8,9 @@ import { ContextoService } from '../../contexto/contexto.service';
 import { CompraVentanasComponent } from './compra-ventanas.component';
 import { PurchaseRow, PurchaseView, PurchaseViewRow } from './compras.models';
 import { ComprasService } from './compras.service';
+import { ArchivosService } from '../../shared/archivos/archivos.service';
+
+const archivosStub = { disponibles: () => of({ comprobantes: false, imagenes: false }) };
 
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   this.setAttribute('open', '');
@@ -76,6 +79,7 @@ describe('CompraVentanasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CompraVentanasComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         provideRouter([]),
         { provide: ComprasService, useValue: service },
         {

@@ -71,6 +71,8 @@ type CompraVista struct {
 	compra.CompraProveedor
 	Proveedor string         `json:"proveedor"`
 	Renglones []RenglonVista `json:"renglones"`
+	// Comprobantes vigentes, en el orden en que se agregaron.
+	Comprobantes []compra.Comprobante `json:"comprobantes"`
 }
 
 func (s *Service) View(businessID, id uuid.UUID) (CompraVista, error) {

@@ -19,8 +19,9 @@ type AccesoSucursal interface {
 }
 
 type Handler struct {
-	service *compraapp.Service
-	acceso  AccesoSucursal
+	service      *compraapp.Service
+	acceso       AccesoSucursal
+	comprobantes *compraapp.ComprobanteService
 }
 
 func NewHandler(service *compraapp.Service, acceso AccesoSucursal) *Handler {
@@ -146,7 +147,8 @@ func (h *Handler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"mensaje": err.Error()})
 		return
 	}
-	c.JSON(http.StatusCreated, item)
+	guardados := h.adjuntarAlCapturar(c.Request.Context(), businessID, userID, item.ID, input.Comprobantes)
+	c.JSON(http.StatusCreated, compraCreada{CompraProveedor: item, ComprobantesSinGuardar: !guardados})
 }
 func id(c *gin.Context, key string) (uuid.UUID, bool) {
 	parsed, err := uuid.Parse(c.Param(key))

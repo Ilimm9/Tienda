@@ -7,7 +7,17 @@ import (
 	"gorm.io/gorm"
 )
 
-const RolAdminLectura = "ADMIN_LECTURA"
+const (
+	// RolAdminLectura solo consulta negocios, cuentas e imágenes.
+	RolAdminLectura = "ADMIN_LECTURA"
+	// RolAdminCatalogo administra el catálogo de imágenes; no da acceso a tiendas ni cuentas.
+	RolAdminCatalogo = "ADMIN_CATALOGO"
+)
+
+// EsRolPlataforma indica si el código pertenece a la administración de plataforma.
+func EsRolPlataforma(codigo string) bool {
+	return codigo == RolAdminLectura || codigo == RolAdminCatalogo
+}
 
 type RolPlataforma struct {
 	ID          uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`

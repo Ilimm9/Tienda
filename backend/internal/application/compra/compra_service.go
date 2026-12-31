@@ -37,6 +37,7 @@ type CompraResumen struct {
 	CostosPendientes int    `json:"costos_pendientes"`
 	CostosValidados  int    `json:"costos_validados"`
 	CostosCancelados int    `json:"costos_cancelados"`
+	Comprobantes     int    `json:"comprobantes"`
 }
 
 type CrearDetalleInput struct {
@@ -85,6 +86,8 @@ type CrearCompraInput struct {
 	IEPSAjustado  *float64            `json:"ieps_ajustado"`
 	Observaciones *string             `json:"observaciones"`
 	Detalles      []CrearDetalleInput `json:"detalles"`
+	// Comprobantes son los archivos subidos durante la captura. Si no se pueden unir, la compra se guarda igual.
+	Comprobantes []string `json:"comprobantes"`
 }
 
 type Repository interface {

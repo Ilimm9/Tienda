@@ -76,6 +76,12 @@ services:
       PRECIOCHECK_API_KEY: ${PRECIOCHECK_API_KEY:-}
       PRECIOCHECK_BASE_URL: ${PRECIOCHECK_BASE_URL:-https://preciocheck.com/api/v1}
       UPCITEMDB_BASE_URL: ${UPCITEMDB_BASE_URL:-https://api.upcitemdb.com/prod/trial}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_IMAGENES: ${R2_BUCKET_IMAGENES:-}
+      R2_IMAGENES_URL: ${R2_IMAGENES_URL:-}
     networks:
       - app
       - data

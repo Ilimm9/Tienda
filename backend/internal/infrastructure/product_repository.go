@@ -573,10 +573,12 @@ func (r *ProductRepository) Create(businessID uuid.UUID, input domain.CreateProd
 	if barcode != "" && !productBarcodePattern.MatchString(barcode) {
 		return errors.New("el código de barras debe contener entre 8 y 14 dígitos")
 	}
-	if imageURL != "" {
-		parsed, err := url.Parse(imageURL)
-		if barcode == "" || err != nil || parsed.Scheme != "https" || parsed.Host == "" {
+	if imageURL != "" && input.ImagenResuelta == nil {
+		if barcode == "" {
 			return errors.New("la URL de imagen no es válida")
+		}
+		if err := validExternalImageURL(imageURL); err != nil {
+			return err
 		}
 	}
 
@@ -659,10 +661,8 @@ func (r *ProductRepository) Create(businessID uuid.UUID, input domain.CreateProd
 				return err
 			}
 		}
-		if imageURL != "" {
-			if err := tx.Create(&domain.ProductoImagen{ProductoID: product.ID, URL: imageURL, EsPrincipal: true, Orden: 0}).Error; err != nil {
-				return err
-			}
+		if err := replaceProductImage(tx, product.ID, imageURL, input.ImagenResuelta); err != nil {
+			return err
 		}
 		if input.CategoriaID != nil {
 			if err := tx.Create(&domain.ProductoCategoria{NegocioID: businessID, ProductoID: product.ID, CategoriaID: *input.CategoriaID, EsPrincipal: true}).Error; err != nil {
@@ -785,10 +785,9 @@ func (r *ProductRepository) createProductFamily(businessID uuid.UUID, input doma
 			return errors.New("la unidad de medida no existe o está inactiva")
 		}
 	}
-	if imageURL := optionalString(input.ImagenURL); imageURL != "" {
-		parsed, err := url.Parse(imageURL)
-		if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-			return errors.New("la URL de imagen no es válida")
+	if imageURL := optionalString(input.ImagenURL); imageURL != "" && input.ImagenResuelta == nil {
+		if err := validExternalImageURL(imageURL); err != nil {
+			return err
 		}
 	}
 	return r.db.Transaction(func(tx *gorm.DB) error {
@@ -814,7 +813,7 @@ func (r *ProductRepository) createProductFamily(businessID uuid.UUID, input doma
 		family, product, _, err := r.resolveVariantBase(tx, businessID, variantBaseInput{
 			Nombre: input.Nombre, Descripcion: input.Descripcion, MarcaID: input.MarcaID, CategoriaID: input.CategoriaID,
 			UnidadMedidaID: input.UnidadMedidaID, Contenido: input.Contenido, UnidadContenido: input.UnidadContenido,
-			Presentacion: input.Presentacion, ImagenURL: input.ImagenURL,
+			Presentacion: input.Presentacion, ImagenURL: input.ImagenURL, ImagenResuelta: input.ImagenResuelta,
 		})
 		if err != nil {
 			return err
@@ -915,6 +914,7 @@ type variantBaseInput struct {
 	UnidadContenido *string
 	Presentacion    *string
 	ImagenURL       *string
+	ImagenResuelta  *domain.ImagenResuelta
 	// FamiliaClave, si viene, es la familia existente a la que se agrega la variante.
 	FamiliaClave string
 }
@@ -953,10 +953,8 @@ func (r *ProductRepository) resolveVariantBase(tx *gorm.DB, businessID uuid.UUID
 				return family, domain.Producto{}, false, err
 			}
 		}
-		if imageURL := optionalString(input.ImagenURL); imageURL != "" {
-			if err := tx.Create(&domain.ProductoImagen{ProductoID: product.ID, URL: imageURL, EsPrincipal: true, Orden: 0}).Error; err != nil {
-				return family, domain.Producto{}, false, err
-			}
+		if err := replaceProductImage(tx, product.ID, optionalString(input.ImagenURL), input.ImagenResuelta); err != nil {
+			return family, domain.Producto{}, false, err
 		}
 		return family, product, true, nil
 	}
@@ -974,6 +972,10 @@ func sameVariantBaseData(tx *gorm.DB, product domain.Producto, input variantBase
 	if !sameOptionalString(product.Descripcion, input.Descripcion) || !sameOptionalUUID(product.UnidadMedidaID, input.UnidadMedidaID) ||
 		!sameOptionalFloat(product.Contenido, input.Contenido) || !sameOptionalString(product.UnidadContenido, input.UnidadContenido) {
 		return false
+	}
+	// Sin imagen capturada no hay conflicto: el producto base pudo recibirla del catálogo de Stockion.
+	if optionalString(input.ImagenURL) == "" {
+		return true
 	}
 	var imageURL string
 	if err := tx.Table("producto_imagenes").Select("url").Where("producto_id = ? AND es_principal = TRUE", product.ID).Limit(1).Scan(&imageURL).Error; err != nil {
@@ -1108,10 +1110,16 @@ func (r *ProductRepository) Update(businessID, productID uuid.UUID, input domain
 	if barcode != "" && !productBarcodePattern.MatchString(barcode) {
 		return errors.New("el código de barras debe contener entre 8 y 14 dígitos")
 	}
-	if imageURL != "" {
-		parsed, err := url.Parse(imageURL)
-		if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-			return errors.New("la URL de imagen no es válida")
+	// La imagen que ya tiene el producto se acepta tal cual; solo se revisa una dirección nueva.
+	if imageURL != "" && input.ImagenResuelta == nil {
+		var current int64
+		if err := r.db.Table("producto_imagenes pi").Joins("JOIN productos p ON p.id = pi.producto_id").Where("p.negocio_id = ? AND p.id = ? AND pi.url = ?", businessID, productID, imageURL).Count(&current).Error; err != nil {
+			return err
+		}
+		if current == 0 {
+			if err := validExternalImageURL(imageURL); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -1166,7 +1174,7 @@ func (r *ProductRepository) Update(businessID, productID uuid.UUID, input domain
 		if err := replaceProductCategory(tx, businessID, productID, input.CategoriaID); err != nil {
 			return err
 		}
-		if err := replaceProductImage(tx, productID, imageURL); err != nil {
+		if err := replaceProductImage(tx, productID, imageURL, input.ImagenResuelta); err != nil {
 			return err
 		}
 
@@ -1345,16 +1353,6 @@ func replaceProductCategory(tx *gorm.DB, businessID, productID uuid.UUID, catego
 		return nil
 	}
 	return tx.Create(&domain.ProductoCategoria{NegocioID: businessID, ProductoID: productID, CategoriaID: *categoryID, EsPrincipal: true}).Error
-}
-
-func replaceProductImage(tx *gorm.DB, productID uuid.UUID, imageURL string) error {
-	if err := tx.Where("producto_id = ? AND es_principal = TRUE", productID).Delete(&domain.ProductoImagen{}).Error; err != nil {
-		return err
-	}
-	if imageURL == "" {
-		return nil
-	}
-	return tx.Create(&domain.ProductoImagen{ProductoID: productID, URL: imageURL, EsPrincipal: true, Orden: 0}).Error
 }
 
 func replaceSimpleProductBarcode(tx *gorm.DB, businessID, productID uuid.UUID, barcode string) error {
@@ -2423,6 +2421,8 @@ func (r *ProductRepository) ListByBusiness(businessID, branchID uuid.UUID) ([]do
 			p.id,
 			p.nombre,
 			(SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.es_principal DESC, pi.orden ASC LIMIT 1) AS imagen_url,
+			(SELECT pi.miniatura_url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.es_principal DESC, pi.orden ASC LIMIT 1) AS miniatura_url,
+			(SELECT pi.origen FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.es_principal DESC, pi.orden ASC LIMIT 1) AS imagen_origen,
 			pn.sku_interno AS sku,
 			COALESCE(ps.precio_venta, 0) AS precio,
 			COALESCE(existencias.stock, 0) AS stock,

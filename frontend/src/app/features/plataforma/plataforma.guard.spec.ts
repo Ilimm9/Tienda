@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@a
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { fueraDePlataformaGuard, plataformaGuard } from './plataforma.guard';
+import { consultaPlataformaGuard, fueraDePlataformaGuard, plataformaGuard } from './plataforma.guard';
 
 describe('plataformaGuard', () => {
   const auth = { asegurarSesion: vi.fn() };
@@ -21,6 +21,14 @@ describe('plataformaGuard', () => {
   it('acepta ADMIN_LECTURA', async () => {
     auth.asegurarSesion.mockReturnValue(of({ id: '1', correo: 'admin@ejemplo.com', roles_plataforma: ['ADMIN_LECTURA'] }));
     await expect(firstValueFrom(run())).resolves.toBe(true);
+  });
+
+  it('acepta ADMIN_CATALOGO, pero solo lo deja en Imágenes', async () => {
+    auth.asegurarSesion.mockReturnValue(of({ id: '1', correo: 'imagenes@ejemplo.com', roles_plataforma: ['ADMIN_CATALOGO'] }));
+    await expect(firstValueFrom(run())).resolves.toBe(true);
+    const consulta = TestBed.runInInjectionContext(() => consultaPlataformaGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot) as Observable<boolean | UrlTree>);
+    await expect(firstValueFrom(consulta)).resolves.toBeInstanceOf(UrlTree);
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/administracion-plataforma/imagenes']);
   });
 
   it('rechaza roles de negocio', async () => {
@@ -49,6 +57,12 @@ describe('fueraDePlataformaGuard', () => {
     auth.me.mockReturnValue(of({ autenticado: true, usuario: { id: '1', correo: 'admin@ejemplo.com', roles_plataforma: ['ADMIN_LECTURA'] } }));
     await expect(firstValueFrom(run())).resolves.toBeInstanceOf(UrlTree);
     expect(router.createUrlTree).toHaveBeenCalledWith(['/administracion-plataforma']);
+  });
+
+  it('una cuenta de catálogo tampoco opera tiendas', async () => {
+    auth.me.mockReturnValue(of({ autenticado: true, usuario: { id: '1', correo: 'imagenes@ejemplo.com', roles_plataforma: ['ADMIN_CATALOGO'] } }));
+    await expect(firstValueFrom(run())).resolves.toBeInstanceOf(UrlTree);
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/administracion-plataforma/imagenes']);
   });
 
   it('deja pasar cuentas de negocio', async () => {

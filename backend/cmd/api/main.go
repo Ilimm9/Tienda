@@ -11,6 +11,7 @@ import (
 	compraapplication "tienda/backend/internal/application/compra"
 	correoapplication "tienda/backend/internal/application/correo"
 	cuentaapplication "tienda/backend/internal/application/cuenta"
+	imagenapplication "tienda/backend/internal/application/imagen"
 	inventarioapplication "tienda/backend/internal/application/inventario"
 	negocioapplication "tienda/backend/internal/application/negocio"
 	plataformaapplication "tienda/backend/internal/application/plataforma"
@@ -21,12 +22,14 @@ import (
 	"tienda/backend/internal/database"
 	bitacoradomain "tienda/backend/internal/domain/bitacora"
 	negociodomain "tienda/backend/internal/domain/negocio"
+	plataformadomain "tienda/backend/internal/domain/plataforma"
 	"tienda/backend/internal/infrastructure"
 	bitacorainfra "tienda/backend/internal/infrastructure/bitacora"
 	cajainfra "tienda/backend/internal/infrastructure/caja"
 	comprainfra "tienda/backend/internal/infrastructure/compra"
 	correoinfra "tienda/backend/internal/infrastructure/correo"
 	cuentainfra "tienda/backend/internal/infrastructure/cuenta"
+	imageninfra "tienda/backend/internal/infrastructure/imagen"
 	inventarioinfra "tienda/backend/internal/infrastructure/inventario"
 	negocioinfra "tienda/backend/internal/infrastructure/negocio"
 	plataformainfra "tienda/backend/internal/infrastructure/plataforma"
@@ -38,6 +41,7 @@ import (
 	cajahttp "tienda/backend/internal/interfaces/http/caja"
 	comprahttp "tienda/backend/internal/interfaces/http/compra"
 	cuentahttp "tienda/backend/internal/interfaces/http/cuenta"
+	imagenhttp "tienda/backend/internal/interfaces/http/imagen"
 	inventariohttp "tienda/backend/internal/interfaces/http/inventario"
 	negociohttp "tienda/backend/internal/interfaces/http/negocio"
 	plataformahttp "tienda/backend/internal/interfaces/http/plataforma"
@@ -106,7 +110,13 @@ func main() {
 	precioCheckClient := infrastructure.NewPrecioCheckClient(cfg.PrecioCheckBaseURL, cfg.PrecioCheckAPIKey)
 	upcItemDBClient := infrastructure.NewUPCItemDBClient(cfg.UPCItemDBBaseURL)
 	productLookup := infrastructure.NewFallbackProductLookup(precioCheckClient, upcItemDBClient)
-	productService := application.NewProductService(productRepo, productLookup)
+	archivoService := newArchivos(cfg.R2, db)
+	go limpiarArchivos(archivoService)
+	catalogoImagenService := imagenapplication.NewCatalogoService(imageninfra.NewRepository(db), archivoService, plataformaRepo)
+	imagenProductoService := imagenapplication.NewProductoService(catalogoImagenService, archivoService, productRepo)
+	imagenPlataformaHandler := imagenhttp.NewPlataformaHandler(catalogoImagenService)
+	imagenProductoHandler := imagenhttp.NewProductoHandler(imagenProductoService, archivoService)
+	productService := application.NewProductService(productRepo, productLookup).ConImagenes(imagenProductoService, productRepo)
 	negocioRepo := negocioinfra.NewNegocioRepository(db)
 	negocioHandler := negociohttp.NewNegocioHandler(negocioapplication.NewNegocioService(negocioRepo).ConSembrador(infrastructure.NewCatalogSeeder(db)))
 	sucursalRepo := negocioinfra.NewSucursalRepository(db)
@@ -128,7 +138,8 @@ func main() {
 	asignacionHandler := negociohttp.NewAsignacionHandler(negocioapplication.NewAsignacionService(asignacionRepo))
 	productHandler := transporthttp.NewProductHandler(productService, contextoService, rolService)
 	compraRepo := comprainfra.NewRepository(db).ConAltaVariante(infrastructure.AltaVarianteCompra{Catalogo: productRepo})
-	compraHandler := comprahttp.NewHandler(compraapplication.NewService(compraRepo).ConExportador(comprainfra.NewExcel()), contextoService)
+	compraHandler := comprahttp.NewHandler(compraapplication.NewService(compraRepo).ConExportador(comprainfra.NewExcel()), contextoService).
+		ConComprobantes(compraapplication.NewComprobanteService(compraRepo, archivoService))
 	precioHandler := preciohttp.NewHandler(precioapplication.NewService(precioinfra.NewRepository(db), precioinfra.Excel{}), contextoService)
 	ventaRepo := ventainfra.NewRepository(db)
 	ventaHandler := ventahttp.NewHandler(ventaapplication.NewService(ventaRepo), contextoService, rolService)
@@ -214,6 +225,22 @@ func main() {
 	plataforma.GET("/cuentas", plataformaHandler.ListarCuentas)
 	plataforma.GET("/negocios/:negocioId", plataformaHandler.ObtenerNegocio)
 	plataforma.GET("/negocios/:negocioId/usuarios", plataformaHandler.ListarUsuarios)
+	// Catálogo de imágenes. Consultan los dos roles; solo ADMIN_CATALOGO modifica.
+	imagenes := router.Group("/api/v1/plataforma/imagenes")
+	imagenes.Use(transporthttp.RequireAuth(sessionService, cfg.SessionCookieName()), transporthttp.RequireCSRF(),
+		plataformahttp.RequireRol(plataformaService, plataformadomain.RolAdminLectura, plataformadomain.RolAdminCatalogo))
+	imagenes.GET("", imagenPlataformaHandler.Listar)
+	imagenes.GET("/carpetas", imagenPlataformaHandler.Carpetas)
+	imagenesGestion := imagenes.Group("")
+	imagenesGestion.Use(plataformahttp.RequireRol(plataformaService, plataformadomain.RolAdminCatalogo))
+	imagenesGestion.POST("/carpetas", imagenPlataformaHandler.CrearCarpeta)
+	imagenesGestion.PATCH("/carpetas/:carpetaId", imagenPlataformaHandler.CambiarCarpeta)
+	imagenesGestion.DELETE("/carpetas/:carpetaId", imagenPlataformaHandler.EliminarCarpeta)
+	imagenesGestion.POST("/cargas", imagenPlataformaHandler.Preparar)
+	imagenesGestion.POST("/cargas/:grupoId/confirmar", imagenPlataformaHandler.Confirmar)
+	imagenesGestion.POST("/mover", imagenPlataformaHandler.Mover)
+	imagenesGestion.POST("/estado", imagenPlataformaHandler.CambiarEstado)
+	imagenesGestion.PATCH("/:imagenId", imagenPlataformaHandler.Editar)
 
 	contexto := router.Group("/api/v1/contexto")
 	contexto.Use(transporthttp.RequireAuth(sessionService, cfg.SessionCookieName()))
@@ -223,6 +250,7 @@ func main() {
 	// Configuración > Vistas: cualquier miembro la lee para armar su menú; solo el propietario la cambia.
 	negocioActual.GET("/configuracion/vistas", vistaHandler.Obtener)
 	negocioActual.PUT("/configuracion/vistas", vistaHandler.Guardar)
+	negocioActual.GET("/archivos/disponibles", imagenProductoHandler.Disponibles)
 	catalogoLectura := negocioActual.Group("")
 	catalogoLectura.Use(negociohttp.RequierePermiso(rolService, negociodomain.PermisoCatalogoVer))
 	catalogoLectura.GET("/catalogo/productos", productHandler.List)
@@ -240,6 +268,7 @@ func main() {
 	comprasLectura.GET("/compras/productos", compraHandler.Products)
 	comprasLectura.GET("/compras/familias/:id/variantes", compraHandler.Variantes)
 	comprasLectura.GET("/compras/codigo-ocupado", compraHandler.CodigoOcupado)
+	comprasLectura.GET("/compras/:compraId/comprobantes/:archivoId", compraHandler.VerComprobante)
 	// El Excel lleva costos y precios: exige también precios.ver.
 	comprasLectura.GET("/compras/exportar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoPrecioVer), compraHandler.Export)
 
@@ -249,10 +278,26 @@ func main() {
 	catalogoGestion.GET("/catalogo/productos/fuera-de-sucursal", productHandler.SoloPropietario(), productHandler.CatalogNotInBranch)
 	catalogoGestion.POST("/catalogo/productos/agregar-a-sucursal", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ProductoEnSucursal, bitacoradomain.EntidadProducto, ""), productHandler.AddToBranch)
 	catalogoGestion.POST("/catalogo/productos/:productoId/agregar-a-sucursal", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ProductoEnSucursal, bitacoradomain.EntidadProducto, "productoId"), productHandler.AddProductToBranch)
+	// Imágenes de producto: misma regla que editar productos; asignar en grupo es del propietario, como la carga masiva.
+	catalogoGestion.GET("/catalogo/imagenes", imagenProductoHandler.Listar)
+	catalogoGestion.GET("/catalogo/imagenes/carpetas", imagenProductoHandler.Carpetas)
+	catalogoGestion.GET("/catalogo/imagenes/por-codigo/:codigo", imagenProductoHandler.PorCodigo)
+	catalogoGestion.POST("/catalogo/imagenes/firmas", imagenProductoHandler.FirmarFoto)
+	catalogoGestion.POST("/catalogo/imagenes/:grupoId/confirmar", imagenProductoHandler.ConfirmarFoto)
+	catalogoGestion.GET("/catalogo/imagenes/asignacion", productHandler.SoloPropietario(), imagenProductoHandler.VistaPreviaAsignacion)
+	catalogoGestion.POST("/catalogo/imagenes/asignacion", productHandler.SoloPropietario(), bitacoraHandler.Registra(bitacoradomain.ImagenesAsignadas, bitacoradomain.EntidadProducto, ""), imagenProductoHandler.Asignar)
 	comprasGestion := negocioActual.Group("")
 	comprasGestion.Use(negociohttp.RequierePermiso(rolService, negociodomain.PermisoCompraRegistrar))
 	comprasGestion.POST("/compras", compraHandler.Create)
 	comprasGestion.POST("/compras/unidades", productHandler.CreateUnit)
+	// Durante la captura basta `compras.registrar`; en una compra ya registrada se exige `compras.editar`.
+	comprasGestion.POST("/compras/comprobantes/firmas", compraHandler.FirmarComprobantes)
+	comprasGestion.POST("/compras/comprobantes/:archivoId/confirmar", compraHandler.ConfirmarComprobante)
+	comprasEdicion := negocioActual.Group("")
+	comprasEdicion.Use(negociohttp.RequierePermiso(rolService, negociodomain.PermisoCompraEditar))
+	comprasEdicion.POST("/compras/:compraId/comprobantes/firmas", compraHandler.FirmarParaCompra)
+	comprasEdicion.PUT("/compras/:compraId/comprobantes/:archivoId", compraHandler.AgregarComprobante)
+	comprasEdicion.DELETE("/compras/:compraId/comprobantes/:archivoId", compraHandler.QuitarComprobante)
 	negocioActual.PATCH("/compras/:compraId", negociohttp.RequierePermiso(rolService, negociodomain.PermisoCompraEditar), compraHandler.Edit)
 	negocioActual.POST("/compras/:compraId/suspender", negociohttp.RequierePermiso(rolService, negociodomain.PermisoCompraSuspender), compraHandler.Suspend)
 	negocioActual.POST("/compras/:compraId/reactivar", negociohttp.RequierePermiso(rolService, negociodomain.PermisoCompraSuspender), compraHandler.Reactivate)

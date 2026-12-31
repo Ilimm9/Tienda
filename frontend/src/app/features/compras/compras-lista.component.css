@@ -4,3 +4,14 @@
   flex-direction: column;
   gap: var(--st-espacio-6);
 }
+
+.st-compras-adjunto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.375rem;
+  color: var(--st-texto-sec);
+}
+.st-compras-adjunto .pi {
+  font-size: 0.75rem;
+}

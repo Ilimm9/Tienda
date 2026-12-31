@@ -85,6 +85,12 @@
                 @if (tieneIeps(compra)) {
                   <span class="st-estado st-estado--neutro">IEPS</span>
                 }
+                @if (compra.comprobantes) {
+                  <span class="st-compras-adjunto" [title]="compra.comprobantes === 1 ? '1 comprobante' : compra.comprobantes + ' comprobantes'">
+                    <i class="pi pi-paperclip" aria-hidden="true"></i><span aria-hidden="true">{{ compra.comprobantes }}</span>
+                    <span class="st-oculto">{{ compra.comprobantes === 1 ? '1 comprobante' : compra.comprobantes + ' comprobantes' }}</span>
+                  </span>
+                }
               </span>
             </td>
             <td>

@@ -57,7 +57,15 @@ sudo docker compose \
  build --pull
 ```
 
-### 1.4 Reemplazar contenedores
+### 1.4 Respaldar y reemplazar contenedores
+
+Primero el respaldo en R2 (requiere la instalación de [RESPALDOS.md](RESPALDOS.md)). Si no termina con `Listo`, no continúes:
+
+```bash
+sudo /usr/local/lib/stockion/respaldos/respaldar.sh despliegue
+```
+
+Después reemplaza los contenedores:
 
 ```bash
 sudo docker compose \
@@ -433,6 +441,8 @@ sudo ufw delete allow from 172.22.0.0/16 to 172.22.0.1 port 15432 proto tcp
 ---
 
 ## 6. Respaldo de la base y copia al equipo local
+
+Procedimiento manual. El respaldo automático cifrado en R2 está en [RESPALDOS.md](RESPALDOS.md).
 
 Formato comprimido de `pg_dump` (`-Fc`): ocupa menos y se restaura con `pg_restore`. Usa `-T` en `exec`: sin él Docker asigna terminal y puede corromper el archivo.
 

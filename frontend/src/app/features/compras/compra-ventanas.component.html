@@ -129,6 +129,7 @@
             </div>
           }
         </dl>
+        <app-compra-comprobantes [compra]="c" (cambio)="recargar()" />
       }
       @case ('editar') {
         <div class="st-ventana-seccion">

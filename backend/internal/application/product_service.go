@@ -315,14 +315,6 @@ func (s *ProductService) ListBranches(businessID uuid.UUID) ([]domain.CatalogOpt
 	return s.products.ListBranches(businessID)
 }
 
-func (s *ProductService) Create(businessID uuid.UUID, input domain.CreateProductInput) error {
-	return s.products.Create(businessID, input)
-}
-
-func (s *ProductService) Update(businessID, productID uuid.UUID, input domain.UpdateProductInput) error {
-	return s.products.Update(businessID, productID, input)
-}
-
 func (s *ProductService) Deactivate(businessID, productID uuid.UUID) error {
 	return s.products.Deactivate(businessID, productID)
 }
@@ -332,12 +324,14 @@ func (s *ProductService) LookupProduct(barcode string) (domain.ProductLookup, er
 	if !barcodePattern.MatchString(barcode) {
 		return domain.ProductLookup{}, ErrInvalidBarcode
 	}
-	return s.productLookup.LookupProduct(barcode)
+	return s.conImagenDelCatalogo(barcode)
 }
 
 type ProductService struct {
 	products      ProductRepository
 	productLookup ProductLookupProvider
+	imagenes      ImagenesProducto
+	fotos         FotosProducto
 }
 
 func NewProductService(products ProductRepository, productLookup ProductLookupProvider) *ProductService {

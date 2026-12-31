@@ -3,6 +3,7 @@ package plataforma
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,17 +36,24 @@ func (s *Service) RolesUsuario(ctx context.Context, usuarioID uuid.UUID) ([]stri
 	return s.repository.RolesUsuario(ctx, usuarioID)
 }
 
-func (s *Service) Autorizar(ctx context.Context, usuarioID uuid.UUID) error {
+// Autorizar exige al menos uno de los roles indicados.
+func (s *Service) Autorizar(ctx context.Context, usuarioID uuid.UUID, admitidos ...string) error {
 	roles, err := s.repository.RolesUsuario(ctx, usuarioID)
 	if err != nil {
 		return err
 	}
 	for _, role := range roles {
-		if role == domain.RolAdminLectura {
+		if slices.Contains(admitidos, role) {
 			return nil
 		}
 	}
 	return ErrAccesoDenegado
+}
+
+// EsCuentaPlataforma reconoce cualquier rol de plataforma.
+func (s *Service) EsCuentaPlataforma(ctx context.Context, usuarioID uuid.UUID) (bool, error) {
+	roles, err := s.repository.RolesUsuario(ctx, usuarioID)
+	return slices.ContainsFunc(roles, domain.EsRolPlataforma), err
 }
 
 func (s *Service) Resumen(ctx context.Context, desde, hasta time.Time) (domain.Resumen, error) {

@@ -14,6 +14,10 @@ import { environment } from '../../../environments/environment';
 import { ProductRow } from './product.models';
 import { ProductosComponent } from './productos.component';
 import Swal from 'sweetalert2/dist/sweetalert2.esm.js';
+import { of } from 'rxjs';
+import { ArchivosService } from '../../shared/archivos/archivos.service';
+
+const archivosStub = { disponibles: () => of({ comprobantes: false, imagenes: false }) };
 
 describe('ProductosComponent', () => {
   let component: ProductosComponent;
@@ -30,6 +34,7 @@ describe('ProductosComponent', () => {
     TestBed.configureTestingModule({
       imports: [ProductosComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: VistasService, useValue: vistasStub },
@@ -162,6 +167,56 @@ describe('ProductosComponent', () => {
     expect(controls.marca_id.value).toBe('marca-coca-cola');
     expect(controls.categoria_id.value).toBe('categoria-bebidas');
     expect(component.previewImageURL()).toBe('https://cdn.example.com/coca-cola.jpg');
+  });
+
+  describe('imagen del producto', () => {
+    const porCodigo = `${environment.apiUrl}/negocios/${negocioId}/catalogo/imagenes/por-codigo/7501055303038`;
+    const sugerida = { origen: 'CATALOGO' as const, id: 'img-1', url: 'https://i.example/1-512.webp', miniatura_url: 'https://i.example/1-88.webp', descripcion: 'Coca', contenido: 600, unidad: 'ml' };
+    const escribir = (codigo: string) => {
+      component.productForm.controls.codigo_barras.setValue(codigo);
+      component.onBarcodeChanged();
+      vi.advanceTimersByTime(400);
+    };
+    beforeEach(() => {
+      vi.useFakeTimers();
+      component.imagenesDisponibles.set(true);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('un código del catálogo sugiere su imagen y se guarda con el producto', () => {
+      escribir('7501055303038');
+      http.expectOne(porCodigo).flush({ imagen: sugerida });
+      expect(component.previewImageURL()).toBe(sugerida.url);
+      expect(component.notaImagen()).toContain('Sugerida');
+      component.productForm.controls.nombre.setValue('Coca');
+      component['persistProduct']();
+      const alta = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/catalogo/productos'));
+      expect(alta.request.body.imagen).toEqual({ origen: 'CATALOGO', id: 'img-1' });
+      alta.flush({});
+    });
+
+    it('la elección de la persona gana a la sugerencia y a la consulta externa', () => {
+      component.elegirImagen({ origen: 'PROPIA', id: 'foto-1', url: 'https://i.example/foto.webp', miniatura_url: '' });
+      escribir('7501055303038');
+      http.expectNone(porCodigo);
+      component.lookupProduct();
+      http.expectOne((r) => r.url.includes('/consulta-codigo/')).flush({ codigo_barras: '7501055303038', imagen_url: 'https://externa.example/x.jpg', imagen_catalogo: sugerida, fuentes: [], precio_sugerido: null, contenido: null });
+      expect(component.imagenElegida()?.id).toBe('foto-1');
+    });
+
+    it('el catálogo de Stockion gana a la imagen externa', () => {
+      component.productForm.controls.codigo_barras.setValue('7501055303038');
+      component.lookupProduct();
+      http.expectOne((r) => r.url.includes('/consulta-codigo/')).flush({ codigo_barras: '7501055303038', imagen_url: 'https://externa.example/x.jpg', imagen_catalogo: sugerida, fuentes: [], precio_sugerido: null, contenido: null });
+      expect(component.previewImageURL()).toBe(sugerida.url);
+    });
+
+    it('quitar la imagen la deja vacía aunque el código coincida', () => {
+      component.quitarImagen();
+      escribir('7501055303038');
+      http.expectNone(porCodigo);
+      expect(component.previewImageURL()).toBeNull();
+    });
   });
 
   it('offers and creates a brand without losing the product form', () => {
@@ -854,6 +909,7 @@ describe('ProductosComponent carga masiva', () => {
     TestBed.configureTestingModule({
       imports: [ProductosComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: VistasService, useValue: vistasStub },
@@ -937,6 +993,7 @@ describe('ProductosComponent · crear solo propietario', () => {
     TestBed.configureTestingModule({
       imports: [ProductosComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: VistasService, useValue: vistasStub },
@@ -1016,6 +1073,7 @@ describe('ProductosComponent · ventanas sobre la lista', () => {
     TestBed.configureTestingModule({
       imports: [ProductosComponent],
       providers: [
+        { provide: ArchivosService, useValue: archivosStub },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: VistasService, useValue: vistasStub },
